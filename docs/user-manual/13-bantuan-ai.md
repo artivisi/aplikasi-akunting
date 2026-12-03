@@ -1528,6 +1528,8 @@ PUT /api/fiscal-adjustments/transaction-flags/{transactionId}
 POST /api/fiscal-adjustments/generate?year=2025
 ```
 
+Setiap tautan pada respons berisi `transactionId`, `transactionNumber` (TRX-…), `journalNumbers` (nomor jurnal tanpa akhiran baris, misalnya `JE-2026-1315` untuk `JE-2026-1315-01` dan `-02`), `transactionDate`, `description`, `amount`, dan `status`. Tautan dikirim dengan `transactionId`.
+
 Koreksi dengan `reviewRequired: true` memiliki transaksi sumber yang sudah dibatalkan. Periksa `reviewReason`, perbaiki `links` dan `amount`, lalu simpan dengan `PUT`.
 
 ### Rekonsiliasi Fiskal dan PPh Badan

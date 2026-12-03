@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -50,6 +51,7 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
     @Autowired private TransactionService transactionService;
     @Autowired private TransactionApiService transactionApiService;
     @Autowired private TransactionRepository transactionRepository;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private APIRequestContext api;
@@ -84,6 +86,14 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
         JsonNode firstLink = created.get("links").get(0);
         assertThat(firstLink.get("status").asText()).isEqualTo("POSTED");
         assertThat(firstLink.get("transactionNumber").asText()).isNotBlank();
+        UUID firstLinked = UUID.fromString(firstLink.get("transactionId").asText());
+        List<String> lineNumbers = jdbcTemplate.queryForList(
+                "SELECT journal_number FROM journal_entries WHERE id_transaction = ? ORDER BY journal_number",
+                String.class, firstLinked);
+        assertThat(lineNumbers).hasSizeGreaterThanOrEqualTo(2).allMatch(n -> n.matches("JE-\\d{4}-\\d+-\\d{2}"));
+        String journalNumber = lineNumbers.get(0).substring(0, lineNumbers.get(0).length() - 3);
+        assertThat(firstLink.get("journalNumbers")).hasSize(1);
+        assertThat(firstLink.get("journalNumbers").get(0).asText()).isEqualTo(journalNumber);
 
         // update without links keeps them
         Map<String, Object> noLinks = adjustment("731042", null);
@@ -155,6 +165,9 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         Locator draft = page.locator("[data-testid='draft-" + DEDUCTIBLE + "']");
         assertThat(draft.locator("[data-testid='adjustment-links'] a")).hasText(number);
+        String journalNumber = jdbcTemplate.queryForObject("SELECT DISTINCT left(journal_number, -3) FROM journal_entries "
+                + "WHERE id_transaction = ?", String.class, writeOff);
+        assertThat(draft.locator("[data-testid='link-journal-numbers']")).hasText(journalNumber);
         assertThat(draft.locator("input[name='amount']")).not().isEditable();
         draft.locator(".btn-confirm-draft").click();
         waitForPageLoad();

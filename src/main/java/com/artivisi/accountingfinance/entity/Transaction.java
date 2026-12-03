@@ -162,6 +162,19 @@ public class Transaction extends BaseEntity {
         return Collections.unmodifiableList(journalEntries);
     }
 
+    /**
+     * Journal numbers of this transaction without the line suffix (JE-2026-1315 for JE-2026-1315-01 and -02),
+     * distinct, in line order. Empty until posted. Not a bean getter: kept out of JSON serialization of the entity.
+     */
+    public List<String> journalNumbers() {
+        return journalEntries.stream()
+                .map(JournalEntry::getJournalNumber)
+                .filter(java.util.Objects::nonNull)
+                .map(n -> n.replaceFirst("-\\d{2}$", ""))
+                .distinct()
+                .toList();
+    }
+
     public List<TransactionTag> getTransactionTags() {
         return Collections.unmodifiableList(transactionTags);
     }

@@ -116,6 +116,7 @@
                                         <ul th:unless="${#lists.isEmpty(adj.links)}" class="mt-1 text-xs text-gray-600" data-testid="adjustment-links">
                                             <li th:each="link : ${adj.links}">
                                                 <a th:href="@{/transactions/{id}(id=${link.transaction.id})}" class="text-primary-600 hover:underline" th:text="${link.transaction.transactionNumber}">TRX-0001</a>
+                                                <span class="font-mono" data-testid="link-journal-numbers" th:text="${#strings.listJoin(link.transaction.journalNumbers(), ', ')}"></span>
                                                 <span th:text="${#temporals.format(link.transaction.transactionDate, 'dd/MM/yyyy')}"></span>
                                                 <span class="font-mono" th:text="${#numbers.formatDecimal(link.amount, 1, 'POINT', 0, 'COMMA')}"></span>
                                                 <span th:if="${link.transaction.status.name() != 'POSTED'}" class="px-1 rounded bg-red-100 text-red-700" th:text="${link.transaction.status.name()}">VOID</span>
@@ -208,6 +209,7 @@
                                         <ul th:unless="${#lists.isEmpty(draft.links)}" class="mt-1 text-xs text-gray-600" data-testid="adjustment-links">
                                             <li th:each="link : ${draft.links}">
                                                 <a th:href="@{/transactions/{id}(id=${link.transaction.id})}" class="text-primary-600 hover:underline" th:text="${link.transaction.transactionNumber}">TRX-0001</a>
+                                                <span class="font-mono" data-testid="link-journal-numbers" th:text="${#strings.listJoin(link.transaction.journalNumbers(), ', ')}"></span>
                                                 <span th:text="${#temporals.format(link.transaction.transactionDate, 'dd/MM/yyyy')}"></span>
                                                 <span class="font-mono" th:text="${#numbers.formatDecimal(link.amount, 1, 'POINT', 0, 'COMMA')}"></span>
                                                 <span th:if="${link.transaction.status.name() != 'POSTED'}" class="px-1 rounded bg-red-100 text-red-700" th:text="${link.transaction.status.name()}">VOID</span>

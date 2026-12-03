@@ -16,6 +16,7 @@ import com.artivisi.accountingfinance.service.SptTahunanExportService;
 import com.artivisi.accountingfinance.service.SptTahunanExportService.LossCarryforwardReport;
 import com.artivisi.accountingfinance.service.TaxReportDetailService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -297,6 +298,8 @@ public class FiscalAdjustmentApiController {
     public record LinkResponse(
             UUID transactionId,
             String transactionNumber,
+            @Schema(description = "Journal numbers of the transaction without the line suffix, e.g. JE-2026-1315")
+            List<String> journalNumbers,
             LocalDate transactionDate,
             String description,
             BigDecimal amount,
@@ -304,8 +307,8 @@ public class FiscalAdjustmentApiController {
     ) {
         static LinkResponse from(FiscalAdjustmentTransaction link) {
             Transaction t = link.getTransaction();
-            return new LinkResponse(t.getId(), t.getTransactionNumber(), t.getTransactionDate(), t.getDescription(),
-                    link.getAmount(), t.getStatus());
+            return new LinkResponse(t.getId(), t.getTransactionNumber(), t.journalNumbers(), t.getTransactionDate(),
+                    t.getDescription(), link.getAmount(), t.getStatus());
         }
     }
 
