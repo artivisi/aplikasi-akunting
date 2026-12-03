@@ -208,7 +208,7 @@ Frontend assets (Tailwind, Alpine) are built automatically during Maven `generat
 
 ## Current Release
 
-**2026.11.1-RELEASE** (patch: startup guards, Swagger behind login, employee self-service landing; schema V023, unchanged). See `docs/releases/2026.11.1-RELEASE.md`; previous: `2026.11-RELEASE.md`.
+**2026.12-RELEASE** (monthly tax check #67, payroll payments #63, fiscal adjustment links #66, payroll API #62, alert dedup #65; schema V027). See `docs/releases/2026.12-RELEASE.md`; previous: `2026.11.1-RELEASE.md`.
 
 ## Current Focus
 
