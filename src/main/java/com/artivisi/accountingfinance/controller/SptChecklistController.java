@@ -92,6 +92,10 @@ public class SptChecklistController {
         boolean hasFiscalAdjustments = !adjustments.isEmpty();
         int adjustmentCount = adjustments.size();
         int draftAdjustmentCount = taxReportDetailService.findDraftAdjustmentsByYear(year).size();
+        List<String> adjustmentsToReview = taxReportDetailService.findAdjustmentsByYear(year).stream()
+                .filter(a -> a.isReviewRequired())
+                .map(a -> a.getDescription() + ": " + a.getReviewReason())
+                .toList();
 
         // 3. PPh Badan calculated
         boolean hasPphBadan = false;
@@ -147,7 +151,7 @@ public class SptChecklistController {
 
         return new ChecklistResult(
                 year, hasIncomeStatement, totalRevenue, netIncome,
-                hasFiscalAdjustments, adjustmentCount, draftAdjustmentCount,
+                hasFiscalAdjustments, adjustmentCount, draftAdjustmentCount, adjustmentsToReview,
                 hasPphBadan, pphTerutang, pph29,
                 allMonthsClosed, closedMonths,
                 hasDepreciation, assetCount,
@@ -170,6 +174,7 @@ public class SptChecklistController {
             boolean hasFiscalAdjustments,
             int adjustmentCount,
             int draftAdjustmentCount,
+            List<String> adjustmentsToReview,
             boolean hasPphBadan,
             BigDecimal pphTerutang,
             BigDecimal pph29,

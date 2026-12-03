@@ -1,6 +1,10 @@
 package com.artivisi.accountingfinance.service;
 
 import com.artivisi.accountingfinance.entity.BenefitInKind;
+import com.artivisi.accountingfinance.entity.FiscalAdjustmentTransaction;
+import com.artivisi.accountingfinance.entity.TransactionFiscalFlag;
+import com.artivisi.accountingfinance.repository.FiscalAdjustmentTransactionRepository;
+import com.artivisi.accountingfinance.repository.TransactionFiscalFlagRepository;
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.FiscalAdjustment;
 import com.artivisi.accountingfinance.entity.JournalEntry;
@@ -25,7 +29,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Proposes fiscal adjustments from the account flags. Every proposal is a DRAFT that stays out of the
@@ -35,6 +41,12 @@ import java.util.UUID;
  * documented by a benefit-in-kind recipient, which is taxed in that employee's PPh 21.
  * Adjustments already confirmed for the account and year reduce the proposal, so generating again does
  * not count an amount twice. Generating again replaces earlier generated drafts of the year.
+ *
+ * <p>Flagged transactions (issue #66): posted transactions of the year flagged as koreksi fiskal on a
+ * DEDUCTIBLE or unclassified account are drafted grouped by account, pasal, category and direction, each
+ * draft linked to its transactions. A transaction already linked to a confirmed adjustment is skipped.
+ * A flag on a NON_DEDUCTIBLE or CONDITIONAL account is not drafted, because the account balance draft
+ * already includes it; such flags are listed in the result.
  */
 @Service
 @RequiredArgsConstructor
@@ -48,6 +60,8 @@ public class FiscalAdjustmentDraftService {
     private final FiscalAdjustmentRepository fiscalAdjustmentRepository;
     private final BenefitInKindRepository benefitInKindRepository;
     private final TransactionRepository transactionRepository;
+    private final TransactionFiscalFlagRepository flagRepository;
+    private final FiscalAdjustmentTransactionRepository linkRepository;
 
     @Transactional
     public GenerationResult generate(int year) {
@@ -82,8 +96,66 @@ public class FiscalAdjustmentDraftService {
                 }
             }
         }
+        List<String> flagsCoveredByAccount = new ArrayList<>();
+        drafts.addAll(draftFlaggedTransactions(year, start, end, flagsCoveredByAccount));
         return new GenerationResult(year, drafts, unclassified,
-                transactionRepository.findPostedNumbersWithTagWithoutBenefit(BenefitInKindService.TAG_CODE, start, end));
+                transactionRepository.findPostedNumbersWithTagWithoutBenefit(BenefitInKindService.TAG_CODE, start, end),
+                flagsCoveredByAccount);
+    }
+
+    private record FlagGroup(ChartOfAccount account, String pasal, FiscalAdjustmentCategory category,
+                             FiscalAdjustmentDirection direction) {}
+
+    private List<FiscalAdjustment> draftFlaggedTransactions(int year, LocalDate start, LocalDate end,
+                                                            List<String> flagsCoveredByAccount) {
+        List<TransactionFiscalFlag> flags = flagRepository.findByTransactionDateBetween(start, end).stream()
+                .filter(f -> f.getTransaction().isPosted())
+                .toList();
+        if (flags.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> alreadyConfirmed = linkRepository.findLinkedTransactionIds(FiscalAdjustmentStatus.CONFIRMED,
+                flags.stream().map(f -> f.getTransaction().getId()).collect(Collectors.toSet()));
+
+        Map<FlagGroup, List<TransactionFiscalFlag>> groups = new LinkedHashMap<>();
+        for (TransactionFiscalFlag flag : flags) {
+            FiscalTreatment treatment = flag.getAccount().getFiscalTreatment();
+            if (treatment == FiscalTreatment.NON_DEDUCTIBLE || treatment == FiscalTreatment.CONDITIONAL) {
+                flagsCoveredByAccount.add(flag.getTransaction().getTransactionNumber() + " "
+                        + flag.getAccount().getAccountCode() + " (akun " + treatment + ")");
+            } else if (!alreadyConfirmed.contains(flag.getTransaction().getId())) {
+                groups.computeIfAbsent(new FlagGroup(flag.getAccount(), flag.getPasal(),
+                        flag.getAdjustmentCategory(), flag.getAdjustmentDirection()), k -> new ArrayList<>()).add(flag);
+            }
+        }
+
+        List<FiscalAdjustment> drafts = new ArrayList<>();
+        groups.forEach((group, members) -> {
+            FiscalAdjustment draft = new FiscalAdjustment();
+            draft.setYear(year);
+            draft.setDescription(group.account().getAccountCode() + " " + group.account().getAccountName()
+                    + " (transaksi ditandai)");
+            draft.setAdjustmentCategory(group.category());
+            draft.setAdjustmentDirection(group.direction());
+            draft.setAccountCode(group.account().getAccountCode());
+            draft.setPasal(group.pasal());
+            draft.setStatus(FiscalAdjustmentStatus.DRAFT);
+            draft.setSource(FiscalAdjustmentSource.GENERATED);
+            BigDecimal total = BigDecimal.ZERO;
+            for (TransactionFiscalFlag flag : members) {
+                FiscalAdjustmentTransaction link = new FiscalAdjustmentTransaction();
+                link.setFiscalAdjustment(draft);
+                link.setTransaction(flag.getTransaction());
+                link.setAmount(FiscalAdjustmentLinkService.amountOn(flag.getTransaction(), group.account()));
+                draft.getLinks().add(link);
+                total = total.add(link.getAmount());
+            }
+            draft.setAmount(total);
+            draft.setNotes("Transaksi yang ditandai koreksi fiskal: " + members.stream()
+                    .map(f -> f.getTransaction().getTransactionNumber()).collect(Collectors.joining(", ")) + ".");
+            drafts.add(fiscalAdjustmentRepository.save(draft));
+        });
+        return drafts;
     }
 
     @Transactional
@@ -97,9 +169,14 @@ public class FiscalAdjustmentDraftService {
             if (reviewedAmount.signum() <= 0) {
                 throw new IllegalArgumentException("Jumlah koreksi harus positif");
             }
+            if (!adjustment.getLinks().isEmpty() && reviewedAmount.compareTo(adjustment.getAmount()) != 0) {
+                throw new IllegalArgumentException("Koreksi ini tertaut ke transaksi dengan jumlah " + adjustment.getAmount()
+                        + "; ubah tautannya, bukan jumlahnya");
+            }
             adjustment.setAmount(reviewedAmount);
         }
         adjustment.setStatus(FiscalAdjustmentStatus.CONFIRMED);
+        adjustment.setReviewReason(null);
         return fiscalAdjustmentRepository.save(adjustment);
     }
 
@@ -166,6 +243,7 @@ public class FiscalAdjustmentDraftService {
             int year,
             List<FiscalAdjustment> drafts,
             List<String> unclassifiedAccounts,
-            List<String> taggedTransactionsWithoutRecipient
+            List<String> taggedTransactionsWithoutRecipient,
+            List<String> flagsCoveredByAccount
     ) {}
 }

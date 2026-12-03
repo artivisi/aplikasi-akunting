@@ -84,6 +84,7 @@ public class TransactionController {
     private final InvoiceService invoiceService;
     private final TagService tagService;
     private final BenefitInKindService benefitInKindService;
+    private final com.artivisi.accountingfinance.service.FiscalAdjustmentLinkService fiscalAdjustmentLinkService;
     private final EmployeeService employeeService;
     private final TaxTransactionDetailService taxTransactionDetailService;
     private final TemplateExecutionEngine templateExecutionEngine;
@@ -231,6 +232,19 @@ public class TransactionController {
                 .anyMatch(a -> Permission.PAYROLL_VIEW.equals(a.getAuthority()))) {
             model.addAttribute("benefits", benefitInKindService.findByTransaction(id));
             model.addAttribute("benefitEmployees", employeeService.findActiveEmployees());
+        }
+
+        if (transaction.isPosted() && authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> Permission.TAX_EXPORT.equals(a.getAuthority()))) {
+            model.addAttribute("fiscalFlags", fiscalAdjustmentLinkService.flagsOf(id));
+            model.addAttribute("fiscalAdjustmentLinks", fiscalAdjustmentLinkService.adjustmentsOf(id));
+            model.addAttribute("fiscalFlagAccounts", transaction.getJournalEntries().stream()
+                    .map(com.artivisi.accountingfinance.entity.JournalEntry::getAccount)
+                    .distinct()
+                    .sorted(java.util.Comparator.comparing(com.artivisi.accountingfinance.entity.ChartOfAccount::getAccountCode))
+                    .toList());
+            model.addAttribute("fiscalCategories", com.artivisi.accountingfinance.enums.FiscalAdjustmentCategory.values());
+            model.addAttribute("fiscalDirections", com.artivisi.accountingfinance.enums.FiscalAdjustmentDirection.values());
         }
 
         return "transactions/detail";

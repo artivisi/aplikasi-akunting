@@ -1428,23 +1428,34 @@ Untuk penyusunan SPT PPh Badan tahunan, AI mengelola koreksi fiskal:
 # List koreksi fiskal per tahun
 GET /api/fiscal-adjustments?year=2025
 
-# Buat koreksi
+# Buat koreksi, tertaut ke transaksi sumbernya (amount = jumlah links)
 POST /api/fiscal-adjustments
 {
   "year": 2025,
-  "category": "ENTERTAINMENT",
-  "direction": "POSITIVE",
-  "amount": 5000000,
   "description": "Biaya entertainment tanpa daftar nominatif",
-  "notes": "Pasal 6 ayat 1 huruf a UU PPh"
+  "adjustmentCategory": "PERMANENT",
+  "adjustmentDirection": "POSITIVE",
+  "amount": 5000000,
+  "accountCode": "5.1.20",
+  "pasal": "Pasal 6 ayat (1) huruf a UU PPh",
+  "links": [{ "transactionId": "…", "amount": 5000000 }]
 }
 
-# Update
+# Update (links tidak dikirim = tautan lama dipertahankan; [] = hapus tautan)
 PUT /api/fiscal-adjustments/{id}
 
 # Hapus
 DELETE /api/fiscal-adjustments/{id}
+
+# Tandai satu transaksi pada akun yang selain itu dapat dikurangkan,
+# lalu buat draf; draf tertaut ke transaksi yang ditandai
+PUT /api/fiscal-adjustments/transaction-flags/{transactionId}
+{ "accountCode": "5.2.01", "adjustmentCategory": "PERMANENT",
+  "adjustmentDirection": "POSITIVE", "pasal": "Pasal 6 ayat (1) UU PPh" }
+POST /api/fiscal-adjustments/generate?year=2025
 ```
+
+Koreksi dengan `reviewRequired: true` memiliki transaksi sumber yang sudah dibatalkan. Periksa `reviewReason`, perbaiki `links` dan `amount`, lalu simpan dengan `PUT`.
 
 ### Rekonsiliasi Fiskal dan PPh Badan
 
@@ -1709,6 +1720,9 @@ Lihat [Sales Tax Chain API](../developer-guide/api/11-sales-tax-chain.md). Bukti
 | POST | `/api/fiscal-adjustments` | Buat koreksi fiskal baru |
 | PUT | `/api/fiscal-adjustments/{id}` | Update koreksi fiskal |
 | DELETE | `/api/fiscal-adjustments/{id}` | Hapus koreksi fiskal |
+| GET | `/api/fiscal-adjustments/transaction-flags?year=YYYY` | Transaksi bertanda koreksi fiskal |
+| PUT | `/api/fiscal-adjustments/transaction-flags/{transactionId}` | Tandai transaksi sebagai koreksi fiskal pada satu akun |
+| DELETE | `/api/fiscal-adjustments/transaction-flags/{transactionId}?accountCode=` | Hapus tanda koreksi |
 
 ### Manajemen Data (scope: `data:import`)
 

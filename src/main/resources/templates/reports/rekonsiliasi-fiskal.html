@@ -111,6 +111,16 @@
                                     <td class="px-4 py-2 text-sm">
                                         <span th:text="${adj.description}"></span>
                                         <span th:if="${adj.accountCode != null}" class="text-xs text-gray-400 ml-1" th:text="'(' + ${adj.accountCode} + ')'"></span>
+                                        <span th:if="${adj.reviewRequired}" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800" data-testid="adjustment-review" th:title="${adj.reviewReason}">Perlu ditinjau</span>
+                                        <div th:if="${adj.reviewRequired}" class="text-xs text-amber-700 mt-1" th:text="${adj.reviewReason}"></div>
+                                        <ul th:unless="${#lists.isEmpty(adj.links)}" class="mt-1 text-xs text-gray-600" data-testid="adjustment-links">
+                                            <li th:each="link : ${adj.links}">
+                                                <a th:href="@{/transactions/{id}(id=${link.transaction.id})}" class="text-primary-600 hover:underline" th:text="${link.transaction.transactionNumber}">TRX-0001</a>
+                                                <span th:text="${#temporals.format(link.transaction.transactionDate, 'dd/MM/yyyy')}"></span>
+                                                <span class="font-mono" th:text="${#numbers.formatDecimal(link.amount, 1, 'POINT', 0, 'COMMA')}"></span>
+                                                <span th:if="${link.transaction.status.name() != 'POSTED'}" class="px-1 rounded bg-red-100 text-red-700" th:text="${link.transaction.status.name()}">VOID</span>
+                                            </li>
+                                        </ul>
                                     </td>
                                     <td class="px-4 py-2 text-sm" th:text="${adj.adjustmentCategory.indonesianName}"></td>
                                     <td class="px-4 py-2 text-sm">
@@ -175,6 +185,10 @@
                             <p class="font-medium">Transaksi berlabel Natura tanpa penerima (belum masuk PPh 21):</p>
                             <ul class="list-disc ml-5"><li th:each="number : ${taggedWithoutRecipient}" th:text="${number}"></li></ul>
                         </div>
+                        <div th:if="${flagsCoveredByAccount != null and !#lists.isEmpty(flagsCoveredByAccount)}" id="flags-covered-by-account" class="mb-3 p-3 text-sm bg-blue-50 border border-blue-200 rounded">
+                            Transaksi bertanda koreksi fiskal pada akun yang saldonya sudah dikoreksi per akun (tidak dibuat draf kedua):
+                            <ul class="list-disc ml-5"><li th:each="item : ${flagsCoveredByAccount}" th:text="${item}"></li></ul>
+                        </div>
                         <table th:if="${!#lists.isEmpty(draftAdjustments)}" class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
@@ -187,14 +201,26 @@
                             </thead>
                             <tbody class="divide-y divide-gray-200">
                                 <tr th:each="draft : ${draftAdjustments}" th:attr="data-testid=${'draft-' + draft.accountCode}">
-                                    <td class="px-4 py-2 text-sm" th:text="${draft.description}"></td>
+                                    <td class="px-4 py-2 text-sm">
+                                        <span th:text="${draft.description}"></span>
+                                        <span th:if="${draft.reviewRequired}" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800" data-testid="adjustment-review" th:title="${draft.reviewReason}">Perlu ditinjau</span>
+                                        <div th:if="${draft.reviewRequired}" class="text-xs text-amber-700 mt-1" th:text="${draft.reviewReason}"></div>
+                                        <ul th:unless="${#lists.isEmpty(draft.links)}" class="mt-1 text-xs text-gray-600" data-testid="adjustment-links">
+                                            <li th:each="link : ${draft.links}">
+                                                <a th:href="@{/transactions/{id}(id=${link.transaction.id})}" class="text-primary-600 hover:underline" th:text="${link.transaction.transactionNumber}">TRX-0001</a>
+                                                <span th:text="${#temporals.format(link.transaction.transactionDate, 'dd/MM/yyyy')}"></span>
+                                                <span class="font-mono" th:text="${#numbers.formatDecimal(link.amount, 1, 'POINT', 0, 'COMMA')}"></span>
+                                                <span th:if="${link.transaction.status.name() != 'POSTED'}" class="px-1 rounded bg-red-100 text-red-700" th:text="${link.transaction.status.name()}">VOID</span>
+                                            </li>
+                                        </ul>
+                                    </td>
                                     <td class="px-4 py-2 text-sm" th:text="${draft.pasal}"></td>
                                     <td class="px-4 py-2 text-xs text-gray-600" th:text="${draft.notes}"></td>
                                     <td colspan="2" class="px-4 py-2">
                                         <div class="flex items-center justify-end gap-2">
                                             <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" th:action="@{/reports/rekonsiliasi-fiskal/adjustments/{id}/confirm(id=${draft.id})}" method="post" class="flex items-center gap-2">
                                                 <input type="hidden" name="year" th:value="${year}">
-                                                <input type="number" name="amount" min="1" step="0.01" required th:value="${draft.amount}" aria-label="Jumlah koreksi" class="w-36 px-2 py-1 border border-gray-300 rounded text-sm text-right font-mono">
+                                                <input type="number" name="amount" min="1" step="0.01" required th:value="${draft.amount}" th:readonly="${!#lists.isEmpty(draft.links)}" aria-label="Jumlah koreksi" class="w-36 px-2 py-1 border border-gray-300 rounded text-sm text-right font-mono">
                                                 <button type="submit" class="btn-confirm-draft px-3 py-1 text-sm font-medium text-white bg-green-600 rounded hover:bg-green-700">Konfirmasi</button>
                                             </form>
                                             <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" th:action="@{/reports/rekonsiliasi-fiskal/adjustments/{id}/delete(id=${draft.id})}" method="post" class="form-delete-adjustment">

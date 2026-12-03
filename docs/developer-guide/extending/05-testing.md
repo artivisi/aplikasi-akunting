@@ -164,6 +164,8 @@ Period-scoped data (transactions, payroll runs, fiscal periods, schedules) goes 
 | 2016 | CloseCheckFunctionalTest |
 | 2017, 2018-01 | CloseCheckApiTest |
 | 2199 (integration DB) | SelfTestServiceTest |
+| 2201-2204 (integration DB) | FiscalAdjustmentLinkServiceTest |
+| 2205, 2206 | FiscalAdjustmentLinkFunctionalTest |
 | 2020 | SelfTestApiTest |
 | 2021 | SelfTestFunctionalTest |
 | 2022 (year view, asserted exactly), 2023, 2025 (past: the journal-entry API rejects future dates) | TaxAuditFunctionalTest |

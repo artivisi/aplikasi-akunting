@@ -364,6 +364,71 @@
                 </div>
             </div>
 
+            <!-- Koreksi fiskal (issue #66): flags on this transaction and the adjustments it feeds -->
+            <div th:if="${transaction.status.name() == 'POSTED' and fiscalFlags != null}" sec:authorize="hasAuthority('TAX_EXPORT')"
+                 id="fiscal-flag-section" class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+                <div class="p-6 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Koreksi Fiskal</h2>
+                    <p class="text-sm text-gray-500 mt-1">Tandai jumlah transaksi ini pada satu akun sebagai koreksi fiskal. "Buat Draf Koreksi" di Rekonsiliasi Fiskal membuat drafnya, tertaut ke transaksi ini.</p>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div th:if="${fiscalFlagError}" id="fiscal-flag-error" class="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800" th:text="${fiscalFlagError}"></div>
+                    <table th:unless="${#lists.isEmpty(fiscalFlags)}" id="fiscal-flags" class="min-w-full text-sm">
+                        <thead><tr class="text-left text-xs text-gray-500 uppercase">
+                            <th class="py-1">Akun</th><th class="py-1">Kategori</th><th class="py-1">Arah</th><th class="py-1">Pasal</th><th class="py-1"></th>
+                        </tr></thead>
+                        <tbody>
+                            <tr th:each="flag : ${fiscalFlags}" th:attr="data-testid=${'fiscal-flag-' + flag.account.accountCode}">
+                                <td class="py-1" th:text="|${flag.account.accountCode} ${flag.account.accountName}|"></td>
+                                <td class="py-1" th:text="${flag.adjustmentCategory.indonesianName}"></td>
+                                <td class="py-1" th:text="${flag.adjustmentDirection.indonesianName}"></td>
+                                <td class="py-1" th:text="${flag.pasal}"></td>
+                                <td class="py-1 text-right">
+                                    <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" th:action="@{/transactions/{id}/fiscal-flags/delete(id=${transaction.id})}" method="post">
+                                        <input type="hidden" name="accountCode" th:value="${flag.account.accountCode}">
+                                        <button type="submit" class="text-xs text-red-600 hover:text-red-800">Hapus tanda</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" id="fiscal-flag-form"
+                          th:action="@{/transactions/{id}/fiscal-flags(id=${transaction.id})}" method="post"
+                          class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+                        <label class="text-sm">Akun
+                            <select name="accountCode" id="fiscal-flag-account" required class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
+                                <option th:each="acc : ${fiscalFlagAccounts}" th:value="${acc.accountCode}" th:text="|${acc.accountCode} ${acc.accountName}|"></option>
+                            </select>
+                        </label>
+                        <label class="text-sm">Kategori
+                            <select name="adjustmentCategory" id="fiscal-flag-category" required class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
+                                <option th:each="c : ${fiscalCategories}" th:value="${c.name()}" th:text="${c.indonesianName}"></option>
+                            </select>
+                        </label>
+                        <label class="text-sm">Arah
+                            <select name="adjustmentDirection" id="fiscal-flag-direction" required class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
+                                <option th:each="d : ${fiscalDirections}" th:value="${d.name()}" th:text="${d.indonesianName}"></option>
+                            </select>
+                        </label>
+                        <label class="text-sm">Pasal
+                            <input type="text" name="pasal" id="fiscal-flag-pasal" required maxlength="50" placeholder="Pasal 6 ayat (1) UU PPh" class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
+                        </label>
+                        <button type="submit" id="btn-fiscal-flag" class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Tandai Koreksi Fiskal</button>
+                    </form>
+                    <div th:unless="${#lists.isEmpty(fiscalAdjustmentLinks)}" id="fiscal-adjustment-links">
+                        <h3 class="text-sm font-medium text-gray-700 mb-1">Dipakai pada koreksi fiskal</h3>
+                        <ul class="text-sm text-gray-700 list-disc ml-5">
+                            <li th:each="link : ${fiscalAdjustmentLinks}">
+                                <a th:href="@{/reports/rekonsiliasi-fiskal(year=${link.fiscalAdjustment.year})}" class="text-primary-600 hover:underline"
+                                   th:text="|${link.fiscalAdjustment.year}: ${link.fiscalAdjustment.description}|">2026: 5.2.01 Beban Bank</a>
+                                <span class="font-mono" th:text="${#numbers.formatDecimal(link.amount, 1, 'POINT', 0, 'COMMA')}"></span>
+                                <span class="text-xs text-gray-500" th:text="${link.fiscalAdjustment.status.name()}"></span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
             <!-- Benefit-in-kind recipients (POSTED transactions only, PAYROLL_VIEW permission) -->
             <div th:if="${transaction.status.name() == 'POSTED'}" sec:authorize="hasAuthority('PAYROLL_VIEW')"
                  id="benefit-section" class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">

@@ -713,6 +713,7 @@ public class ReportController {
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, result.drafts().size() + " draf koreksi fiskal dibuat");
         redirectAttributes.addFlashAttribute("unclassifiedAccounts", result.unclassifiedAccounts());
         redirectAttributes.addFlashAttribute("taggedWithoutRecipient", result.taggedTransactionsWithoutRecipient());
+        redirectAttributes.addFlashAttribute("flagsCoveredByAccount", result.flagsCoveredByAccount());
         return "redirect:/reports/rekonsiliasi-fiskal?year=" + year;
     }
 

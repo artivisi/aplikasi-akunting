@@ -74,6 +74,10 @@
                             <p class="text-sm text-yellow-700" th:unless="${checklist.hasFiscalAdjustments()}">Belum ada koreksi fiskal</p>
                             <p class="text-sm text-yellow-700" data-testid="draft-adjustment-warning" th:if="${checklist.draftAdjustmentCount() > 0}"
                                th:text="|${checklist.draftAdjustmentCount()} draf koreksi belum ditinjau dan belum masuk perhitungan|"></p>
+                            <div class="text-sm text-amber-800" data-testid="adjustment-review-warning" th:unless="${#lists.isEmpty(checklist.adjustmentsToReview())}">
+                                <p th:text="|${checklist.adjustmentsToReview().size()} koreksi fiskal perlu ditinjau (transaksi sumbernya dibatalkan)|"></p>
+                                <ul class="list-disc ml-5"><li th:each="item : ${checklist.adjustmentsToReview()}" th:text="${item}"></li></ul>
+                            </div>
                         </div>
                     </div>
 

@@ -453,6 +453,26 @@ Peringatan setelah pembuatan draf:
 
 - **Akun bersaldo tanpa perlakuan fiskal**: isi Perlakuan Fiskal akun tersebut, lalu buat ulang draf.
 - **Transaksi berlabel Natura tanpa penerima**: catat penerima pada detail transaksi (lihat [Natura dan Kenikmatan](05-penggajian.md)).
+- **Transaksi bertanda koreksi fiskal pada akun Tidak dapat dikurangkan atau Bersyarat**: saldo akun sudah masuk draf akun, sehingga transaksi itu tidak dibuatkan draf kedua.
+
+### Koreksi Fiskal per Transaksi
+
+Akun yang biayanya dapat dikurangkan kecuali beberapa transaksi (misalnya 5.2.01 Beban Bank dengan satu penghapusan saldo tahun lalu) tetap berperlakuan Dapat dikurangkan. Transaksi yang dikoreksi ditandai satu per satu:
+
+1. Buka detail transaksi berstatus POSTED.
+2. Di kartu **Koreksi Fiskal**, pilih akun, kategori, arah, dan pasal, lalu klik **Tandai Koreksi Fiskal**.
+3. Di halaman **Rekonsiliasi Fiskal**, klik **Buat Draf Koreksi**. Transaksi bertanda dikelompokkan per akun dan pasal menjadi satu draf. Jumlah draf adalah jumlah jurnal transaksi pada akun tersebut.
+4. Konfirmasi draf. Jumlah draf yang tertaut ke transaksi tidak dapat diubah saat konfirmasi; ubah tautannya.
+
+Tanda koreksi ditolak pada akun Tidak dapat dikurangkan dan Bersyarat, karena saldo akun tersebut sudah dikoreksi per akun. Transaksi yang sudah tertaut ke koreksi terkonfirmasi tidak dibuatkan draf lagi.
+
+### Transaksi Sumber Koreksi
+
+Setiap baris koreksi menampilkan transaksi sumbernya: nomor, tanggal, dan jumlah per transaksi, dengan tautan ke halaman transaksi. Halaman detail transaksi menampilkan koreksi fiskal yang memakai transaksi tersebut.
+
+Jika transaksi sumber dibatalkan (void), koreksinya ditandai **Perlu ditinjau** dengan alasan pembatalan. Jumlah koreksi tidak berubah. **Checklist SPT** menampilkan daftar koreksi yang perlu ditinjau. Tanda tersebut hilang setelah koreksi disimpan ulang lewat API (dengan tautan yang sudah diperbaiki) atau dikonfirmasi.
+
+Koreksi tanpa tautan tetap berlaku seperti sebelumnya.
 
 ### Mengelola Koreksi Fiskal via API
 
@@ -465,6 +485,9 @@ PUT    /api/fiscal-adjustments/{id}           — update koreksi
 DELETE /api/fiscal-adjustments/{id}           — hapus koreksi
 POST   /api/fiscal-adjustments/generate?year=2025 — buat draf dari perlakuan fiskal akun
 POST   /api/fiscal-adjustments/{id}/confirm   — konfirmasi draf
+GET    /api/fiscal-adjustments/transaction-flags?year=2025                 — transaksi bertanda koreksi
+PUT    /api/fiscal-adjustments/transaction-flags/{transactionId}           — tandai transaksi
+DELETE /api/fiscal-adjustments/transaction-flags/{transactionId}?accountCode=5.2.01 — hapus tanda
 ```
 
 Contoh request membuat koreksi:
@@ -477,9 +500,29 @@ Contoh request membuat koreksi:
   "adjustmentDirection": "POSITIVE",
   "amount": 3226367.00,
   "accountCode": "5.9.90",
-  "notes": "Pasal 9(1)(k) UU PPh"
+  "notes": "Pasal 9(1)(k) UU PPh",
+  "links": [
+    { "transactionId": "…", "amount": 2000000.00 },
+    { "transactionId": "…", "amount": 1226367.00 }
+  ]
 }
 ```
+
+`links` opsional. Jika diisi, `amount` harus sama dengan jumlah seluruh `links[].amount`, dan setiap transaksi harus berstatus POSTED. Pada `PUT`, `links` yang tidak dikirim mempertahankan tautan lama; `[]` menghapus semua tautan. Respons memuat `links` (nomor, tanggal, uraian, jumlah, status transaksi), `reviewRequired`, dan `reviewReason`.
+
+Contoh menandai transaksi:
+
+```json
+PUT /api/fiscal-adjustments/transaction-flags/{transactionId}
+{
+  "accountCode": "5.2.01",
+  "adjustmentCategory": "PERMANENT",
+  "adjustmentDirection": "POSITIVE",
+  "pasal": "Pasal 6 ayat (1) UU PPh"
+}
+```
+
+Respons `POST /generate` memuat `flagsCoveredByAccount`: transaksi bertanda pada akun yang saldonya sudah masuk draf akun.
 
 Validasi:
 - `adjustmentCategory`: `PERMANENT` atau `TEMPORARY`

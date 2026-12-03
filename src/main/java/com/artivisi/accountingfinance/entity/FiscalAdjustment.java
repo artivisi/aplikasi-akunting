@@ -4,10 +4,13 @@ import com.artivisi.accountingfinance.enums.FiscalAdjustmentCategory;
 import com.artivisi.accountingfinance.enums.FiscalAdjustmentDirection;
 import com.artivisi.accountingfinance.enums.FiscalAdjustmentSource;
 import com.artivisi.accountingfinance.enums.FiscalAdjustmentStatus;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,6 +20,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "fiscal_adjustments")
@@ -65,4 +70,17 @@ public class FiscalAdjustment extends TimestampedEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "source", nullable = false, length = 20)
     private FiscalAdjustmentSource source = FiscalAdjustmentSource.MANUAL;
+
+    /** Why the adjustment needs review (a linked transaction was voided); null when it does not. */
+    @Column(name = "review_reason", columnDefinition = "TEXT")
+    private String reviewReason;
+
+    /** Source transactions. When present, {@link #amount} equals the sum of their amounts. */
+    @OneToMany(mappedBy = "fiscalAdjustment", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<FiscalAdjustmentTransaction> links = new ArrayList<>();
+
+    public boolean isReviewRequired() {
+        return reviewReason != null;
+    }
 }
