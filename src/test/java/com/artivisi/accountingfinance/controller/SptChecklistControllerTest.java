@@ -6,6 +6,7 @@ import com.artivisi.accountingfinance.service.FiscalPeriodService;
 import com.artivisi.accountingfinance.service.PayrollService;
 import com.artivisi.accountingfinance.service.ReportService;
 import com.artivisi.accountingfinance.service.SptTahunanExportService;
+import com.artivisi.accountingfinance.service.TaxFilingCheckService;
 import com.artivisi.accountingfinance.service.TaxReportDetailService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,7 @@ class SptChecklistControllerTest {
     @Mock private FiscalPeriodService fiscalPeriodService;
     @Mock private PayrollService payrollService;
     @Mock private DepreciationReportService depreciationReportService;
+    @Mock private TaxFilingCheckService taxFilingCheckService;
 
     @InjectMocks private SptChecklistController controller;
 
@@ -51,6 +53,7 @@ class SptChecklistControllerTest {
         when(depreciationReportService.generateReport(YEAR))
                 .thenThrow(new IllegalStateException("Kategori aset tanpa akun penyusutan"));
         when(payrollService.getEmployeesWithPayrollInYear(YEAR)).thenReturn(List.of());
+        when(taxFilingCheckService.checkYear(YEAR)).thenReturn(List.of());
         when(sptTahunanExportService.generateLossCarryforward(YEAR))
                 .thenReturn(new SptTahunanExportService.LossCarryforwardReport(YEAR, List.of(), BigDecimal.ZERO));
 

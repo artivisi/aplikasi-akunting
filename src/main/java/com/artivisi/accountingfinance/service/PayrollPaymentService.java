@@ -107,7 +107,11 @@ public class PayrollPaymentService {
         return summarize(findRun(runId));
     }
 
-    /** Payments of POSTED runs, or empty for a run that is not posted (nothing accrued yet). */
+    /**
+     * Payments of POSTED runs, or empty for a run that is not posted (nothing accrued yet). A POSTED run without a
+     * journal (imported from 21_payroll_runs.csv, which carries no transaction) has no liability in the ledger:
+     * accrued and outstanding are zero.
+     */
     @Transactional(readOnly = true)
     public RunPayments summarize(PayrollRun run) {
         if (run.getStatus() != PayrollStatus.POSTED) {
@@ -119,7 +123,8 @@ public class PayrollPaymentService {
         for (Map.Entry<PayrollLiability, ChartOfAccount> e : accounts.entrySet()) {
             ChartOfAccount account = e.getValue();
             BigDecimal accrued = BigDecimal.ZERO;
-            for (JournalEntry entry : run.getTransaction().getJournalEntries()) {
+            List<JournalEntry> entries = run.getTransaction() == null ? List.of() : run.getTransaction().getJournalEntries();
+            for (JournalEntry entry : entries) {
                 if (entry.getAccount().getId().equals(account.getId())) {
                     accrued = accrued.add(entry.getCreditAmount()).subtract(entry.getDebitAmount());
                 }

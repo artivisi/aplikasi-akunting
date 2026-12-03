@@ -133,6 +133,14 @@ class PayrollPaymentTest extends PlaywrightTestBase {
 
         assertThat(outstandingRunIds()).contains(runId);
 
+        // A POSTED run without a journal, as imported from 21_payroll_runs.csv: no liability in the ledger.
+        UUID importedRun = jdbcTemplate.queryForObject("INSERT INTO payroll_runs (payroll_period, period_start, "
+                + "period_end, status, total_net_pay, posted_at) VALUES ('2207-06', '2207-06-01', '2207-06-30', "
+                + "'POSTED', 5000000, NOW()) RETURNING id", UUID.class);
+        assertThat(liability(read(get("/api/payroll/" + importedRun + "/payments")), "NET_PAY")
+                .get("outstanding").decimalValue()).isZero();
+        assertThat(outstandingRunIds()).doesNotContain(importedRun.toString());
+
         APIResponse posted = post("/api/payroll/" + runId + "/payments",
                 payment("NET_PAY", "2207-02-04", bank.glCode(), rest, new BigDecimal("6500"), FEE_ACCOUNT, true));
         assertThat(posted.status()).as(posted.text()).isEqualTo(201);
@@ -401,7 +409,9 @@ class PayrollPaymentTest extends PlaywrightTestBase {
 
     private List<String> outstandingRunIds() throws Exception {
         List<String> ids = new ArrayList<>();
-        for (JsonNode run : read(get("/api/payroll?outstandingNetPay=true&size=100")).get("content")) {
+        APIResponse response = get("/api/payroll?outstandingNetPay=true&size=100");
+        assertThat(response.status()).as(response.text()).isEqualTo(200);
+        for (JsonNode run : read(response).get("content")) {
             ids.add(run.get("id").asText());
         }
         return ids;
