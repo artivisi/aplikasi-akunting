@@ -32,4 +32,6 @@ public interface ReconciliationItemRepository extends JpaRepository<Reconciliati
     long countByReconciliationIdAndMatchStatus(UUID reconciliationId, StatementItemMatchStatus matchStatus);
 
     void deleteByReconciliationId(UUID reconciliationId);
+
+    List<ReconciliationItem> findByStatementItemId(UUID statementItemId);
 }

@@ -278,8 +278,10 @@ DRAFT → CALCULATED → APPROVED → POSTED
 |--------|------|
 | DRAFT | Edit komponen individual |
 | CALCULATED | Review perhitungan |
-| APPROVED | Siap bayar |
-| POSTED | Jurnal gaji dibuat |
+| APPROVED | Siap diposting |
+| POSTED | Jurnal gaji dibuat; pembayaran gaji bersih, BPJS, dan PPh 21 dicatat dari halaman payroll |
+
+Siklus lengkap: hitung → setujui → posting → bayar. Pembayaran dijelaskan di [Pembayaran Kewajiban Payroll](#pembayaran-kewajiban-payroll).
 
 ### Melihat Detail Payroll
 
@@ -311,20 +313,7 @@ Klik payroll untuk melihat detail:
 
 **Catatan:** Baris jurnal dengan nilai nol otomatis dilewatkan. Untuk karyawan UMKM dengan gaji rendah (PPh 21 = 0), jurnal hanya berisi 4 baris tanpa Hutang PPh 21.
 
-### Membayar Gaji
-
-Setelah transfer ke rekening karyawan:
-
-1. Buka menu **Transaksi** > **Transaksi Baru**
-2. Pilih template **Bayar Gaji**
-3. Isi jumlah total gaji bersih
-4. Posting
-
-Jurnal:
-```
-Dr. Hutang Gaji             xxx
-    Cr. Bank                    xxx
-```
+**Beban gaji sudah dibukukan di luar payroll.** Jika periode payroll sudah punya jurnal posted yang mendebit akun beban gaji (misalnya transfer gaji yang dicatat Dr. Beban Gaji / Cr. Bank), halaman payroll menampilkan daftar jurnal tersebut. Posting payroll di atasnya membebankan gaji dua kali. Untuk tetap posting, centang **Tetap posting**, lalu reklasifikasi jurnal tersebut (lihat [Reklasifikasi Gaji yang Dibukukan di Luar Payroll](#reklasifikasi-gaji-yang-dibukukan-di-luar-payroll)).
 
 ---
 
@@ -398,85 +387,71 @@ Peringatan **Payroll Belum Diposting** muncul jika payroll berstatus APPROVED be
 
 ## Pembayaran Kewajiban Payroll
 
-Setelah posting payroll, ada 3 kewajiban yang harus dibayar:
+Posting payroll mencatat tiga hutang: gaji bersih (Hutang Gaji), BPJS (Hutang BPJS), dan PPh 21 (Hutang PPh 21). Pembayarannya dicatat di halaman payroll yang sudah POSTED, bagian **Pembayaran Hutang Payroll**. Akun hutang diambil dari baris kredit template **Post Gaji Bulanan**.
 
-### 1. Bayar Gaji ke Karyawan
+### Saldo per Hutang
 
-**Kapan:** 1-5 hari kerja setelah akhir bulan
-**Template:** Bayar Hutang Gaji
+| Kolom | Isi |
+|-------|-----|
+| Terutang | Kredit jurnal payroll pada akun hutang |
+| Dibayar | Pembayaran yang jurnalnya sudah diposting |
+| Menunggu Posting | Pembayaran yang jurnalnya masih draft |
+| Sisa | Terutang - Dibayar - Menunggu Posting |
 
-1. Buka menu **Transaksi** > **Transaksi Baru**
-2. Pilih template **Bayar Hutang Gaji**
-3. Isi:
-   - Tanggal pembayaran
-   - Jumlah: Total gaji bersih (dari payroll detail)
-   - Deskripsi: "Transfer gaji [bulan] [tahun]"
-   - Referensi: Nomor transaksi bank
-4. Pilih akun bank
-5. Klik **Simpan & Posting**
+Pembayaran yang melebihi sisa ditolak. Draft ikut dihitung, sehingga pembayaran yang sama tidak bisa dicatat dua kali. Pembayaran sebagian boleh.
 
-Jurnal:
-```
-Dr. Hutang Gaji             xxx
-    Cr. Bank                    xxx
-```
+### Mencatat Pembayaran
 
-### 2. Bayar BPJS ke Institusi
-
-**Kapan:** Maksimal tanggal 10 bulan berikutnya
-**Template:** Bayar Hutang BPJS
-
-1. Buka menu **Transaksi** > **Transaksi Baru**
-2. Pilih template **Bayar Hutang BPJS**
-3. Isi:
-   - Tanggal pembayaran (maks tgl 10)
-   - Jumlah: Total BPJS (perusahaan + karyawan)
-   - Deskripsi: "Pembayaran BPJS [bulan] [tahun]"
-   - Referensi: Nomor billing BPJS
-4. Pilih akun bank
-5. Klik **Simpan & Posting**
+1. Buka payroll berstatus POSTED.
+2. Di bagian **Pembayaran Hutang Payroll**, isi:
+   - Hutang: Gaji bersih, BPJS, atau PPh 21
+   - Tanggal bayar
+   - Dibayar dari: akun kas/bank
+   - Jumlah
+   - Biaya transfer dan akun biaya, jika bank memotong biaya (isi 0 jika tidak ada)
+3. Centang **Langsung posting** untuk memposting jurnalnya sekarang. Tanpa centang, jurnal dibuat sebagai draft dan diposting dari menu Transaksi.
+4. Klik **Catat Pembayaran**.
 
 Jurnal:
 ```
-Dr. Hutang BPJS             xxx
-    Cr. Bank                    xxx
+Dr. Hutang Gaji / Hutang BPJS / Hutang PPh 21   jumlah
+Dr. Beban biaya transfer                        biaya
+    Cr. Bank                                        jumlah + biaya
 ```
 
-**Catatan:** Bayar ke BPJS Kesehatan dan BPJS Ketenagakerjaan melalui e-DABU atau virtual account.
+Draft pembayaran tidak bisa diubah dari menu Transaksi. Untuk mengoreksi, klik **Hapus** pada baris pembayaran lalu catat ulang. Pembayaran yang sudah diposting dikoreksi dengan membatalkan (void) transaksinya; jumlahnya kembali ke sisa.
 
-### 3. Setor PPh 21 ke Kas Negara
+Daftar payroll punya filter **Gaji bersih belum lunas** untuk menampilkan payroll POSTED yang gaji bersihnya belum lunas.
 
-**Catatan:** Jika PPh 21 = 0 (semua karyawan di bawah threshold TER), tidak ada hutang PPh 21 yang perlu disetor. SPT Masa PPh 21 nihil tetap wajib dilaporkan.
+### Pembayaran dari Mutasi Bank
 
-**Kapan:** Maksimal tanggal 10 bulan berikutnya
-**Template:** Setor PPh 21
+Di halaman rekonsiliasi bank, baris uang keluar yang belum cocok punya tautan **Payroll**. Pilih payroll, hutang, dan biaya transfer, lalu klik **Catat dan Cocokkan**. Jumlah pembayaran = uang keluar - biaya; tanggal dan akun bank mengikuti mutasi. Jurnalnya langsung dicocokkan dengan baris mutasi. Satu baris mutasi hanya bisa menjadi satu pembayaran. Menghapus draft pembayarannya mengembalikan baris mutasi ke status belum cocok.
 
-1. Buka menu **Transaksi** > **Transaksi Baru**
-2. Pilih template **Setor PPh 21**
-3. Isi:
-   - Tanggal penyetoran (maks tgl 10)
-   - Jumlah: Total PPh 21 yang dipotong
-   - Deskripsi: "Penyetoran PPh 21 [bulan] [tahun]"
-   - Referensi: Nomor bukti setor (BPN)
-4. Pilih akun bank
-5. Klik **Simpan & Posting**
+### Reklasifikasi Gaji yang Dibukukan di Luar Payroll
 
-Jurnal:
+Jika transfer gaji dicatat Dr. Beban Gaji / Cr. Bank padahal payroll periodenya sudah diposting, beban gaji tercatat dua kali dan Hutang Gaji tidak berkurang.
+
+1. Buka **Payroll** > **Rekonsiliasi Gaji**. Jurnal di luar payroll tampil di bawah baris bulannya.
+2. Klik **Reklasifikasi sebagai pembayaran payroll** pada jurnal yang sudah diposting.
+3. Pilih payroll yang dibayar, hutang, akun beban, dan jumlah.
+4. Klik **Reklasifikasi**.
+
+Jurnal koreksi, bertanggal sama dengan jurnal sumber:
 ```
-Dr. Hutang PPh 21           xxx
-    Cr. Bank                    xxx
+Dr. Hutang Gaji             jumlah
+    Cr. Beban Gaji              jumlah
 ```
 
-**Catatan:** Bayar melalui e-Billing DJP, lalu lapor SPT Masa PPh 21 maks tanggal 20.
+Jumlah dibatasi oleh sisa hutang payroll dan oleh debit jurnal sumber pada akun beban tersebut dikurangi reklasifikasi sebelumnya. Akun beban yang bisa dipilih adalah akun yang didebit jurnal sumber dan juga didebit template payroll.
 
 ### Timeline Kewajiban Payroll
 
-| Tanggal | Aktivitas | Template | Deadline |
+| Tanggal | Aktivitas | Pencatatan | Deadline |
 |---------|-----------|----------|----------|
 | 25-31 | Posting payroll (jurnal dibuat) | Post Gaji Bulanan | Akhir bulan |
-| 1-5 | Transfer gaji ke rekening karyawan | Bayar Hutang Gaji | - |
-| Maks 10 | Bayar BPJS ke institusi | Bayar Hutang BPJS | **Wajib** |
-| Maks 10 | Setor PPh 21 ke kas negara | Setor PPh 21 | **Wajib** |
+| 1-5 | Transfer gaji ke rekening karyawan | Pembayaran payroll: Gaji bersih | - |
+| Maks 10 | Bayar BPJS ke institusi | Pembayaran payroll: BPJS | **Wajib** |
+| Maks 10 | Setor PPh 21 ke kas negara | Pembayaran payroll: PPh 21 | **Wajib** |
 | Maks 20 | Lapor SPT Masa PPh 21 | (Eksternal DJP) | **Wajib** |
 
 ---

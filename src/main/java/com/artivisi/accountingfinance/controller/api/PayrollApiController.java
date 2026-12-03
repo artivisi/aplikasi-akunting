@@ -12,7 +12,16 @@ import com.artivisi.accountingfinance.entity.PtkpStatus;
 import com.artivisi.accountingfinance.service.EmployeeService;
 import com.artivisi.accountingfinance.service.PayrollReconciliationService;
 import com.artivisi.accountingfinance.service.PayrollReportService;
+import com.artivisi.accountingfinance.entity.PayrollLiability;
+import com.artivisi.accountingfinance.entity.PayrollPayment;
+import com.artivisi.accountingfinance.entity.PayrollPaymentKind;
+import com.artivisi.accountingfinance.service.PayrollPaymentService;
+import com.artivisi.accountingfinance.service.PayrollPaymentService.LiabilityBalance;
+import com.artivisi.accountingfinance.service.PayrollPaymentService.PaymentResult;
+import com.artivisi.accountingfinance.service.PayrollPaymentService.RunPayments;
 import com.artivisi.accountingfinance.service.PayrollService;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.artivisi.accountingfinance.service.PayrollService.YearlyPayrollSummary;
 import com.artivisi.accountingfinance.service.Pph21CalculationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -72,6 +81,7 @@ public class PayrollApiController {
     private final Pph21CalculationService pph21CalculationService;
     private final PayrollReconciliationService payrollReconciliationService;
     private final PayrollReportService payrollReportService;
+    private final PayrollPaymentService payrollPaymentService;
 
     private static final MediaType XLSX =
             MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -79,14 +89,25 @@ public class PayrollApiController {
     // ==================== PAYROLL RUN CRUD ====================
 
     @GetMapping
-    @Operation(summary = "List payroll runs with optional filters")
+    @Operation(summary = "List payroll runs with optional filters",
+            description = "outstandingNetPay=true lists POSTED runs whose net pay is not fully paid or pending "
+                    + "(see GET /api/payroll/{id}/payments); it cannot be combined with year or status.")
     @ApiResponse(responseCode = "200", description = "Paginated list of payroll runs")
     public ResponseEntity<Page<PayrollRunResponse>> list(
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) PayrollStatus status,
+            @RequestParam(required = false) Boolean outstandingNetPay,
             Pageable pageable) {
         Page<PayrollRun> page;
-        if (year != null) {
+        if (Boolean.TRUE.equals(outstandingNetPay)) {
+            if (year != null || status != null) {
+                throw new IllegalArgumentException("outstandingNetPay tidak bisa digabung dengan year atau status");
+            }
+            List<PayrollRun> runs = payrollPaymentService.runsWithOutstandingNetPay();
+            int from = (int) Math.min(pageable.getOffset(), runs.size());
+            int to = Math.min(from + pageable.getPageSize(), runs.size());
+            page = new PageImpl<>(runs.subList(from, to), pageable, runs.size());
+        } else if (year != null) {
             page = payrollService.findByYear(year, status, pageable);
         } else if (status != null) {
             page = payrollService.findByStatus(status, pageable);
@@ -179,10 +200,21 @@ public class PayrollApiController {
     @ApiResponse(responseCode = "200", description = "Payroll posted, journal entry created. "
             + "Response includes transactionId — query via GET /api/analysis/transactions/{transactionId} for journal entries")
     @ApiResponse(responseCode = "400", description = "Payroll not in APPROVED status")
+    @ApiResponse(responseCode = "409", description = "Salary of the period already booked by POSTED journals outside "
+            + "payroll; the message lists them. Repeat with confirmSalaryBookedOutside=true to post anyway")
     @ApiResponse(responseCode = "500", description = "Payroll template not found — configure app.payroll.template-id")
-    public ResponseEntity<PayrollRunResponse> post(@PathVariable UUID id) {
+    public ResponseEntity<PayrollRunResponse> post(
+            @PathVariable UUID id,
+            @RequestParam(required = false) Boolean confirmSalaryBookedOutside) {
         log.info("API: Post payroll - id={}", id);
 
+        var outside = payrollReconciliationService.salaryBookedOutsideRun(id);
+        if (!outside.isEmpty() && !Boolean.TRUE.equals(confirmSalaryBookedOutside)) {
+            throw new IllegalStateException("Beban gaji periode ini sudah dibukukan di luar payroll: "
+                    + payrollReconciliationService.describeJournals(outside)
+                    + ". Posting payroll akan membebankan gaji dua kali; reklasifikasi jurnal tersebut setelah posting "
+                    + "(POST /api/payroll/{id}/payments/reclassify), lalu kirim ulang dengan confirmSalaryBookedOutside=true");
+        }
         PayrollRun run = payrollService.postPayroll(id);
 
         log.info("API: Payroll posted - id={}, transactionId={}", run.getId(),
@@ -221,6 +253,96 @@ public class PayrollApiController {
 
         log.info("API: Payroll cancelled - id={}, period={}", run.getId(), run.getPayrollPeriod());
         return ResponseEntity.ok(PayrollRunResponse.from(run));
+    }
+
+    // ==================== PAYMENTS ====================
+
+    @GetMapping("/{id}/payments")
+    @Operation(summary = "Payments of a payroll run",
+            description = "Per liability (NET_PAY, BPJS, PPH21): accrued by the run's posted journal, paid (POSTED "
+                    + "payment journals), pending (DRAFT), outstanding = accrued - paid - pending. Empty for a run "
+                    + "that is not POSTED.")
+    @ApiResponse(responseCode = "200", description = "Balances and payments")
+    @ApiResponse(responseCode = "404", description = "Payroll run not found")
+    public ResponseEntity<RunPaymentsResponse> payments(@PathVariable UUID id) {
+        return ResponseEntity.ok(RunPaymentsResponse.from(payrollPaymentService.payments(id)));
+    }
+
+    @PostMapping("/{id}/payments")
+    @PreAuthorize("hasAuthority('SCOPE_payroll:write') and hasAuthority('PAYROLL_POST')")
+    @Operation(summary = "Record a payment of a posted run's liability",
+            description = "Creates a journal DR liability / CR bankAccountCode (+ DR feeAccountCode for feeAmount, "
+                    + "bank credited amount + feeAmount). DRAFT unless autoPost=true; post a draft with "
+                    + "POST /api/transactions/{id}/post. Partial payments allowed; amount above outstanding "
+                    + "(DRAFT payments count as pending) is refused with 409.")
+    @ApiResponse(responseCode = "201", description = "Payment recorded; response carries the run's balances after it")
+    @ApiResponse(responseCode = "400", description = "Invalid account or field")
+    @ApiResponse(responseCode = "409", description = "Run not POSTED, amount above outstanding, or autoPost refused "
+            + "(closed period, missing evidence)")
+    public ResponseEntity<PaymentResultResponse> pay(@PathVariable UUID id,
+                                                     @Valid @RequestBody PaymentRequest request) {
+        PaymentResult result = payrollPaymentService.pay(id, new PayrollPaymentService.PaymentInput(
+                request.liability(), request.paymentDate(), request.bankAccountCode(), request.amount(),
+                request.feeAmount(), request.feeAccountCode(), request.notes(), request.autoPost()), username());
+        return ResponseEntity.status(HttpStatus.CREATED).body(PaymentResultResponse.from(result));
+    }
+
+    @PostMapping("/{id}/payments/reclassify")
+    @PreAuthorize("hasAuthority('SCOPE_payroll:write') and hasAuthority('PAYROLL_POST')")
+    @Operation(summary = "Reclassify salary booked outside payroll as a payment of this run",
+            description = "For a POSTED journal that debited a salary expense account (one the payroll template "
+                    + "debits) instead of the liability: creates DR liability / CR that expense account, dated on "
+                    + "the source journal's date. expenseAccountCode is needed only when the source debits more "
+                    + "than one such account. Amount is limited by the run's outstanding and by what the source "
+                    + "debited minus earlier reclassifications. DRAFT unless autoPost=true.")
+    @ApiResponse(responseCode = "201", description = "Reclassification recorded")
+    @ApiResponse(responseCode = "400", description = "Source does not debit a payroll expense account, or is a payroll journal")
+    @ApiResponse(responseCode = "409", description = "Source not POSTED, or amount above what remains")
+    public ResponseEntity<PaymentResultResponse> reclassify(@PathVariable UUID id,
+                                                            @Valid @RequestBody ReclassifyRequest request) {
+        PaymentResult result = payrollPaymentService.reclassify(id, new PayrollPaymentService.ReclassifyInput(
+                request.sourceTransactionId(), request.liability(), request.amount(), request.expenseAccountCode(),
+                request.notes(), request.autoPost()), username());
+        return ResponseEntity.status(HttpStatus.CREATED).body(PaymentResultResponse.from(result));
+    }
+
+    @PostMapping("/{id}/payments/from-bank-line")
+    @PreAuthorize("hasAuthority('SCOPE_payroll:write') and hasAuthority('PAYROLL_POST') "
+            + "and hasAuthority('SCOPE_bank-recon:write') and hasAuthority('BANK_RECONCILIATION_MATCH')")
+    @Operation(summary = "Record a payment from an unmatched bank statement line and match it",
+            description = "Amount = the line's debit (money out) minus feeAmount; date and bank account come from "
+                    + "the line and its statement. The new journal is matched to the line in the reconciliation. "
+                    + "A line that already backs a payment of the same run and liability returns that payment "
+                    + "with 200 and created=false.")
+    @ApiResponse(responseCode = "201", description = "Payment recorded and matched")
+    @ApiResponse(responseCode = "200", description = "The line already backs this payment; nothing created")
+    @ApiResponse(responseCode = "409", description = "Reconciliation completed, line matched elsewhere, or amount above outstanding")
+    public ResponseEntity<PaymentResultResponse> payFromBankLine(@PathVariable UUID id,
+                                                                 @Valid @RequestBody BankLineRequest request) {
+        PaymentResult result = payrollPaymentService.payFromBankLine(id, new PayrollPaymentService.BankLineInput(
+                request.reconciliationId(), request.statementItemId(), request.liability(), request.feeAmount(),
+                request.feeAccountCode(), request.notes(), request.autoPost()), username());
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(PaymentResultResponse.from(result));
+    }
+
+    @DeleteMapping("/{id}/payments/{paymentId}")
+    @PreAuthorize("hasAuthority('SCOPE_payroll:write') and hasAuthority('PAYROLL_POST')")
+    @Operation(summary = "Delete a pending (DRAFT) payment",
+            description = "Deletes the payment and its draft journal; a matched bank line returns to unmatched. "
+                    + "A POSTED payment is reversed by voiding its transaction instead.")
+    @ApiResponse(responseCode = "200", description = "Deleted; the run's balances after it")
+    @ApiResponse(responseCode = "409", description = "Payment journal already POSTED")
+    public ResponseEntity<RunPaymentsResponse> deletePayment(@PathVariable UUID id, @PathVariable UUID paymentId) {
+        return ResponseEntity.ok(RunPaymentsResponse.from(payrollPaymentService.deletePending(id, paymentId)));
+    }
+
+    private static String username() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            throw new IllegalStateException("No authenticated user for a payroll payment");
+        }
+        return authentication.getName();
     }
 
     // ==================== EXPORTS ====================
@@ -486,6 +608,71 @@ public class PayrollApiController {
             @NotBlank(message = "Alasan pembatalan wajib diisi")
             @Size(max = 500, message = "Alasan maksimal 500 karakter")
             String reason) {}
+
+    public record PaymentRequest(
+            @NotNull(message = "liability wajib diisi") PayrollLiability liability,
+            @NotNull(message = "paymentDate wajib diisi") LocalDate paymentDate,
+            @NotBlank(message = "bankAccountCode wajib diisi") String bankAccountCode,
+            @NotNull(message = "amount wajib diisi") @Positive(message = "amount harus lebih dari nol") BigDecimal amount,
+            @NotNull(message = "feeAmount wajib diisi (0 bila tanpa biaya)") @DecimalMin(value = "0", message = "feeAmount tidak boleh negatif") BigDecimal feeAmount,
+            String feeAccountCode,
+            @Size(max = 1000) String notes,
+            @NotNull(message = "autoPost wajib diisi") Boolean autoPost) {}
+
+    public record ReclassifyRequest(
+            @NotNull(message = "sourceTransactionId wajib diisi") UUID sourceTransactionId,
+            @NotNull(message = "liability wajib diisi") PayrollLiability liability,
+            @NotNull(message = "amount wajib diisi") @Positive(message = "amount harus lebih dari nol") BigDecimal amount,
+            String expenseAccountCode,
+            @Size(max = 1000) String notes,
+            @NotNull(message = "autoPost wajib diisi") Boolean autoPost) {}
+
+    public record BankLineRequest(
+            @NotNull(message = "reconciliationId wajib diisi") UUID reconciliationId,
+            @NotNull(message = "statementItemId wajib diisi") UUID statementItemId,
+            @NotNull(message = "liability wajib diisi") PayrollLiability liability,
+            @NotNull(message = "feeAmount wajib diisi (0 bila tanpa biaya)") @DecimalMin(value = "0", message = "feeAmount tidak boleh negatif") BigDecimal feeAmount,
+            String feeAccountCode,
+            @Size(max = 1000) String notes,
+            @NotNull(message = "autoPost wajib diisi") Boolean autoPost) {}
+
+    public record PaymentResponse(
+            UUID id, PayrollLiability liability, PayrollPaymentKind kind, LocalDate paymentDate,
+            BigDecimal amount, BigDecimal feeAmount, String bankAccountCode, String feeAccountCode,
+            String expenseAccountCode, UUID sourceTransactionId, String sourceTransactionNumber,
+            UUID bankStatementItemId, UUID transactionId, String transactionNumber, String transactionStatus,
+            String notes) {
+
+        static PaymentResponse from(PayrollPayment p) {
+            return new PaymentResponse(p.getId(), p.getLiability(), p.getKind(), p.getPaymentDate(), p.getAmount(),
+                    p.getFeeAmount(),
+                    p.getBankAccount() == null ? null : p.getBankAccount().getAccountCode(),
+                    p.getFeeAccount() == null ? null : p.getFeeAccount().getAccountCode(),
+                    p.getExpenseAccount() == null ? null : p.getExpenseAccount().getAccountCode(),
+                    p.getSourceTransaction() == null ? null : p.getSourceTransaction().getId(),
+                    p.getSourceTransaction() == null ? null : p.getSourceTransaction().getTransactionNumber(),
+                    p.getBankStatementItem() == null ? null : p.getBankStatementItem().getId(),
+                    p.getTransaction().getId(), p.getTransaction().getTransactionNumber(),
+                    p.getTransaction().getStatus().name(), p.getNotes());
+        }
+    }
+
+    public record RunPaymentsResponse(UUID runId, String payrollPeriod, PayrollStatus runStatus,
+                                      List<LiabilityBalance> liabilities, List<PaymentResponse> payments) {
+
+        static RunPaymentsResponse from(RunPayments r) {
+            return new RunPaymentsResponse(r.run().getId(), r.run().getPayrollPeriod(), r.run().getStatus(),
+                    r.liabilities(), r.payments().stream().map(PaymentResponse::from).toList());
+        }
+    }
+
+    /** @param created false when an already matched bank line returned its existing payment */
+    public record PaymentResultResponse(PaymentResponse payment, boolean created, List<LiabilityBalance> liabilities) {
+
+        static PaymentResultResponse from(PaymentResult r) {
+            return new PaymentResultResponse(PaymentResponse.from(r.payment()), r.created(), r.run().liabilities());
+        }
+    }
 
     public record PayrollCalculateRequest(
             @NotNull(message = "Gaji pokok wajib diisi")

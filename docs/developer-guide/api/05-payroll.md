@@ -11,6 +11,8 @@ role must also hold the permission (see [Authentication](01-authentication.md#sc
 | `POST /api/payroll/{id}/approve` | `payroll:write` | `PAYROLL_APPROVE` |
 | `POST /api/payroll/{id}/post` | `payroll:write` | `PAYROLL_POST` |
 | `POST /api/payroll/{id}/cancel` | `payroll:write` | `PAYROLL_CANCEL` |
+| `POST /api/payroll/{id}/payments`, `POST /api/payroll/{id}/payments/reclassify`, `DELETE /api/payroll/{id}/payments/{paymentId}` | `payroll:write` | `PAYROLL_POST` |
+| `POST /api/payroll/{id}/payments/from-bank-line` | `payroll:write` and `bank-recon:write` | `PAYROLL_POST` and `BANK_RECONCILIATION_MATCH` |
 | `GET /api/payroll/{id}/export/**`, `GET /api/payroll/{id}/payslip/**`, `GET /api/payroll/employees/{id}/1721-a1/pdf` | `tax-export:read` | `PAYROLL_VIEW` and `PAYROLL_EXPORT` |
 | `POST /api/payroll/schedule`, `DELETE /api/payroll/schedule` | `payroll:write` | `PAYROLL_CREATE` and `PAYROLL_APPROVE` |
 | `GET /api/employees/**` | `tax-export:read` | `EMPLOYEE_VIEW` |
@@ -33,7 +35,7 @@ DRAFT ──calculate──> CALCULATED ──approve──> APPROVED ──post
 - **DRAFT**: payroll run created, no calculations yet.
 - **CALCULATED**: BPJS and PPh 21 computed for all active employees.
 - **APPROVED**: reviewed and approved, ready for posting.
-- **POSTED**: journal entry created. Payment is recorded. Payroll data appears in summary and 1721-A1 endpoints.
+- **POSTED**: accrual journal created (expense / Hutang Gaji, Hutang BPJS, Hutang PPh 21). Payroll data appears in summary and 1721-A1 endpoints. Payments of the three liabilities are recorded with the [Payments](#payments) endpoints.
 
 ## List Payroll Runs
 
@@ -45,6 +47,7 @@ GET /api/payroll?year=2025&status=POSTED&page=0&size=20
 |-----------|------|----------|-------------|
 | `year` | int | no | Filter by year |
 | `status` | enum | no | Filter by status: `DRAFT`, `CALCULATED`, `APPROVED`, `POSTED` |
+| `outstandingNetPay` | boolean | no | `true`: POSTED runs whose net pay outstanding (accrued - paid - pending) is above zero. Not combinable with `year` or `status` (400) |
 | `page` | int | no | Page number (0-based) |
 | `size` | int | no | Page size |
 
@@ -147,6 +150,8 @@ POST /api/payroll/{id}/post
 
 Creates a journal entry using the payroll template (configured via `app.payroll.template-id`). Template lines with zero amounts are skipped (e.g., PPh 21 = 0 for low-salary employees). Transitions to `POSTED`.
 
+When POSTED journals outside payroll already debit salary accounts in the period (`ledgerOutsideRun > 0` in the [reconciliation](#reconciliation)), the call returns `409` and lists them: posting would expense salary twice. Repeat with `?confirmSalaryBookedOutside=true` to post anyway, then [reclassify](#reclassify-salary-booked-outside-payroll) those journals.
+
 Returns `500` if the payroll template is not found.
 
 ## Delete Payroll Run
@@ -156,6 +161,99 @@ DELETE /api/payroll/{id}
 ```
 
 Only `DRAFT` payroll runs can be deleted. Response: `204 No Content`.
+
+## Payments
+
+Payments of a POSTED run's liabilities. The liability account comes from the payroll template's credit line: `NET_PAY` (formula `netPay`), `BPJS` (`totalBpjs…`), `PPH21` (`pph21`). Each payment is one "Jurnal Manual" transaction, `DRAFT` unless `autoPost: true`; post a draft with `POST /api/transactions/{id}/post`. A payment draft cannot be edited with `PUT /api/transactions/{id}` (409); delete it and record it again.
+
+```http
+GET /api/payroll/{id}/payments
+```
+
+```json
+{
+  "runId": "…", "payrollPeriod": "2026-01", "runStatus": "POSTED",
+  "liabilities": [
+    {"liability": "NET_PAY", "accountCode": "2.1.10", "accountName": "Hutang Gaji",
+     "accrued": 9600000.00, "paid": 4800000.00, "pending": 0, "outstanding": 4800000.00}
+  ],
+  "payments": [
+    {"id": "…", "liability": "NET_PAY", "kind": "PAYMENT", "paymentDate": "2026-02-03",
+     "amount": 4800000.00, "feeAmount": 6500.00, "bankAccountCode": "1.1.02", "feeAccountCode": "5.2.01",
+     "expenseAccountCode": null, "sourceTransactionId": null, "sourceTransactionNumber": null,
+     "bankStatementItemId": null, "transactionId": "…", "transactionNumber": "TRX-2026-0101",
+     "transactionStatus": "POSTED", "notes": null}
+  ]
+}
+```
+
+`accrued` is the net credit of the run's journal on the account; `paid` counts payments whose journal is POSTED, `pending` DRAFT ones, VOID ones count nowhere; `outstanding = accrued - paid - pending`. Empty lists for a run that is not POSTED.
+
+Write endpoints return `{ "payment": {…}, "created": true, "liabilities": [ …after the call… ] }`.
+
+### Record a Payment
+
+```http
+POST /api/payroll/{id}/payments
+{
+  "liability": "NET_PAY",
+  "paymentDate": "2026-02-03",
+  "bankAccountCode": "1.1.02",
+  "amount": 4800000,
+  "feeAmount": 6500,
+  "feeAccountCode": "5.2.01",
+  "notes": "Transfer gaji Januari",
+  "autoPost": true
+}
+```
+
+Journal: DR liability `amount`, DR `feeAccountCode` `feeAmount`, CR `bankAccountCode` `amount + feeAmount`. `feeAmount` and `autoPost` are required (`0` and `false` when not used); `feeAccountCode` is required when `feeAmount > 0`. `bankAccountCode` must be a cash/bank account.
+
+| Status | When |
+|--------|------|
+| 201 | Recorded |
+| 400 | Missing field, unknown/header/inactive account, account not cash/bank, fee without fee account |
+| 404 | Run not found |
+| 409 | Run not POSTED; `amount` above `outstanding` (DRAFT payments count, so a second draft of the same payment is refused); `autoPost` refused (closed period, required evidence) |
+
+### Reclassify Salary Booked Outside Payroll
+
+```http
+POST /api/payroll/{id}/payments/reclassify
+{
+  "sourceTransactionId": "…",
+  "liability": "NET_PAY",
+  "amount": 4800000,
+  "expenseAccountCode": "5.1.01",
+  "autoPost": false
+}
+```
+
+For a POSTED journal that debited a salary expense account instead of the liability. Journal: DR liability / CR `expenseAccountCode`, dated on the source journal's date. `expenseAccountCode` must be debited by the source and by the payroll template; it may be omitted when the source debits exactly one such account. `amount` cannot exceed the run's outstanding nor the source's debit on that account minus earlier non-void reclassifications (409). A payroll journal or payroll payment as source: 400.
+
+### Record a Payment from a Bank Statement Line
+
+```http
+POST /api/payroll/{id}/payments/from-bank-line
+{
+  "reconciliationId": "…",
+  "statementItemId": "…",
+  "liability": "NET_PAY",
+  "feeAmount": 6500,
+  "feeAccountCode": "5.2.01",
+  "autoPost": false
+}
+```
+
+`amount` = the line's debit (money out) - `feeAmount`; `paymentDate` = the line's date; bank account = the GL account of the statement's company bank account. The new journal is matched to the line in the reconciliation (match type `MANUAL`). One line backs at most one payment: repeating the request returns the existing payment with `200` and `"created": false`; the same line for another run or liability is `409`. Completed reconciliation or a line matched elsewhere: `409`.
+
+### Delete a Pending Payment
+
+```http
+DELETE /api/payroll/{id}/payments/{paymentId}
+```
+
+Deletes a DRAFT payment and its journal; a matched bank line returns to `UNMATCHED`. Response: the run's payments as in `GET`. A POSTED payment returns `409`; void its transaction instead, after which it no longer counts.
 
 ## Reconciliation
 

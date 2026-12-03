@@ -51,7 +51,7 @@ public enum ApiScope {
     TAX_EXPORT_WRITE("tax-export:write", "Create, generate, confirm, update and delete fiscal adjustments; loss carryforwards",
             Permission.FISCAL_PERIOD_MANAGE),
     PAYROLL_WRITE("payroll:write",
-            "Create, calculate, approve, post, cancel and delete payroll runs; payroll schedule; employees, salary components and benefit-in-kind recipients",
+            "Create, calculate, approve, post, cancel and delete payroll runs; record payments of posted runs; payroll schedule; employees, salary components and benefit-in-kind recipients",
             Permission.PAYROLL_CREATE, Permission.PAYROLL_APPROVE, Permission.PAYROLL_POST, Permission.PAYROLL_CANCEL,
             Permission.EMPLOYEE_CREATE, Permission.EMPLOYEE_EDIT, Permission.SALARY_COMPONENT_MANAGE),
     ACCOUNTS_READ("accounts:read", "Read chart of accounts",

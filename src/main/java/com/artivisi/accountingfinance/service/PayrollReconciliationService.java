@@ -268,6 +268,30 @@ public class PayrollReconciliationService {
                 journalsOutsideRun(period, run, salaryAccounts));
     }
 
+    /**
+     * POSTED journals outside the run that debit salary accounts in the run's period, when they put salary in
+     * the ledger (ledgerOutsideRun above zero). Posting the run on top of them books salary twice.
+     */
+    @Transactional(readOnly = true)
+    public List<SalaryJournal> salaryBookedOutsideRun(UUID payrollRunId) {
+        PayrollRun run = payrollRunRepository.findById(payrollRunId)
+                .orElseThrow(() -> new EntityNotFoundException("Payroll tidak ditemukan: " + payrollRunId));
+        PeriodReconciliation reconciliation = reconcile(YearMonth.parse(run.getPayrollPeriod()));
+        if (reconciliation.ledgerOutsideRun().signum() <= 0) {
+            return List.of();
+        }
+        return reconciliation.journalsOutsideRun().stream()
+                .filter(j -> TransactionStatus.POSTED.name().equals(j.status()))
+                .toList();
+    }
+
+    public String describeJournals(List<SalaryJournal> journals) {
+        return journals.stream()
+                .map(j -> j.transactionNumber() + " " + j.transactionDate() + " " + j.amount() + " ("
+                        + String.join(", ", j.accounts()) + ")")
+                .collect(Collectors.joining("; "));
+    }
+
     // ==================== Rows behind the figures ====================
 
     /** Lines behind {@link PeriodReconciliation#ledgerSalaryExpense()}: posted, non-closing, on salary accounts. */

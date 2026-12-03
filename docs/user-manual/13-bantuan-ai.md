@@ -184,7 +184,7 @@ Token yang diterbitkan melalui Device Flow membawa semua scope berikut:
 | `bank-recon:write` | Parser config, import statement, matching, complete reconciliation | permission tulis `BANK_RECONCILIATION_*` |
 | `tax-export:read` | Export data pajak; membaca karyawan, komponen gaji, payroll, koreksi fiskal | `TAX_EXPORT` |
 | `tax-export:write` | Membuat, mengubah, dan menghapus koreksi fiskal dan kompensasi rugi | `FISCAL_PERIOD_MANAGE` |
-| `payroll:write` | Payroll run, jadwal payroll, karyawan, komponen gaji | `PAYROLL_CREATE`, `PAYROLL_APPROVE`, `PAYROLL_POST`, `EMPLOYEE_CREATE`, `EMPLOYEE_EDIT`, `SALARY_COMPONENT_MANAGE` |
+| `payroll:write` | Payroll run, pembayaran hutang payroll, jadwal payroll, karyawan, komponen gaji | `PAYROLL_CREATE`, `PAYROLL_APPROVE`, `PAYROLL_POST`, `EMPLOYEE_CREATE`, `EMPLOYEE_EDIT`, `SALARY_COMPONENT_MANAGE` |
 | `accounts:read` | Membaca bagan akun | `ACCOUNT_VIEW` |
 | `accounts:write` | Membuat, mengubah, dan menghapus akun | `ACCOUNT_CREATE`, `ACCOUNT_EDIT`, `ACCOUNT_DELETE` |
 | `assets:read` | Membaca aset tetap dan penyusutan | `ASSET_VIEW` |
@@ -910,6 +910,31 @@ GET /api/payroll/{id}/export/{report}/{format}
 
 # Slip gaji satu karyawan
 GET /api/payroll/{id}/payslip/{employeeId}/pdf
+
+# Posting ditolak (409) jika beban gaji periode sudah dibukukan di luar payroll; lanjutkan dengan:
+POST /api/payroll/{id}/post?confirmSalaryBookedOutside=true
+
+# Saldo hutang payroll: terutang, dibayar, menunggu posting, sisa
+GET /api/payroll/{id}/payments
+
+# Bayar hutang (NET_PAY | BPJS | PPH21); DRAFT kecuali autoPost=true; melebihi sisa → 409
+POST /api/payroll/{id}/payments
+{ "liability": "NET_PAY", "paymentDate": "2026-02-03", "bankAccountCode": "1.1.02",
+  "amount": 4800000, "feeAmount": 0, "autoPost": false }
+
+# Reklasifikasi jurnal Dr. Beban Gaji / Cr. Bank menjadi pembayaran hutang
+POST /api/payroll/{id}/payments/reclassify
+{ "sourceTransactionId": "…", "liability": "NET_PAY", "amount": 4800000, "autoPost": false }
+
+# Pembayaran dari baris mutasi bank; mengulang permintaan yang sama mengembalikan pembayaran yang ada (200)
+POST /api/payroll/{id}/payments/from-bank-line
+{ "reconciliationId": "…", "statementItemId": "…", "liability": "NET_PAY", "feeAmount": 0, "autoPost": false }
+
+# Hapus pembayaran draft
+DELETE /api/payroll/{id}/payments/{paymentId}
+
+# Payroll POSTED dengan gaji bersih belum lunas
+GET /api/payroll?outstandingNetPay=true
 ```
 
 ### PPh 21
@@ -1676,6 +1701,11 @@ Lihat [Sales Tax Chain API](../developer-guide/api/11-sales-tax-chain.md). Bukti
 | POST | `/api/payroll/{id}/cancel` | Batalkan payroll yang belum POSTED (body `reason`) |
 | GET | `/api/payroll/{id}/export/{report}/{format}` | Ekspor rekap gaji, PPh 21, BPJS (`pdf`/`excel`) |
 | GET | `/api/payroll/{id}/payslip/{employeeId}/pdf` | Slip gaji per karyawan |
+| GET | `/api/payroll/{id}/payments` | Saldo dan pembayaran hutang payroll (gaji bersih, BPJS, PPh 21) |
+| POST | `/api/payroll/{id}/payments` | Catat pembayaran hutang payroll |
+| POST | `/api/payroll/{id}/payments/reclassify` | Reklasifikasi beban gaji di luar payroll menjadi pembayaran |
+| POST | `/api/payroll/{id}/payments/from-bank-line` | Pembayaran dari baris mutasi bank (perlu juga scope `bank-recon:write`) |
+| DELETE | `/api/payroll/{id}/payments/{paymentId}` | Hapus pembayaran draft |
 | GET | `/api/payroll/employees/{id}/1721-a1/pdf?year=YYYY` | PDF bukti potong 1721-A1 |
 | GET | `/api/payroll/employees/{id}/1721-a1?year=YYYY` | Data 1721-A1 per karyawan |
 | GET | `/api/payroll/pph21/summary?year=YYYY` | Ringkasan PPh 21 |

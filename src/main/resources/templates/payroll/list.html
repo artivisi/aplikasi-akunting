@@ -56,7 +56,11 @@
                                 th:selected="${selectedStatus == s}">Status</option>
                     </select>
                 </div>
-                <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <label class="flex items-center gap-2 text-sm text-gray-700 py-2">
+                    <input type="checkbox" id="filter-outstanding" name="outstandingNetPay" value="true" th:checked="${outstandingNetPay}">
+                    Gaji bersih belum lunas
+                </label>
+                <button type="submit" id="btn-filter" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
                     Filter
                 </button>
             </form>
@@ -117,14 +121,14 @@
         <!-- Pagination -->
         <div th:if="${payrollRuns.totalPages > 1}" class="flex justify-center">
             <nav class="flex items-center space-x-2">
-                <a th:href="@{/payroll(page=${payrollRuns.number - 1}, status=${selectedStatus?.name()})}"
+                <a th:href="@{/payroll(page=${payrollRuns.number - 1}, status=${selectedStatus?.name()}, outstandingNetPay=${outstandingNetPay ? 'true' : null})}"
                    th:class="${payrollRuns.hasPrevious()} ? 'px-3 py-2 bg-white border rounded-lg hover:bg-gray-50' : 'px-3 py-2 bg-gray-100 border rounded-lg cursor-not-allowed text-gray-400'"
                    th:if="${payrollRuns.hasPrevious()}">
                     Sebelumnya
                 </a>
                 <span class="px-4 py-2 text-sm text-gray-700"
                       th:text="${'Halaman ' + (payrollRuns.number + 1) + ' dari ' + payrollRuns.totalPages}">Halaman 1 dari 5</span>
-                <a th:href="@{/payroll(page=${payrollRuns.number + 1}, status=${selectedStatus?.name()})}"
+                <a th:href="@{/payroll(page=${payrollRuns.number + 1}, status=${selectedStatus?.name()}, outstandingNetPay=${outstandingNetPay ? 'true' : null})}"
                    th:class="${payrollRuns.hasNext()} ? 'px-3 py-2 bg-white border rounded-lg hover:bg-gray-50' : 'px-3 py-2 bg-gray-100 border rounded-lg cursor-not-allowed text-gray-400'"
                    th:if="${payrollRuns.hasNext()}">
                     Selanjutnya

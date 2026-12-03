@@ -20,6 +20,18 @@
             <span th:text="${errorMessage}">Error message</span>
         </div>
 
+        <div th:if="${payrollRun.canPost() and !salaryBookedOutside.isEmpty()}" data-testid="salary-booked-outside"
+             class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg text-sm space-y-1">
+            <p class="font-medium">Beban gaji periode ini sudah dibukukan di luar payroll. Posting payroll akan membebankan gaji dua kali.</p>
+            <ul class="list-disc ml-5">
+                <li th:each="j : ${salaryBookedOutside}">
+                    <a th:href="@{/transactions/{id}(id=${j.transactionId})}" class="underline" th:text="${j.transactionNumber}">TRX</a>
+                    <span th:text="|${#temporals.format(j.transactionDate, 'dd/MM/yyyy')} · ${j.description} · Rp ${#numbers.formatDecimal(j.amount, 1, 'COMMA', 0, 'POINT')}|">detail</span>
+                </li>
+            </ul>
+            <p>Setelah posting, reklasifikasi jurnal tersebut sebagai pembayaran dari halaman Rekonsiliasi Payroll. Centang "Tetap posting" untuk melanjutkan.</p>
+        </div>
+
         <div th:if="${!salaryWarnings.isEmpty()}" data-testid="salary-warning"
              class="bg-yellow-50 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-lg text-sm space-y-1">
             <p th:each="warning : ${salaryWarnings}" th:text="${warning}">Peringatan</p>
@@ -45,7 +57,11 @@
                 </form>
 
                 <!-- Post Button -->
-                <form sec:authorize="hasAuthority('PAYROLL_POST')" th:if="${payrollRun.canPost()}" id="form-post" th:action="@{/payroll/{id}/post(id=${payrollRun.id})}" method="post">
+                <form sec:authorize="hasAuthority('PAYROLL_POST')" th:if="${payrollRun.canPost()}" id="form-post" th:action="@{/payroll/{id}/post(id=${payrollRun.id})}" method="post" class="flex items-center gap-2">
+                    <label th:if="${!salaryBookedOutside.isEmpty()}" class="flex items-center gap-1 text-xs text-red-700">
+                        <input type="checkbox" name="confirmSalaryBookedOutside" value="true" id="confirm-salary-outside" required>
+                        Tetap posting
+                    </label>
                     <button type="submit" id="btn-post"
                             class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                         Post ke Jurnal
@@ -291,6 +307,121 @@
                class="text-blue-600 hover:text-blue-800 underline"
                th:text="${payrollRun.transaction.transactionNumber}">TRX-2025-0001</a>
             <p class="text-xs text-blue-500 mt-2" th:text="${'Diposting pada: ' + #temporals.format(payrollRun.postedAt, 'dd MMM yyyy HH:mm')}">Diposting pada: 01 Jan 2025</p>
+        </div>
+
+        <!-- Payments (#63) -->
+        <div th:if="${payrollRun.isPosted()}" id="payments-section" class="bg-white rounded-lg shadow p-4 space-y-4" data-testid="payments-section">
+            <div>
+                <h3 class="text-sm font-semibold text-gray-900">Pembayaran Hutang Payroll</h3>
+                <p class="text-xs text-gray-500">Dibayar menghitung jurnal pembayaran yang sudah diposting. Draft dihitung sebagai menunggu posting dan sudah mengurangi sisa.</p>
+            </div>
+            <table class="min-w-full divide-y divide-gray-200 text-sm" data-testid="liability-table">
+                <thead>
+                    <tr>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Hutang</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Akun</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Terutang</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Dibayar</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Menunggu Posting</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Sisa</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <tr th:each="b : ${runPayments.liabilities}" th:attr="data-testid='liability-' + ${b.liability.name()}">
+                        <td class="px-3 py-2" th:text="${b.liability.label}">Gaji bersih</td>
+                        <td class="px-3 py-2" th:text="|${b.accountCode} ${b.accountName}|">2.1.10</td>
+                        <td class="px-3 py-2 text-right" data-testid="accrued" th:text="${#numbers.formatDecimal(b.accrued, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-3 py-2 text-right" data-testid="paid" th:text="${#numbers.formatDecimal(b.paid, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-3 py-2 text-right" data-testid="pending" th:text="${#numbers.formatDecimal(b.pending, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-3 py-2 text-right font-medium" data-testid="outstanding" th:text="${#numbers.formatDecimal(b.outstanding, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table th:if="${!runPayments.payments.isEmpty()}" class="min-w-full divide-y divide-gray-200 text-sm" data-testid="payments-table">
+                <thead>
+                    <tr>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Hutang</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Jenis</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Jumlah</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Biaya</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Transaksi</th>
+                        <th class="px-3 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <tr th:each="p : ${runPayments.payments}" data-testid="payment-row">
+                        <td class="px-3 py-2" th:text="${#temporals.format(p.paymentDate, 'dd/MM/yyyy')}">01/01/2025</td>
+                        <td class="px-3 py-2" th:text="${p.liability.label}">Gaji bersih</td>
+                        <td class="px-3 py-2">
+                            <span th:if="${p.kind.name() == 'PAYMENT'}" th:text="|Bayar dari ${p.bankAccount.accountCode}|">Bayar</span>
+                            <span th:if="${p.kind.name() == 'RECLASSIFY'}">Reklasifikasi
+                                <a th:href="@{/transactions/{id}(id=${p.sourceTransaction.id})}" class="text-primary-600 underline" th:text="${p.sourceTransaction.transactionNumber}">TRX</a>
+                            </span>
+                        </td>
+                        <td class="px-3 py-2 text-right" th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-3 py-2 text-right" th:text="${#numbers.formatDecimal(p.feeAmount, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-3 py-2">
+                            <a th:href="@{/transactions/{id}(id=${p.transaction.id})}" class="text-primary-600 underline"
+                               th:text="${p.transaction.transactionNumber != null ? p.transaction.transactionNumber : 'Draft'}">Draft</a>
+                            <span data-testid="payment-status" class="ml-1 text-xs" th:text="${p.transaction.status.name()}">DRAFT</span>
+                        </td>
+                        <td class="px-3 py-2 text-right">
+                            <form sec:authorize="hasAuthority('PAYROLL_POST')" th:if="${p.transaction.status.name() == 'DRAFT'}"
+                                  th:action="@{/payroll/{id}/payments/{paymentId}/delete(id=${payrollRun.id}, paymentId=${p.id})}" method="post">
+                                <button type="submit" class="text-red-600 hover:text-red-800 text-xs" data-testid="btn-delete-payment">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <form sec:authorize="hasAuthority('PAYROLL_POST')" th:action="@{/payroll/{id}/payments(id=${payrollRun.id})}" method="post"
+                  class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end" data-testid="payment-form">
+                <div>
+                    <label for="payment-liability" class="block text-xs font-medium text-gray-700 mb-1">Hutang</label>
+                    <select id="payment-liability" name="liability" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <option th:each="b : ${runPayments.liabilities}" th:value="${b.liability.name()}" th:text="|${b.liability.label} (sisa ${#numbers.formatDecimal(b.outstanding, 1, 'COMMA', 0, 'POINT')})|">Gaji bersih</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="payment-date" class="block text-xs font-medium text-gray-700 mb-1">Tanggal Bayar</label>
+                    <input id="payment-date" type="date" name="paymentDate" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label for="payment-bank" class="block text-xs font-medium text-gray-700 mb-1">Dibayar dari</label>
+                    <select id="payment-bank" name="bankAccountCode" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="">Pilih akun kas/bank</option>
+                        <option th:each="a : ${cashBankAccounts}" th:value="${a.accountCode}" th:text="|${a.accountCode} ${a.accountName}|">1.1.02</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="payment-amount" class="block text-xs font-medium text-gray-700 mb-1">Jumlah</label>
+                    <input id="payment-amount" type="number" name="amount" min="1" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label for="payment-fee" class="block text-xs font-medium text-gray-700 mb-1">Biaya Transfer</label>
+                    <input id="payment-fee" type="number" name="feeAmount" min="0" step="0.01" value="0" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label for="payment-fee-account" class="block text-xs font-medium text-gray-700 mb-1">Akun Biaya (jika ada biaya)</label>
+                    <select id="payment-fee-account" name="feeAccountCode" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="">-</option>
+                        <option th:each="a : ${expenseAccounts}" th:value="${a.accountCode}" th:text="|${a.accountCode} ${a.accountName}|">5.9.01</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="payment-notes" class="block text-xs font-medium text-gray-700 mb-1">Catatan</label>
+                    <input id="payment-notes" type="text" name="notes" maxlength="1000" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="flex items-center gap-1 text-xs text-gray-700">
+                        <input id="payment-autopost" type="checkbox" name="autoPost" value="true"> Langsung posting
+                    </label>
+                    <button type="submit" id="btn-add-payment" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Catat Pembayaran</button>
+                </div>
+            </form>
         </div>
 
         <!-- Cancel Reason (if cancelled) -->

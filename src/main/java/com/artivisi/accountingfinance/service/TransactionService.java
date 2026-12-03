@@ -71,6 +71,7 @@ public class TransactionService {
     private final WithholdingPaymentRepository withholdingPaymentRepository;
     private final WithholdingDepositRepository withholdingDepositRepository;
     private final com.artivisi.accountingfinance.repository.AssetDisposalRepository assetDisposalRepository;
+    private final com.artivisi.accountingfinance.repository.PayrollPaymentRepository payrollPaymentRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final JournalTemplateService journalTemplateService;
     private final FormulaEvaluator formulaEvaluator;
@@ -441,6 +442,10 @@ public class TransactionService {
 
     public void assertEditable(UUID transactionId) {
         assertNotManagedByWithholding(transactionId);
+        // Its lines are the payment row's amounts; a changed draft would no longer match paid/outstanding.
+        if (payrollPaymentRepository.findByTransactionId(transactionId).isPresent()) {
+            throw new IllegalStateException("Draf ini dikelola lewat pembayaran payroll. Hapus dari halaman payroll lalu catat ulang.");
+        }
     }
 
     /** Journal amounts of these drafts are derived from the withholding row; edits go through its menu. */

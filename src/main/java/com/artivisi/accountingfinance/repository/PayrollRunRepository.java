@@ -18,6 +18,13 @@ public interface PayrollRunRepository extends JpaRepository<PayrollRun, UUID> {
 
     Optional<PayrollRun> findByPayrollPeriod(String payrollPeriod);
 
+    /** Serializes payments of one run, so two concurrent payments cannot both pass the outstanding check. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM PayrollRun p WHERE p.id = :id")
+    Optional<PayrollRun> findByIdForUpdate(@Param("id") UUID id);
+
+    List<PayrollRun> findByStatusOrderByPayrollPeriodDesc(PayrollStatus status);
+
     boolean existsByPayrollPeriod(String payrollPeriod);
 
     List<PayrollRun> findByStatusAndPeriodEndBeforeOrderByPayrollPeriod(PayrollStatus status, java.time.LocalDate date);

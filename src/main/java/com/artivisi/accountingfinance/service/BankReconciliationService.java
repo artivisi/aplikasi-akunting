@@ -423,6 +423,55 @@ public class BankReconciliationService {
         reconciliationRepository.save(recon);
     }
 
+    /** An unmatched line of an open reconciliation, for a module that books the transaction behind it. */
+    @Transactional(readOnly = true)
+    public BankStatementItem findUnmatchedItem(UUID reconciliationId, UUID statementItemId) {
+        BankReconciliation recon = findById(reconciliationId);
+        if (recon.isCompleted()) {
+            throw new IllegalStateException(ERR_RECON_COMPLETED);
+        }
+        return findUnmatchedItemOfStatement(recon, statementItemId);
+    }
+
+    /** Matches a transaction a module just created from the line (DRAFT or POSTED). */
+    @Transactional
+    public void matchCreatedTransaction(UUID reconciliationId, BankStatementItem item, Transaction transaction,
+                                        String username) {
+        BankReconciliation recon = findById(reconciliationId);
+        if (recon.isCompleted()) {
+            throw new IllegalStateException(ERR_RECON_COMPLETED);
+        }
+        recon.setStatus(ReconciliationStatus.IN_PROGRESS);
+        createMatch(recon, item, transaction, MatchType.MANUAL, new BigDecimal("1.00"), username);
+        updateReconciliationCounts(recon);
+        reconciliationRepository.save(recon);
+    }
+
+    /** Undoes the match of a line before the transaction behind it is deleted. */
+    @Transactional
+    public void releaseItem(BankStatementItem item) {
+        List<ReconciliationItem> reconItems = reconciliationItemRepository.findByStatementItemId(item.getId());
+        for (ReconciliationItem reconItem : reconItems) {
+            if (reconItem.getReconciliation().isCompleted()) {
+                throw new IllegalStateException(ERR_RECON_COMPLETED + ": mutasi baris " + item.getLineNumber()
+                        + " tidak bisa dilepas");
+            }
+        }
+        item.setMatchStatus(StatementItemMatchStatus.UNMATCHED);
+        item.setMatchType(null);
+        item.setMatchedTransaction(null);
+        item.setMatchedAt(null);
+        item.setMatchedBy(null);
+        statementItemRepository.saveAndFlush(item);
+        for (ReconciliationItem reconItem : reconItems) {
+            BankReconciliation recon = reconItem.getReconciliation();
+            reconciliationItemRepository.delete(reconItem);
+            reconciliationItemRepository.flush();
+            updateReconciliationCounts(recon);
+            reconciliationRepository.save(recon);
+        }
+    }
+
     @Transactional
     public void complete(UUID reconciliationId, String username) {
         BankReconciliation recon = findById(reconciliationId);

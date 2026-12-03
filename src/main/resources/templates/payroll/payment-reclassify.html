@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/main :: layout('Reklasifikasi Pembayaran Gaji', ~{::#page-title}, ~{::section}, ~{})}"
+      lang="id">
+<head>
+    <title>Reklasifikasi Pembayaran Gaji</title>
+</head>
+<body>
+    <h1 id="page-title">Reklasifikasi Pembayaran Gaji</h1>
+
+    <section class="space-y-6">
+        <div th:if="${errorMessage}" id="error-message" data-testid="error-message" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg" th:text="${errorMessage}">Error</div>
+
+        <div class="bg-white rounded-lg shadow p-4 text-sm space-y-1" data-testid="source-journal">
+            <p>Transaksi sumber:
+                <a th:href="@{/transactions/{id}(id=${source.id})}" class="text-primary-600 underline" th:text="${source.transactionNumber}">TRX</a>
+                <span th:text="|${#temporals.format(source.transactionDate, 'dd/MM/yyyy')} · ${source.description}|">detail</span>
+            </p>
+            <p class="text-gray-600">Jurnal koreksi: debit akun hutang payroll, kredit akun beban yang didebit transaksi ini, bertanggal sama dengan transaksi sumber.</p>
+            <ul th:if="${!earlier.isEmpty()}" class="text-gray-600 list-disc ml-5" data-testid="earlier-reclassifications">
+                <li th:each="p : ${earlier}" th:text="|Sudah direklasifikasi: ${p.liability.label} payroll ${p.payrollRun.payrollPeriod} Rp ${#numbers.formatDecimal(p.amount, 1, 'COMMA', 0, 'POINT')} (${p.transaction.status.name()})|">earlier</li>
+            </ul>
+        </div>
+
+        <div th:if="${expenseAccounts.isEmpty()}" class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg text-sm">
+            Transaksi ini tidak mendebit akun beban yang didebit template payroll, jadi tidak bisa direklasifikasi.
+        </div>
+
+        <form th:unless="${expenseAccounts.isEmpty()}" th:action="@{/payroll/payments/reclassify}" method="post"
+              class="bg-white rounded-lg shadow p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end" data-testid="reclassify-form">
+            <input type="hidden" name="transactionId" th:value="${source.id}">
+            <div>
+                <label for="reclass-run" class="block text-xs font-medium text-gray-700 mb-1">Payroll</label>
+                <select id="reclass-run" name="runId" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    <option value="">Pilih payroll</option>
+                    <option th:each="r : ${runPayments}" th:value="${r.run().id}"
+                            th:text="|${r.run().payrollPeriod} (sisa gaji bersih ${#numbers.formatDecimal(r.balance(T(com.artivisi.accountingfinance.entity.PayrollLiability).NET_PAY).outstanding(), 1, 'COMMA', 0, 'POINT')})|">2026-01</option>
+                </select>
+            </div>
+            <div>
+                <label for="reclass-liability" class="block text-xs font-medium text-gray-700 mb-1">Hutang</label>
+                <select id="reclass-liability" name="liability" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    <option th:each="l : ${liabilities}" th:value="${l.name()}" th:text="${l.label}">Gaji bersih</option>
+                </select>
+            </div>
+            <div>
+                <label for="reclass-account" class="block text-xs font-medium text-gray-700 mb-1">Akun beban</label>
+                <select id="reclass-account" name="expenseAccountCode" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    <option th:each="a : ${expenseAccounts}" th:value="${a.accountCode}" th:text="|${a.accountCode} ${a.accountName}|">5.1.01</option>
+                </select>
+            </div>
+            <div>
+                <label for="reclass-amount" class="block text-xs font-medium text-gray-700 mb-1">Jumlah</label>
+                <input id="reclass-amount" type="number" name="amount" min="1" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+            </div>
+            <div>
+                <label for="reclass-notes" class="block text-xs font-medium text-gray-700 mb-1">Catatan</label>
+                <input id="reclass-notes" type="text" name="notes" maxlength="1000" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+            </div>
+            <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1 text-xs text-gray-700">
+                    <input id="reclass-autopost" type="checkbox" name="autoPost" value="true"> Langsung posting
+                </label>
+                <button type="submit" id="btn-reclassify" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Reklasifikasi</button>
+            </div>
+        </form>
+    </section>
+</body>
+</html>

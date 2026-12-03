@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/main :: layout('Pembayaran Payroll dari Mutasi Bank', ~{::#page-title}, ~{::section}, ~{})}"
+      lang="id">
+<head>
+    <title>Pembayaran Payroll dari Mutasi Bank</title>
+</head>
+<body>
+    <h1 id="page-title">Pembayaran Payroll dari Mutasi Bank</h1>
+
+    <section class="space-y-6">
+        <div th:if="${errorMessage}" id="error-message" data-testid="error-message" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg" th:text="${errorMessage}">Error</div>
+
+        <div class="bg-white rounded-lg shadow p-4 text-sm space-y-1" data-testid="bank-line">
+            <p th:text="|Mutasi baris ${item.lineNumber}: ${#temporals.format(item.transactionDate, 'dd/MM/yyyy')} · ${item.description}|">Mutasi</p>
+            <p>Uang keluar: <span class="font-medium" data-testid="bank-line-amount" th:text="${#numbers.formatDecimal(item.debitAmount, 1, 'COMMA', 0, 'POINT')}">0</span></p>
+            <p class="text-gray-600">Jumlah pembayaran adalah uang keluar dikurangi biaya. Tanggal dan akun bank mengikuti mutasi. Jurnalnya langsung dicocokkan dengan baris ini.</p>
+        </div>
+
+        <form th:action="@{/payroll/payments/from-bank-line}" method="post"
+              class="bg-white rounded-lg shadow p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end" data-testid="bank-line-form">
+            <input type="hidden" name="reconciliationId" th:value="${reconciliationId}">
+            <input type="hidden" name="itemId" th:value="${item.id}">
+            <div>
+                <label for="bank-run" class="block text-xs font-medium text-gray-700 mb-1">Payroll</label>
+                <select id="bank-run" name="runId" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    <option value="">Pilih payroll</option>
+                    <option th:each="r : ${runPayments}" th:value="${r.run().id}"
+                            th:text="|${r.run().payrollPeriod} (sisa gaji bersih ${#numbers.formatDecimal(r.balance(T(com.artivisi.accountingfinance.entity.PayrollLiability).NET_PAY).outstanding(), 1, 'COMMA', 0, 'POINT')})|">2026-01</option>
+                </select>
+            </div>
+            <div>
+                <label for="bank-liability" class="block text-xs font-medium text-gray-700 mb-1">Hutang</label>
+                <select id="bank-liability" name="liability" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    <option th:each="l : ${liabilities}" th:value="${l.name()}" th:text="${l.label}">Gaji bersih</option>
+                </select>
+            </div>
+            <div>
+                <label for="bank-fee" class="block text-xs font-medium text-gray-700 mb-1">Biaya Transfer</label>
+                <input id="bank-fee" type="number" name="feeAmount" min="0" step="0.01" value="0" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+            </div>
+            <div>
+                <label for="bank-fee-account" class="block text-xs font-medium text-gray-700 mb-1">Akun Biaya (jika ada biaya)</label>
+                <select id="bank-fee-account" name="feeAccountCode" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    <option value="">-</option>
+                    <option th:each="a : ${feeAccounts}" th:value="${a.accountCode}" th:text="|${a.accountCode} ${a.accountName}|">5.9.01</option>
+                </select>
+            </div>
+            <div>
+                <label for="bank-notes" class="block text-xs font-medium text-gray-700 mb-1">Catatan</label>
+                <input id="bank-notes" type="text" name="notes" maxlength="1000" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+            </div>
+            <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1 text-xs text-gray-700">
+                    <input id="bank-autopost" type="checkbox" name="autoPost" value="true"> Langsung posting
+                </label>
+                <button type="submit" id="btn-pay-from-bank" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Catat dan Cocokkan</button>
+            </div>
+        </form>
+    </section>
+</body>
+</html>

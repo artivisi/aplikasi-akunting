@@ -61,6 +61,10 @@
                                 <a th:href="@{/transactions/{id}(id=${journal.transactionId()})}" class="underline"
                                    th:text="${journal.transactionNumber() != null ? journal.transactionNumber() : 'Draf'}">TRX</a>
                                 <span th:text="${journal.transactionDate() + ' - ' + journal.description() + ' - ' + journal.status() + ' - ' + #strings.listJoin(journal.accounts(), ', ') + ' - Rp ' + #numbers.formatDecimal(journal.amount(), 1, 'COMMA', 0, 'POINT')}">Keterangan</span>
+                                <a sec:authorize="hasAuthority('PAYROLL_POST')" th:if="${journal.status() == 'POSTED'}"
+                                   th:href="@{/payroll/payments/reclassify(transactionId=${journal.transactionId()})}"
+                                   th:attr="data-testid='reclassify-' + ${journal.transactionNumber()}"
+                                   class="ml-2 text-primary-700 underline">Reklasifikasi sebagai pembayaran payroll</a>
                             </td>
                         </tr>
                     </th:block>

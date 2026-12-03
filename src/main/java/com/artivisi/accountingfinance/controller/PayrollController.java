@@ -58,10 +58,16 @@ public class PayrollController {
     private final PayrollReportService payrollReportService;
     private final PayrollReconciliationService payrollReconciliationService;
     private final EmployeeService employeeService;
+    private final com.artivisi.accountingfinance.service.PayrollPaymentService payrollPaymentService;
+    private final com.artivisi.accountingfinance.repository.ChartOfAccountRepository chartOfAccountRepository;
 
     public PayrollController(PayrollService payrollService, PayrollReportService payrollReportService,
                              PayrollReconciliationService payrollReconciliationService,
-                             EmployeeService employeeService) {
+                             EmployeeService employeeService,
+                             com.artivisi.accountingfinance.service.PayrollPaymentService payrollPaymentService,
+                             com.artivisi.accountingfinance.repository.ChartOfAccountRepository chartOfAccountRepository) {
+        this.payrollPaymentService = payrollPaymentService;
+        this.chartOfAccountRepository = chartOfAccountRepository;
         this.payrollService = payrollService;
         this.payrollReportService = payrollReportService;
         this.payrollReconciliationService = payrollReconciliationService;
@@ -71,12 +77,22 @@ public class PayrollController {
     @GetMapping
     public String list(
             @RequestParam(required = false) PayrollStatus status,
+            @RequestParam(required = false) Boolean outstandingNetPay,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             Model model
     ) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<PayrollRun> payrollRuns = payrollService.findByStatus(status, pageable);
+        Page<PayrollRun> payrollRuns;
+        if (Boolean.TRUE.equals(outstandingNetPay)) {
+            List<PayrollRun> runs = payrollPaymentService.runsWithOutstandingNetPay();
+            int from = (int) Math.min(pageable.getOffset(), runs.size());
+            int to = Math.min(from + size, runs.size());
+            payrollRuns = new org.springframework.data.domain.PageImpl<>(runs.subList(from, to), pageable, runs.size());
+        } else {
+            payrollRuns = payrollService.findByStatus(status, pageable);
+        }
+        model.addAttribute("outstandingNetPay", Boolean.TRUE.equals(outstandingNetPay));
 
         model.addAttribute("payrollRuns", payrollRuns);
         model.addAttribute("statuses", List.of(PayrollStatus.values()));
@@ -156,6 +172,13 @@ public class PayrollController {
         model.addAttribute("additionEmployees", employeeService.findActiveEmployees());
         model.addAttribute("additionTypes", PayrollAdditionType.values());
         model.addAttribute("salaryWarnings", payrollReconciliationService.warningsForRun(id));
+        model.addAttribute("salaryBookedOutside", payrollRun.canPost()
+                ? payrollReconciliationService.salaryBookedOutsideRun(id) : List.of());
+        model.addAttribute("runPayments", payrollPaymentService.summarize(payrollRun));
+        if (payrollRun.isPosted()) {
+            model.addAttribute("cashBankAccounts", chartOfAccountRepository.findCashBankAccounts());
+            model.addAttribute("expenseAccounts", chartOfAccountRepository.findExpenseAccounts());
+        }
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_PAYROLL);
 
         return "payroll/detail";
@@ -244,9 +267,16 @@ public class PayrollController {
     @PreAuthorize("hasAuthority('" + Permission.PAYROLL_POST + "')")
     public String post(
             @PathVariable UUID id,
+            @RequestParam(required = false) Boolean confirmSalaryBookedOutside,
             RedirectAttributes redirectAttributes
     ) {
         try {
+            var outside = payrollReconciliationService.salaryBookedOutsideRun(id);
+            if (!outside.isEmpty() && !Boolean.TRUE.equals(confirmSalaryBookedOutside)) {
+                redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Beban gaji periode ini sudah dibukukan di luar payroll: "
+                        + payrollReconciliationService.describeJournals(outside) + ". Centang \"Tetap posting\" untuk melanjutkan.");
+                return REDIRECT_PAYROLL + "/" + id;
+            }
             PayrollRun payrollRun = payrollService.postPayroll(id);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
                 MSG_PAYROLL_PERIODE + payrollRun.getPayrollPeriod() + " berhasil di-posting ke jurnal");

@@ -102,6 +102,11 @@
                                             <input type="hidden" name="statementItemId" th:value="${item.id}">
                                             <button type="submit" class="text-orange-500 hover:text-orange-700 text-xs" title="Hanya di Bank">B</button>
                                         </form>
+                                        <a sec:authorize="hasAuthority('PAYROLL_POST')"
+                                           th:if="${item.debitAmount != null && item.debitAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                           th:href="@{/payroll/payments/from-bank-line(reconciliationId=${recon.id}, itemId=${item.id})}"
+                                           th:attr="data-testid='pay-payroll-' + ${item.lineNumber}"
+                                           class="text-primary-600 hover:text-primary-800 text-xs" title="Catat sebagai pembayaran payroll">Payroll</a>
                                     </div>
                                 </td>
                             </tr>

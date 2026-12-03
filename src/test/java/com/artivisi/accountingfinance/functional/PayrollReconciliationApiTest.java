@@ -188,7 +188,10 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
         assertAmount(beforePost, "ledgerOutsideRun", "3000000");
         assertThat(beforePost.get("journalsOutsideRun")).hasSize(3);
 
-        JsonNode postedRun = json(api.post("/api/payroll/" + runId + "/post", auth()), 200);
+        // Salary is already on the books for the period: posting needs an explicit confirmation (#63).
+        JsonNode blocked = json(api.post("/api/payroll/" + runId + "/post", auth()), 409);
+        assertThat(blocked.get("message").asText()).contains("confirmSalaryBookedOutside");
+        JsonNode postedRun = json(api.post("/api/payroll/" + runId + "/post?confirmSalaryBookedOutside=true", auth()), 200);
         assertThat(postedRun.get("status").asText()).isEqualTo("POSTED");
         assertThat(postedRun.get("warnings")).hasSize(3);
 
