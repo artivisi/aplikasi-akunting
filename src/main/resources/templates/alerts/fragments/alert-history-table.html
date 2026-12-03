@@ -32,7 +32,8 @@
                         <td class="px-4 py-3 text-sm text-gray-600 max-w-md truncate" th:text="${event.message}">Message</td>
                         <td class="px-4 py-3 text-sm">
                             <span th:if="${event.acknowledgedAt != null}" class="text-green-600" th:text="|Dikonfirmasi oleh ${event.acknowledgedBy}|">Dikonfirmasi</span>
-                            <span th:unless="${event.acknowledgedAt != null}" class="text-orange-600">Belum dikonfirmasi</span>
+                            <span th:if="${event.acknowledgedAt == null and event.resolvedAt != null}" class="text-gray-600" th:text="|Selesai otomatis ${#temporals.format(event.resolvedAt, 'dd MMM yyyy HH:mm')}|">Selesai otomatis</span>
+                            <span th:if="${event.acknowledgedAt == null and event.resolvedAt == null}" class="text-orange-600">Belum dikonfirmasi</span>
                         </td>
                     </tr>
                 </tbody>

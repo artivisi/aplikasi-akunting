@@ -42,7 +42,7 @@
                         <div class="flex-1">
                             <div class="text-sm font-medium text-gray-900" th:text="${alert.alertRule.alertType.indonesianName}">Kas Rendah</div>
                             <div class="text-sm text-gray-600 mt-1" th:text="${alert.message}">Saldo kas di bawah ambang batas</div>
-                            <div class="text-xs text-gray-400 mt-2" th:text="|${#temporals.format(alert.triggeredAt, 'dd MMM yyyy HH:mm')}|">21 Feb 2026 08:00</div>
+                            <div class="text-xs text-gray-400 mt-2" th:text="|Pertama ${#temporals.format(alert.triggeredAt, 'dd MMM yyyy HH:mm')} · terakhir dicek ${#temporals.format(alert.lastSeenAt, 'dd MMM yyyy HH:mm')}|">Pertama 21 Feb 2026 08:00 · terakhir dicek 23 Feb 2026 08:00</div>
                         </div>
                     </div>
                     <!-- Acknowledge button -->

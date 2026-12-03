@@ -49,6 +49,14 @@ public class AlertEvent {
     @Column(name = "details", columnDefinition = "TEXT")
     private String details;
 
+    /** Last evaluation at which the rule's condition still held. */
+    @Column(name = "last_seen_at", nullable = false)
+    private LocalDateTime lastSeenAt;
+
+    /** Evaluation at which the condition no longer held; the event is then closed without acknowledgement. */
+    @Column(name = "resolved_at")
+    private LocalDateTime resolvedAt;
+
     @Column(name = "acknowledged_at")
     private LocalDateTime acknowledgedAt;
 
@@ -59,6 +67,9 @@ public class AlertEvent {
     protected void onCreate() {
         if (this.triggeredAt == null) {
             this.triggeredAt = LocalDateTime.now();
+        }
+        if (this.lastSeenAt == null) {
+            this.lastSeenAt = this.triggeredAt;
         }
     }
 }

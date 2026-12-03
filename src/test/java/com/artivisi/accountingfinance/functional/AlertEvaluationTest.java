@@ -248,25 +248,55 @@ class AlertEvaluationTest {
     }
 
     @Test
-    @DisplayName("An unacknowledged event from the last 24 hours suppresses the rule; acknowledged or older events do not")
-    void shouldNotCreateDuplicateAlerts() {
-        AlertRule rule = onlyRule(AlertType.CASH_LOW, cashBalance().add(BigDecimal.ONE));
+    @DisplayName("Issue #65: an unchanged condition evaluated on the next day keeps one open event, updated in place")
+    void shouldKeepOneOpenEventAcrossDays() {
+        BigDecimal cash = cashBalance();
+        AlertRule rule = onlyRule(AlertType.CASH_LOW, cash.add(BigDecimal.ONE));
 
+        assertThat(alertService.evaluateAllAlerts()).as("day 1").isEqualTo(1);
+        AlertEvent first = activeEvent(rule);
+        LocalDateTime dayOne = LocalDateTime.now().minusHours(24).truncatedTo(ChronoUnit.SECONDS);
+        first.setTriggeredAt(dayOne);
+        first.setLastSeenAt(dayOne);
+        alertEventRepository.saveAndFlush(first);
+
+        assertThat(alertService.evaluateAllAlerts()).as("day 2, condition unchanged, not acknowledged").isZero();
+        AlertEvent dayTwo = activeEvent(rule);
+        assertThat(dayTwo.getId()).isEqualTo(first.getId());
+        assertThat(dayTwo.getTriggeredAt()).isEqualTo(dayOne);
+        assertThat(dayTwo.getLastSeenAt()).isAfter(dayOne.plusHours(23));
+        assertThat(dayTwo.getResolvedAt()).isNull();
+
+        rule.setThreshold(cash.add(new BigDecimal("2")));
+        assertThat(alertService.evaluateAllAlerts()).as("condition holds with a new threshold").isZero();
+        assertThat(activeEvent(rule).getMessage()).isEqualTo(String.format(
+                "Saldo kas + bank: Rp %,.0f (ambang batas: Rp %,.0f)", cash, cash.add(new BigDecimal("2"))));
+        assertThat(activeEvent(rule).getId()).isEqualTo(first.getId());
+    }
+
+    @Test
+    @DisplayName("A cleared condition resolves the open event; a new event follows only after resolution or acknowledgement")
+    void shouldResolveWhenConditionClears() {
+        BigDecimal cash = cashBalance();
+        AlertRule rule = onlyRule(AlertType.CASH_LOW, cash.add(BigDecimal.ONE));
         assertThat(alertService.evaluateAllAlerts()).isEqualTo(1);
         AlertEvent first = activeEvent(rule);
 
-        assertThat(alertService.evaluateAllAlerts()).as("within 24h, unacknowledged").isZero();
-        assertThat(activeEvents(rule)).containsExactly(first);
+        rule.setThreshold(cash);
+        assertThat(alertService.evaluateAllAlerts()).as("balance equal to threshold").isZero();
+        assertThat(activeEvents(rule)).isEmpty();
+        AlertEvent resolved = alertEventRepository.findById(first.getId()).orElseThrow();
+        assertThat(resolved.getResolvedAt()).isNotNull();
+        assertThat(resolved.getAcknowledgedAt()).isNull();
 
-        first.setTriggeredAt(LocalDateTime.now().minusHours(25));
-        alertEventRepository.saveAndFlush(first);
-        assertThat(alertService.evaluateAllAlerts()).as("older than 24h").isEqualTo(1);
-        List<AlertEvent> twoActive = activeEvents(rule);
-        assertThat(twoActive).hasSize(2);
+        rule.setThreshold(cash.add(BigDecimal.ONE));
+        assertThat(alertService.evaluateAllAlerts()).as("condition returns after resolution").isEqualTo(1);
+        AlertEvent second = activeEvent(rule);
+        assertThat(second.getId()).isNotEqualTo(first.getId());
 
-        twoActive.forEach(e -> alertService.acknowledge(e.getId(), "test"));
-        assertThat(alertService.evaluateAllAlerts()).as("acknowledged").isEqualTo(1);
-        assertThat(activeEvents(rule)).hasSize(1);
+        alertService.acknowledge(second.getId(), "test");
+        assertThat(alertService.evaluateAllAlerts()).as("condition persists after acknowledgement").isEqualTo(1);
+        assertThat(activeEvent(rule).getId()).isNotIn(first.getId(), second.getId());
     }
 
     @Test
@@ -291,12 +321,10 @@ class AlertEvaluationTest {
     void shouldQueryAlertHistoryWithFilters() {
         AlertRule rule = onlyRule(AlertType.CASH_LOW, cashBalance().add(BigDecimal.ONE));
         alertService.evaluateAllAlerts();
-        AlertEvent open = activeEvent(rule);
-        open.setTriggeredAt(LocalDateTime.now().minusHours(25));
-        alertEventRepository.saveAndFlush(open);
-        alertService.evaluateAllAlerts();
-        AlertEvent acked = activeEvents(rule).stream().filter(e -> !e.getId().equals(open.getId())).findFirst().orElseThrow();
+        AlertEvent acked = activeEvent(rule);
         alertService.acknowledge(acked.getId(), "test");
+        alertService.evaluateAllAlerts();
+        AlertEvent open = activeEvent(rule);
 
         List<AlertEvent> cashLow = alertService.findAlertHistory(AlertType.CASH_LOW, null, null, PageRequest.of(0, 500)).getContent();
         assertThat(cashLow).contains(open, acked).allMatch(e -> e.getAlertRule().getAlertType() == AlertType.CASH_LOW);
@@ -359,7 +387,7 @@ class AlertEvaluationTest {
     }
 
     private List<AlertEvent> activeEvents(AlertRule rule) {
-        return alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc().stream()
+        return alertEventRepository.findOpen().stream()
                 .filter(e -> e.getAlertRule().getId().equals(rule.getId()))
                 .toList();
     }

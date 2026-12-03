@@ -258,7 +258,7 @@ class CloseCheckServiceTest {
             r.setEnabled(r.getAlertType() == AlertType.LIABILITY_UNMOVED);
             alertRuleRepository.save(r);
         }
-        for (AlertEvent e : alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc()) {
+        for (AlertEvent e : alertEventRepository.findOpen()) {
             e.setAcknowledgedAt(LocalDateTime.now().minusDays(2));
             e.setTriggeredAt(LocalDateTime.now().minusDays(2));
             alertEventRepository.save(e);
@@ -268,7 +268,7 @@ class CloseCheckServiceTest {
         alertService.evaluateAllAlerts();
         flush();
 
-        AlertEvent event = alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc().stream()
+        AlertEvent event = alertEventRepository.findOpen().stream()
                 .filter(e -> e.getAlertRule().getAlertType() == AlertType.LIABILITY_UNMOVED).findFirst()
                 .orElseThrow(() -> new AssertionError("LIABILITY_UNMOVED did not fire"));
         assertThat(event.getMessage()).startsWith("Liabilitas tidak bergerak 6 bulan. ")

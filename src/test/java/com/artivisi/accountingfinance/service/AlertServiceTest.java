@@ -129,6 +129,7 @@ class AlertServiceTest {
         void shouldAcknowledgeAlertEvent() {
             // Create an alert event
             AlertRule rule = alertRuleRepository.findByEnabledTrue().getFirst();
+            closeOpenEvent(rule);
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(AlertSeverity.WARNING);
@@ -166,6 +167,7 @@ class AlertServiceTest {
         void shouldFindAlertHistoryByType() {
             // Create an event first
             AlertRule rule = alertRuleRepository.findByAlertType(AlertType.CASH_LOW).orElseThrow();
+            closeOpenEvent(rule);
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(AlertSeverity.WARNING);
@@ -181,6 +183,7 @@ class AlertServiceTest {
         @DisplayName("Should find alert history filtered by severity")
         void shouldFindAlertHistoryBySeverity() {
             AlertRule rule = alertRuleRepository.findByEnabledTrue().getFirst();
+            closeOpenEvent(rule);
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(AlertSeverity.CRITICAL);
@@ -196,6 +199,7 @@ class AlertServiceTest {
         @DisplayName("Should find alert history filtered by acknowledged status true")
         void shouldFindAlertHistoryByAcknowledgedTrue() {
             AlertRule rule = alertRuleRepository.findByEnabledTrue().getFirst();
+            closeOpenEvent(rule);
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(AlertSeverity.WARNING);
@@ -213,6 +217,7 @@ class AlertServiceTest {
         @DisplayName("Should find alert history filtered by acknowledged status false")
         void shouldFindAlertHistoryByAcknowledgedFalse() {
             AlertRule rule = alertRuleRepository.findByEnabledTrue().getFirst();
+            closeOpenEvent(rule);
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(AlertSeverity.WARNING);
@@ -223,6 +228,15 @@ class AlertServiceTest {
                     null, null, false, PageRequest.of(0, 10));
             assertThat(history.getTotalElements()).isGreaterThanOrEqualTo(1);
         }
+    }
+
+    /** uk_alert_events_open_rule allows one open event per rule; acknowledge any left by earlier tests. */
+    private void closeOpenEvent(AlertRule rule) {
+        alertEventRepository.findOpenByRuleId(rule.getId()).ifPresent(open -> {
+            open.setAcknowledgedAt(LocalDateTime.now());
+            open.setAcknowledgedBy("test-setup");
+            alertEventRepository.saveAndFlush(open);
+        });
     }
 
     @Nested
@@ -237,19 +251,18 @@ class AlertServiceTest {
         }
 
         @Test
-        @DisplayName("Should skip evaluation when recent unacknowledged event exists (dedup)")
+        @DisplayName("Should skip evaluation when recent unacknowledged event exists (dedup): second evaluation creates nothing")
         void shouldSkipDuplicateAlerts() {
             // First evaluation
             alertService.evaluateAllAlerts();
 
             // Get all unacknowledged events
-            List<AlertEvent> firstRun = alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc();
+            List<AlertEvent> firstRun = alertEventRepository.findOpen();
 
-            // Second evaluation should skip rules that already have unacknowledged events
-            alertService.evaluateAllAlerts();
-            // If first run created events, second run should trigger fewer or equal
-            List<AlertEvent> secondRun = alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc();
-            assertThat(secondRun.size()).isGreaterThanOrEqualTo(firstRun.size());
+            // Second evaluation updates the open events instead of creating new ones
+            assertThat(alertService.evaluateAllAlerts()).isZero();
+            List<AlertEvent> secondRun = alertEventRepository.findOpen();
+            assertThat(secondRun).containsExactlyInAnyOrderElementsOf(firstRun);
         }
 
         @Test

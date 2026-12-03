@@ -317,7 +317,7 @@ class EvidenceServiceTest {
         }
         assertThat(rule).as("V013 seeds BANK_STATEMENT_MISSING").isNotNull();
         assertThat(rule.getThreshold()).isEqualByComparingTo("10");
-        for (AlertEvent e : alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc()) {
+        for (AlertEvent e : alertEventRepository.findOpen()) {
             e.setAcknowledgedAt(LocalDateTime.now().minusDays(2));
             e.setTriggeredAt(LocalDateTime.now().minusDays(2));
             alertEventRepository.save(e);
@@ -333,7 +333,7 @@ class EvidenceServiceTest {
         }
         long expected = YearMonth.of(2010, 3).until(lastDue, java.time.temporal.ChronoUnit.MONTHS);
         UUID ruleId = rule.getId();
-        AlertEvent event = alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc().stream()
+        AlertEvent event = alertEventRepository.findOpen().stream()
                 .filter(e -> e.getAlertRule().getId().equals(ruleId)).findFirst().orElseThrow();
         assertThat(event.getMessage()).contains("Bank Alert 2010 Rekening Bank Alert 2010: " + expected
                 + " bulan, paling awal 2010-03, paling akhir " + lastDue);

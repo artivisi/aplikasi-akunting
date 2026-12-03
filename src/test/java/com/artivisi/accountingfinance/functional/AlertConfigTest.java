@@ -147,6 +147,12 @@ class AlertConfigTest extends PlaywrightTestBase {
         // Create a test event for filtering
         AlertRule cashLowRule = alertRuleRepository.findByAlertType(AlertType.CASH_LOW)
                 .orElseThrow();
+        // uk_alert_events_open_rule: one open event per rule
+        alertEventRepository.findOpenByRuleId(cashLowRule.getId()).ifPresent(open -> {
+            open.setAcknowledgedAt(java.time.LocalDateTime.now());
+            open.setAcknowledgedBy("test-setup");
+            alertEventRepository.save(open);
+        });
         AlertEvent event = new AlertEvent();
         event.setAlertRule(cashLowRule);
         event.setSeverity(AlertSeverity.WARNING);

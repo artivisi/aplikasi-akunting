@@ -73,11 +73,11 @@ public class AlertService {
     }
 
     public List<AlertEvent> findActiveAlerts() {
-        return alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc();
+        return alertEventRepository.findOpen();
     }
 
     public long countActiveAlerts() {
-        return alertEventRepository.countByAcknowledgedAtIsNull();
+        return alertEventRepository.countOpen();
     }
 
     @Transactional
@@ -121,28 +121,53 @@ public class AlertService {
         return triggered;
     }
 
+    /**
+     * A rule has at most one open event. While it is open, an evaluation that still finds the condition
+     * updates that event (severity, message, details, last seen); an evaluation that no longer finds it
+     * resolves the event. A new event is created only when no open event exists.
+     *
+     * @return true when a new event was created
+     */
     private boolean evaluateAndRecord(UUID ruleId) {
         AlertRule rule = alertRuleRepository.findById(ruleId)
                 .orElseThrow(() -> new EntityNotFoundException("Alert rule not found: " + ruleId));
-        // Dedup: skip if unacknowledged event for same rule within 24h
-        if (alertEventRepository.existsRecentUnacknowledged(rule.getId(), LocalDateTime.now().minusHours(24))) {
-            log.debug("Skipping {} — recent unacknowledged event exists", rule.getAlertType());
-            return false;
-        }
 
-        AlertEvent event;
+        AlertEvent evaluated;
         try {
-            event = evaluateRule(rule);
+            evaluated = evaluateRule(rule);
         } catch (RuntimeException e) {
             throw new IllegalStateException("Aturan peringatan " + rule.getAlertType() + " gagal dievaluasi: " + e.getMessage(), e);
         }
-        if (event == null) {
+
+        LocalDateTime now = LocalDateTime.now();
+        Optional<AlertEvent> open = alertEventRepository.findOpenByRuleId(rule.getId());
+
+        if (evaluated == null) {
+            open.ifPresent(event -> {
+                event.setResolvedAt(now);
+                alertEventRepository.save(event);
+                log.info("Alert resolved: {} — condition no longer holds", rule.getAlertType());
+            });
             return false;
         }
-        alertEventRepository.save(event);
-        rule.setLastTriggeredAt(LocalDateTime.now());
+
+        if (open.isPresent()) {
+            AlertEvent event = open.get();
+            event.setSeverity(evaluated.getSeverity());
+            event.setMessage(evaluated.getMessage());
+            event.setDetails(evaluated.getDetails());
+            event.setLastSeenAt(now);
+            alertEventRepository.save(event);
+            log.debug("Alert still active: {} [{}] — {}", rule.getAlertType(), event.getSeverity(), event.getMessage());
+            return false;
+        }
+
+        evaluated.setTriggeredAt(now);
+        evaluated.setLastSeenAt(now);
+        alertEventRepository.save(evaluated);
+        rule.setLastTriggeredAt(now);
         alertRuleRepository.save(rule);
-        log.info("Alert triggered: {} [{}] — {}", rule.getAlertType(), event.getSeverity(), event.getMessage());
+        log.info("Alert triggered: {} [{}] — {}", rule.getAlertType(), evaluated.getSeverity(), evaluated.getMessage());
         return true;
     }
 

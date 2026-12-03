@@ -328,7 +328,7 @@ class PayrollReconciliationServiceTest {
         flush();
 
         assertThat(alertService.evaluateAllAlerts()).isEqualTo(1);
-        List<AlertEvent> events = alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc();
+        List<AlertEvent> events = alertEventRepository.findOpen();
         assertThat(events).singleElement().satisfies(e -> {
             assertThat(e.getAlertRule().getId()).isEqualTo(rule.getId());
             assertThat(e.getMessage()).contains(approved.getPayrollPeriod())
@@ -340,7 +340,7 @@ class PayrollReconciliationServiceTest {
         alertEventRepository.deleteAll(events);
         flush();
         alertService.evaluateAllAlerts();
-        assertThat(alertEventRepository.findByAcknowledgedAtIsNullOrderByTriggeredAtDesc())
+        assertThat(alertEventRepository.findOpen())
                 .allSatisfy(e -> assertThat(e.getMessage()).doesNotContain("2009-01"));
     }
 

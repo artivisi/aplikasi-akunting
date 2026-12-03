@@ -34,8 +34,11 @@ Peringatan (Smart Alerts) adalah sistem notifikasi otomatis yang memantau kondis
 Sistem menjalankan evaluasi seluruh aturan yang aktif setiap hari pukul **08:00** secara otomatis. Mekanisme:
 
 1. Setiap aturan yang `enabled = true` dievaluasi
-2. Jika kondisi ambang batas terpenuhi, event peringatan dibuat
-3. **Deduplikasi 24 jam:** jika sudah ada event yang belum dikonfirmasi untuk aturan yang sama dalam 24 jam terakhir, event baru tidak dibuat (mencegah duplikasi peringatan)
+2. Setiap aturan memiliki paling banyak satu event terbuka (belum dikonfirmasi dan belum selesai)
+3. Jika kondisi terpenuhi dan belum ada event terbuka, event baru dibuat
+4. Jika kondisi terpenuhi dan event terbuka sudah ada, event itu diperbarui (severity, pesan, detail, waktu terakhir dicek); tidak ada event baru
+5. Jika kondisi tidak lagi terpenuhi, event terbuka ditutup dengan status **Selesai otomatis**
+6. Setelah event dikonfirmasi atau selesai otomatis, evaluasi berikutnya yang menemukan kondisi yang sama membuat event baru
 
 ---
 
@@ -161,7 +164,7 @@ Walk-through penggunaan fitur peringatan untuk PT ArtiVisi Intermedia.
 ## Tips
 
 1. **Review ambang batas secara berkala** — Sesuaikan nilai ambang batas setiap bulan atau kuartal sesuai kondisi bisnis yang berubah.
-2. **Konfirmasi peringatan segera** — Peringatan yang tidak dikonfirmasi akan mencegah duplikasi (deduplikasi 24 jam), tetapi juga bisa menutupi kondisi baru jika dibiarkan terlalu lama.
+2. **Konfirmasi peringatan setelah ditindaklanjuti** — Peringatan yang belum dikonfirmasi tetap satu entri dan isinya diperbarui setiap hari. Jika kondisi masih ada setelah dikonfirmasi, evaluasi berikutnya membuat peringatan baru.
 3. **Nonaktifkan tipe yang tidak relevan** — Jika bisnis tidak memiliki proyek (misalnya retail), nonaktifkan aturan PROJECT_COST_OVERRUN dan PROJECT_MARGIN_DROP.
 4. **Periksa widget dashboard setiap hari** — Widget menampilkan ringkasan cepat tanpa perlu membuka halaman terpisah.
 5. **Gunakan riwayat untuk analisis tren** — Pola peringatan yang berulang mengindikasikan masalah struktural yang perlu diperbaiki.
