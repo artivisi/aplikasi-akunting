@@ -17,7 +17,9 @@ import org.springframework.context.annotation.Import;
 
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -306,6 +308,72 @@ class PayrollApiTest extends PlaywrightTestBase {
         APIResponse deleteResponse = delete("/api/payroll/" + draftId);
         assertThat(deleteResponse.status()).isEqualTo(204);
         log.info("Draft payroll deleted: id={}", draftId);
+    }
+
+    @Test
+    @DisplayName("Issue #62: cancel an approved run; exports, payslip and 1721-A1 PDF; POSTED and CANCELLED runs cannot be cancelled")
+    void cancelAndExports() throws Exception {
+        String approvedId = approvedRun("2028-03");
+        JsonNode detail = parse(get("/api/payroll/" + approvedId));
+        String employeeId = detail.get("details").get(0).get("employeeId").asText();
+
+        for (String report : List.of("summary", "pph21", "bpjs")) {
+            String prefix = "summary".equals(report) ? "rekap-gaji" : report;
+            assertFile(get("/api/payroll/" + approvedId + "/export/" + report + "/pdf"),
+                    "application/pdf", prefix + "-2028-03.pdf", "%PDF");
+            assertFile(get("/api/payroll/" + approvedId + "/export/" + report + "/excel"),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", prefix + "-2028-03.xlsx", "PK");
+        }
+        assertThat(get("/api/payroll/" + approvedId + "/export/thr/pdf").status()).isEqualTo(400);
+        assertThat(get("/api/payroll/" + approvedId + "/export/summary/csv").status()).isEqualTo(400);
+        assertThat(get("/api/payroll/" + UUID.randomUUID() + "/export/summary/pdf").status()).isEqualTo(404);
+
+        APIResponse payslip = get("/api/payroll/" + approvedId + "/payslip/" + employeeId + "/pdf");
+        assertThat(payslip.status()).as(payslip.text()).isEqualTo(200);
+        assertThat(payslip.headers().get("content-type")).isEqualTo("application/pdf");
+        assertThat(new String(payslip.body(), 0, 4, java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
+        assertThat(get("/api/payroll/" + approvedId + "/payslip/" + UUID.randomUUID() + "/pdf").status()).isEqualTo(404);
+
+        // cancel: reason required, APPROVED -> CANCELLED, then CANCELLED cannot be cancelled again
+        assertThat(post("/api/payroll/" + approvedId + "/cancel", Map.of("reason", " ")).status()).isEqualTo(400);
+        APIResponse cancelled = post("/api/payroll/" + approvedId + "/cancel", Map.of("reason", "Periode dihitung ulang"));
+        assertThat(cancelled.status()).as(cancelled.text()).isEqualTo(200);
+        assertThat(parse(cancelled).get("status").asText()).isEqualTo("CANCELLED");
+        APIResponse again = post("/api/payroll/" + approvedId + "/cancel", Map.of("reason", "lagi"));
+        assertThat(again.status()).isEqualTo(409);
+        assertThat(parse(again).get("message").asText()).isEqualTo("Payroll tidak dapat dibatalkan karena status: CANCELLED");
+
+        // POSTED run: cancel refused; its year has a 1721-A1 PDF
+        String postedId = approvedRun("2028-04");
+        APIResponse posted = post("/api/payroll/" + postedId + "/post", Map.of());
+        assertThat(posted.status()).as(posted.text()).isEqualTo(200);
+        APIResponse cancelPosted = post("/api/payroll/" + postedId + "/cancel", Map.of("reason", "salah"));
+        assertThat(cancelPosted.status()).isEqualTo(409);
+        assertThat(parse(cancelPosted).get("message").asText()).isEqualTo("Payroll tidak dapat dibatalkan karena status: POSTED");
+
+        String postedEmployee = parse(get("/api/payroll/" + postedId)).get("details").get(0).get("employeeId").asText();
+        APIResponse a1 = get("/api/payroll/employees/" + postedEmployee + "/1721-a1/pdf?year=2028");
+        assertThat(a1.status()).as(a1.text()).isEqualTo(200);
+        assertThat(a1.headers().get("content-type")).isEqualTo("application/pdf");
+        assertThat(a1.headers().get("content-disposition")).startsWith("attachment;").contains("1721-A1-").contains("-2028.pdf");
+        assertThat(get("/api/payroll/employees/" + postedEmployee + "/1721-a1/pdf?year=2099").status()).isEqualTo(404);
+    }
+
+    private String approvedRun(String period) throws Exception {
+        APIResponse created = post("/api/payroll", Map.of("payrollPeriod", period));
+        assertThat(created.status()).as(created.text()).isEqualTo(201);
+        String id = parse(created).get("id").asText();
+        APIResponse calculated = post("/api/payroll/" + id + "/calculate", Map.of("baseSalary", 5000000, "jkkRiskClass", 1));
+        assertThat(calculated.status()).as(calculated.text()).isEqualTo(200);
+        assertThat(post("/api/payroll/" + id + "/approve", Map.of()).status()).isEqualTo(200);
+        return id;
+    }
+
+    private void assertFile(APIResponse response, String contentType, String filename, String magic) {
+        assertThat(response.status()).as(response.text()).isEqualTo(200);
+        assertThat(response.headers().get("content-type")).isEqualTo(contentType);
+        assertThat(response.headers().get("content-disposition")).isEqualTo("attachment; filename=\"" + filename + "\"");
+        assertThat(new String(response.body(), 0, magic.length(), java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo(magic);
     }
 
     @Test

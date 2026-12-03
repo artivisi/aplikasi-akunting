@@ -10,6 +10,8 @@ role must also hold the permission (see [Authentication](01-authentication.md#sc
 | `POST /api/payroll`, `POST /api/payroll/{id}/calculate`, `DELETE /api/payroll/{id}` | `payroll:write` | `PAYROLL_CREATE` |
 | `POST /api/payroll/{id}/approve` | `payroll:write` | `PAYROLL_APPROVE` |
 | `POST /api/payroll/{id}/post` | `payroll:write` | `PAYROLL_POST` |
+| `POST /api/payroll/{id}/cancel` | `payroll:write` | `PAYROLL_CANCEL` |
+| `GET /api/payroll/{id}/export/**`, `GET /api/payroll/{id}/payslip/**`, `GET /api/payroll/employees/{id}/1721-a1/pdf` | `tax-export:read` | `PAYROLL_VIEW` and `PAYROLL_EXPORT` |
 | `POST /api/payroll/schedule`, `DELETE /api/payroll/schedule` | `payroll:write` | `PAYROLL_CREATE` and `PAYROLL_APPROVE` |
 | `GET /api/employees/**` | `tax-export:read` | `EMPLOYEE_VIEW` |
 | `POST /api/employees` | `payroll:write` | `EMPLOYEE_CREATE` |
@@ -23,8 +25,9 @@ Base URL: `/api/payroll`
 
 ```
 DRAFT ──calculate──> CALCULATED ──approve──> APPROVED ──post──> POSTED
-  │                       │
-  └──delete               └──recalculate (back to CALCULATED)
+  │                       │                      │
+  └──delete               └──recalculate         └──cancel ──> CANCELLED
+                                                    (also from DRAFT and CALCULATED)
 ```
 
 - **DRAFT**: payroll run created, no calculations yet.
@@ -299,3 +302,28 @@ Response: `204 No Content`.
 ---
 
 Next: [Tax Export](06-tax-export.md)
+
+## Cancel
+
+```
+POST /api/payroll/{id}/cancel
+{"reason": "Periode dihitung ulang"}
+```
+
+Allowed when the run is not POSTED or CANCELLED; benefit-in-kind recipients assigned to the run are released.
+`reason` is required (max 500 characters). A POSTED or CANCELLED run returns 409 with
+`Payroll tidak dapat dibatalkan karena status: <STATUS>`.
+
+## Exports
+
+Same files as the web UI, returned as attachments.
+
+| Endpoint | Content type | File name |
+|----------|--------------|-----------|
+| `GET /api/payroll/{id}/export/summary/{pdf,excel}` | `application/pdf` / xlsx | `rekap-gaji-<period>.pdf` / `.xlsx` |
+| `GET /api/payroll/{id}/export/pph21/{pdf,excel}` | `application/pdf` / xlsx | `pph21-<period>.pdf` / `.xlsx` |
+| `GET /api/payroll/{id}/export/bpjs/{pdf,excel}` | `application/pdf` / xlsx | `bpjs-<period>.pdf` / `.xlsx` |
+| `GET /api/payroll/{id}/payslip/{employeeId}/pdf` | `application/pdf` | `slip-gaji-<employeeId>-<period>.pdf` |
+| `GET /api/payroll/employees/{id}/1721-a1/pdf?year=YYYY` | `application/pdf` | `1721-A1-<employeeId>-<year>.pdf` |
+
+Unknown report or format: 400. Unknown run, employee not in the run, or no POSTED payroll in the year: 404.

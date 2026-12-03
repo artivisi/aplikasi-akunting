@@ -11,6 +11,7 @@ import com.artivisi.accountingfinance.entity.PayrollStatus;
 import com.artivisi.accountingfinance.entity.PtkpStatus;
 import com.artivisi.accountingfinance.service.EmployeeService;
 import com.artivisi.accountingfinance.service.PayrollReconciliationService;
+import com.artivisi.accountingfinance.service.PayrollReportService;
 import com.artivisi.accountingfinance.service.PayrollService;
 import com.artivisi.accountingfinance.service.PayrollService.YearlyPayrollSummary;
 import com.artivisi.accountingfinance.service.Pph21CalculationService;
@@ -29,7 +30,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -56,6 +60,7 @@ import java.util.UUID;
         + "Lifecycle: DRAFT → CALCULATED → APPROVED → POSTED. "
         + "PPh 21 uses TER method (PMK 168/2023) for Jan–Nov, December annual reconciliation (PP 58/2023). "
         + "Posting creates a journal entry using the 'Post Gaji Bulanan' template (loaded via industry seed data). "
+        + "A run that is not POSTED can be cancelled (POST /{id}/cancel). "
         + "Summary and 1721-A1 endpoints only return data from POSTED payroll runs.")
 @PreAuthorize("hasAuthority('SCOPE_tax-export:read') and hasAuthority('PAYROLL_VIEW')")
 @RequiredArgsConstructor
@@ -66,6 +71,10 @@ public class PayrollApiController {
     private final EmployeeService employeeService;
     private final Pph21CalculationService pph21CalculationService;
     private final PayrollReconciliationService payrollReconciliationService;
+    private final PayrollReportService payrollReportService;
+
+    private static final MediaType XLSX =
+            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
     // ==================== PAYROLL RUN CRUD ====================
 
@@ -196,6 +205,94 @@ public class PayrollApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('SCOPE_payroll:write') and hasAuthority('PAYROLL_CANCEL')")
+    @Operation(summary = "Cancel a payroll run",
+            description = "Allowed in DRAFT, CALCULATED and APPROVED status. Releases the benefit-in-kind "
+                    + "recipients assigned to the run. A POSTED or CANCELLED run cannot be cancelled.")
+    @ApiResponse(responseCode = "200", description = "Payroll run cancelled, status set to CANCELLED")
+    @ApiResponse(responseCode = "400", description = "Reason missing or payroll run not found")
+    @ApiResponse(responseCode = "409", description = "Payroll run is POSTED or already CANCELLED")
+    public ResponseEntity<PayrollRunResponse> cancel(@PathVariable UUID id,
+                                                     @Valid @RequestBody PayrollCancelRequest request) {
+        log.info("API: Cancel payroll - id={}", id);
+
+        PayrollRun run = payrollService.cancelPayroll(id, request.reason());
+
+        log.info("API: Payroll cancelled - id={}, period={}", run.getId(), run.getPayrollPeriod());
+        return ResponseEntity.ok(PayrollRunResponse.from(run));
+    }
+
+    // ==================== EXPORTS ====================
+
+    @GetMapping("/{id}/export/{report}/{format}")
+    @PreAuthorize("hasAuthority('PAYROLL_EXPORT')")
+    @Operation(summary = "Export a payroll run report",
+            description = "Same files as the web UI. report: summary (rekap gaji), pph21, bpjs. "
+                    + "format: pdf (application/pdf) or excel (xlsx).")
+    @ApiResponse(responseCode = "200", description = "Report file")
+    @ApiResponse(responseCode = "400", description = "Unknown report or format")
+    @ApiResponse(responseCode = "404", description = "Payroll run not found")
+    public ResponseEntity<byte[]> export(@PathVariable UUID id, @PathVariable String report,
+                                         @PathVariable String format) {
+        if (!"pdf".equals(format) && !"excel".equals(format)) {
+            throw new IllegalArgumentException("Unknown format '" + format + "'; expected pdf or excel");
+        }
+        boolean pdf = "pdf".equals(format);
+        if (!List.of("summary", "pph21", "bpjs").contains(report)) {
+            throw new IllegalArgumentException("Unknown report '" + report + "'; expected summary, pph21 or bpjs");
+        }
+        var found = payrollService.findById(id);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        PayrollRun run = found.get();
+        List<PayrollDetail> details = payrollService.getPayrollDetails(id);
+
+        byte[] body = switch (report) {
+            case "summary" -> pdf ? payrollReportService.exportPayrollSummaryToPdf(run, details)
+                    : payrollReportService.exportPayrollSummaryToExcel(run, details);
+            case "pph21" -> pdf ? payrollReportService.exportPph21ReportToPdf(run, details)
+                    : payrollReportService.exportPph21ReportToExcel(run, details);
+            case "bpjs" -> pdf ? payrollReportService.exportBpjsReportToPdf(run, details)
+                    : payrollReportService.exportBpjsReportToExcel(run, details);
+            default -> throw new IllegalStateException("Unhandled report " + report);
+        };
+        String prefix = "summary".equals(report) ? "rekap-gaji" : report;
+        return file(body, prefix + "-" + run.getPayrollPeriod() + (pdf ? ".pdf" : ".xlsx"),
+                pdf ? MediaType.APPLICATION_PDF : XLSX);
+    }
+
+    @GetMapping("/{id}/payslip/{employeeId}/pdf")
+    @PreAuthorize("hasAuthority('PAYROLL_EXPORT')")
+    @Operation(summary = "Payslip PDF of one employee in a payroll run")
+    @ApiResponse(responseCode = "200", description = "Payslip PDF")
+    @ApiResponse(responseCode = "404", description = "Payroll run not found or employee not in the run")
+    public ResponseEntity<byte[]> payslip(@PathVariable UUID id, @PathVariable UUID employeeId) {
+        var found = payrollService.findById(id);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        PayrollRun run = found.get();
+        var detail = payrollService.getPayrollDetails(id).stream()
+                .filter(d -> d.getEmployee().getId().equals(employeeId))
+                .findFirst();
+        if (detail.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        byte[] pdf = payrollReportService.generatePayslipPdf(run, detail.get());
+        return file(pdf, "slip-gaji-" + detail.get().getEmployeeId() + "-" + run.getPayrollPeriod() + ".pdf",
+                MediaType.APPLICATION_PDF);
+    }
+
+    private static ResponseEntity<byte[]> file(byte[] body, String filename, MediaType type) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(filename).build().toString())
+                .contentType(type)
+                .body(body);
+    }
+
     private PayrollRunResponse withWarnings(PayrollRun run) {
         return PayrollRunResponse.from(run, payrollReconciliationService.warningsForRun(run.getId()));
     }
@@ -256,6 +353,21 @@ public class PayrollApiController {
     }
 
     // ==================== 1721-A1 ====================
+
+    @GetMapping("/employees/{employeeId}/1721-a1/pdf")
+    @PreAuthorize("hasAuthority('PAYROLL_EXPORT')")
+    @Operation(summary = "Bukti potong 1721-A1 PDF of an employee",
+            description = "Same PDF as the web UI. Only POSTED payroll runs of the year are included.")
+    @ApiResponse(responseCode = "200", description = "1721-A1 PDF")
+    @ApiResponse(responseCode = "404", description = "No POSTED payroll for this employee in the given year")
+    public ResponseEntity<byte[]> get1721A1Pdf(@PathVariable UUID employeeId, @RequestParam int year) {
+        if (payrollService.getYearlyPayrollDetails(employeeId, year).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        YearlyPayrollSummary summary = payrollService.getYearlyPayrollSummary(employeeId, year);
+        byte[] pdf = payrollReportService.generateBuktiPotong1721A1(summary);
+        return file(pdf, "1721-A1-" + summary.employee().getEmployeeId() + "-" + year + ".pdf", MediaType.APPLICATION_PDF);
+    }
 
     @GetMapping("/employees/{employeeId}/1721-a1")
     @Operation(summary = "Generate 1721-A1 data for an employee",
@@ -369,6 +481,11 @@ public class PayrollApiController {
 
             String notes
     ) {}
+
+    public record PayrollCancelRequest(
+            @NotBlank(message = "Alasan pembatalan wajib diisi")
+            @Size(max = 500, message = "Alasan maksimal 500 karakter")
+            String reason) {}
 
     public record PayrollCalculateRequest(
             @NotNull(message = "Gaji pokok wajib diisi")

@@ -901,6 +901,15 @@ POST /api/payroll/{id}/post
 
 # Hapus (hanya DRAFT)
 DELETE /api/payroll/{id}
+
+# Batalkan (DRAFT, CALCULATED, APPROVED; POSTED/CANCELLED → 409)
+POST /api/payroll/{id}/cancel { "reason": "Periode dihitung ulang" }
+
+# Ekspor: report = summary | pph21 | bpjs, format = pdf | excel
+GET /api/payroll/{id}/export/{report}/{format}
+
+# Slip gaji satu karyawan
+GET /api/payroll/{id}/payslip/{employeeId}/pdf
 ```
 
 ### PPh 21
@@ -921,6 +930,9 @@ PTKP (PMK 101/2016): TK/0 = Rp 54.000.000, K/0 = Rp 58.500.000, dst.
 # Data 1721-A1 per karyawan
 GET /api/payroll/employees/{id}/1721-a1?year=2026
 # → Monthly breakdown: bruto, biaya jabatan, neto, PTKP, PKP, PPh 21
+
+# PDF bukti potong 1721-A1 (hanya payroll POSTED)
+GET /api/payroll/employees/{id}/1721-a1/pdf?year=2026
 
 # Summary PPh 21 seluruh karyawan
 GET /api/payroll/pph21/summary?year=2026
@@ -1650,6 +1662,10 @@ Lihat [Sales Tax Chain API](../developer-guide/api/11-sales-tax-chain.md). Bukti
 | POST | `/api/payroll/{id}/approve` | Set APPROVED |
 | POST | `/api/payroll/{id}/post` | Posting ke jurnal |
 | DELETE | `/api/payroll/{id}` | Hapus payroll DRAFT |
+| POST | `/api/payroll/{id}/cancel` | Batalkan payroll yang belum POSTED (body `reason`) |
+| GET | `/api/payroll/{id}/export/{report}/{format}` | Ekspor rekap gaji, PPh 21, BPJS (`pdf`/`excel`) |
+| GET | `/api/payroll/{id}/payslip/{employeeId}/pdf` | Slip gaji per karyawan |
+| GET | `/api/payroll/employees/{id}/1721-a1/pdf?year=YYYY` | PDF bukti potong 1721-A1 |
 | GET | `/api/payroll/employees/{id}/1721-a1?year=YYYY` | Data 1721-A1 per karyawan |
 | GET | `/api/payroll/pph21/summary?year=YYYY` | Ringkasan PPh 21 |
 
