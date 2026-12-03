@@ -86,6 +86,18 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      # mvnw downloads Maven once with no retry; a single failed fetch from Maven Central
+      # failed SpotBugs and Publish User Manual on 2026-12-03. Later mvnw calls reuse ~/.m2/wrapper.
+      - name: Download Maven via wrapper (retry)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./mvnw -v && exit 0
+            echo "Maven download failed (attempt $attempt), retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          echo "Maven download failed after 5 attempts" >&2
+          exit 1
+
       - name: Install Playwright browsers
         run: ./mvnw exec:java -Dexec.mainClass="com.microsoft.playwright.CLI" -Dexec.classpathScope=test -Dexec.args="install --with-deps chromium"
 
@@ -192,6 +204,18 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      # mvnw downloads Maven once with no retry; a single failed fetch from Maven Central
+      # failed SpotBugs and Publish User Manual on 2026-12-03. Later mvnw calls reuse ~/.m2/wrapper.
+      - name: Download Maven via wrapper (retry)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./mvnw -v && exit 0
+            echo "Maven download failed (attempt $attempt), retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          echo "Maven download failed after 5 attempts" >&2
+          exit 1
+
       - name: Compile project
         run: ./mvnw compile -DskipTests -q
 
@@ -220,6 +244,18 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
           cache: maven
+
+      # mvnw downloads Maven once with no retry; a single failed fetch from Maven Central
+      # failed SpotBugs and Publish User Manual on 2026-12-03. Later mvnw calls reuse ~/.m2/wrapper.
+      - name: Download Maven via wrapper (retry)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./mvnw -v && exit 0
+            echo "Maven download failed (attempt $attempt), retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          echo "Maven download failed after 5 attempts" >&2
+          exit 1
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
@@ -280,6 +316,18 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
           cache: maven
+
+      # mvnw downloads Maven once with no retry; a single failed fetch from Maven Central
+      # failed SpotBugs and Publish User Manual on 2026-12-03. Later mvnw calls reuse ~/.m2/wrapper.
+      - name: Download Maven via wrapper (retry)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./mvnw -v && exit 0
+            echo "Maven download failed (attempt $attempt), retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          echo "Maven download failed after 5 attempts" >&2
+          exit 1
 
       - name: Run OWASP Dependency-Check
         env:
