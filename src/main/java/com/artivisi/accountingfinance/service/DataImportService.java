@@ -891,9 +891,11 @@ public class DataImportService {
             String parentCode = parentCodes.get(account.getAccountCode());
             if (parentCode != null && !parentCode.isEmpty()) {
                 ChartOfAccount parent = accountMap.get(parentCode);
-                if (parent != null) {
-                    account.setParent(parent);
+                if (parent == null) {
+                    throw new IllegalArgumentException("chart_of_accounts row " + account.getAccountCode()
+                            + ": parent_code " + parentCode + " does not exist");
                 }
+                account.setParent(parent);
             }
             // Accounts referenced as parent by other accounts are headers
             account.setIsHeader(parentCodeValues.contains(account.getAccountCode()));
@@ -911,9 +913,26 @@ public class DataImportService {
                 account.setCashBankSource(null);
             }
         }
+        for (ChartOfAccount account : accounts) {
+            account.setLevel(depthOf(account));
+        }
         accountRepository.saveAll(accounts);
 
         return accounts.size();
+    }
+
+    /** Level from the parent chain: a root is 1. A cycle in parent_code is rejected. */
+    private static int depthOf(ChartOfAccount account) {
+        Set<String> seen = new HashSet<>();
+        int level = 1;
+        for (ChartOfAccount p = account.getParent(); p != null; p = p.getParent()) {
+            if (!seen.add(p.getAccountCode())) {
+                throw new IllegalArgumentException("chart_of_accounts row " + account.getAccountCode()
+                        + ": parent_code chain contains a cycle at " + p.getAccountCode());
+            }
+            level++;
+        }
+        return level;
     }
 
     private int importSalaryComponents(String content) {

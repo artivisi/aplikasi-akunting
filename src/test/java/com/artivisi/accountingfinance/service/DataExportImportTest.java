@@ -246,6 +246,36 @@ class DataExportImportTest {
                     .hasMessageContaining("line_order is required for journal entry ");
         }
 
+        @Test
+        @DisplayName("Imported accounts get their level from the parent chain")
+        @Transactional
+        void importedAccountLevelFollowsParentChain() throws IOException {
+            dataImportService.importAllData(dataExportService.exportAllData());
+
+            List<ChartOfAccount> accounts = chartOfAccountRepository.findAll();
+            assertThat(accounts).extracting(ChartOfAccount::getLevel).contains(1, 2, 3);
+            assertThat(accounts).allSatisfy(a -> {
+                int depth = 1;
+                for (ChartOfAccount p = a.getParent(); p != null; p = p.getParent()) {
+                    depth++;
+                }
+                assertThat(a.getLevel()).as("level of %s", a.getAccountCode()).isEqualTo(depth);
+            });
+        }
+
+        @Test
+        @DisplayName("An account whose parent_code does not exist is rejected")
+        @Transactional
+        void unknownParentCodeRejected() throws IOException {
+            byte[] exportedData = dataExportService.exportAllData();
+            String coa = extractFileFromZip(exportedData, "02_chart_of_accounts.csv").stripTrailing()
+                    + "\n9.9.99,Akun Yatim,EXPENSE,9.9,DEBIT,true,false,,,,,false\n";
+            byte[] zip = replaceInZip(exportedData, "02_chart_of_accounts.csv", coa);
+
+            assertThatThrownBy(() -> dataImportService.importAllData(zip))
+                    .hasMessageContaining("chart_of_accounts row 9.9.99: parent_code 9.9 does not exist");
+        }
+
         private List<JournalEntry> linesOf(String transactionNumber) {
             return journalEntryRepository.findAll().stream()
                     .filter(e -> transactionNumber.equals(e.getTransaction().getTransactionNumber()))
