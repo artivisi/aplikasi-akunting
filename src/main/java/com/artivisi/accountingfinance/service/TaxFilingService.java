@@ -69,6 +69,9 @@ public class TaxFilingService {
                             + " sudah terdaftar dengan id " + existing.getId());
                 });
         filing.setPaymentTransaction(resolvePaymentTransaction(paymentTransactionId));
+        java.util.List<com.artivisi.accountingfinance.entity.TaxFilingLine> lines = new java.util.ArrayList<>(filing.getLines());
+        filing.getLines().clear();
+        applyLines(filing, lines);
 
         TaxFiling saved = taxFilingRepository.save(filing);
         log.info("Tax filing created - id={}, type={}, period={}, status={}",
@@ -107,11 +110,42 @@ public class TaxFilingService {
         existing.setPaidDate(changes.getPaidDate());
         existing.setNotes(changes.getNotes());
         existing.setPaymentTransaction(resolvePaymentTransaction(paymentTransactionId));
+        applyLines(existing, changes.getLines());
 
         TaxFiling saved = taxFilingRepository.save(existing);
         log.info("Tax filing updated - id={}, type={}, period={}, status={}",
                 saved.getId(), saved.getTaxType(), saved.getPeriod(), saved.getStatus());
         return saved;
+    }
+
+    /**
+     * Replaces the reported lines. Keys must belong to the filing type; a line kept across saves keeps its row
+     * (amount updated), so the unique (filing, key) index never sees a delete and an insert of the same key.
+     */
+    private void applyLines(TaxFiling target, java.util.List<com.artivisi.accountingfinance.entity.TaxFilingLine> lines) {
+        java.util.Map<String, java.math.BigDecimal> wanted = new java.util.LinkedHashMap<>();
+        for (var line : lines) {
+            com.artivisi.accountingfinance.enums.TaxFilingLineKey.of(target.getTaxType(), line.getLineKey());
+            if (line.getAmount() == null) {
+                throw new IllegalArgumentException("Nilai baris " + line.getLineKey() + " wajib diisi");
+            }
+            if (wanted.put(line.getLineKey(), line.getAmount()) != null) {
+                throw new IllegalArgumentException("Baris " + line.getLineKey() + " diisi lebih dari sekali");
+            }
+        }
+        target.getLines().removeIf(l -> !wanted.containsKey(l.getLineKey()));
+        for (var entry : wanted.entrySet()) {
+            var current = target.getLines().stream().filter(l -> l.getLineKey().equals(entry.getKey())).findFirst();
+            if (current.isPresent()) {
+                current.get().setAmount(entry.getValue());
+            } else {
+                var line = new com.artivisi.accountingfinance.entity.TaxFilingLine();
+                line.setTaxFiling(target);
+                line.setLineKey(entry.getKey());
+                line.setAmount(entry.getValue());
+                target.getLines().add(line);
+            }
+        }
     }
 
     /**

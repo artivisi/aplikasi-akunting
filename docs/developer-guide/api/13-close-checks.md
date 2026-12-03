@@ -17,6 +17,7 @@ Base URL: `/api/close-checks`
 | GET | `/invoices-outside-receivables?from=&to=` | Issued invoices dated in the period: `invoiceTotal`, `postedToReceivable`. `409` when the receivable account is not configured |
 | GET | `/cut-off?from=&to=` | Posted journals dated after `to` for documents dated in the period: `source` (`INVOICE`, `BILL`, `FAKTUR`), `documentNumber`, `documentDate`, `transactionNumber`, `transactionDate`, `amount` |
 | GET | `/asset-proceeds?from=&to=` | Disposals with proceeds to a non-company account: `issue` (`SHAREHOLDER_ACCOUNT`, `NOT_COMPANY_BANK_ACCOUNT`), `accountCode`, `proceeds` |
+| GET | `/tax-filings?period=` or `?year=` | Monthly tax check: ledger against SPT Masa and Coretax. See [Monthly Tax Check](16-tax-check.md) |
 | GET | `/shareholder-statement?accountId=&from=&to=` | `openingBalance`, `lines[]` (`date`, `transactionId`, `transactionNumber`, `description`, `debit`, `credit`, `balance`), `totalDebit`, `totalCredit`, `closingBalance`. Balance is credit minus debit. `400` if the account is not `SHAREHOLDER_CURRENT` |
 
 ## Checklist

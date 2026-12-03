@@ -117,4 +117,16 @@ public class TaxFiling extends TimestampedEntity {
                 ? LocalDate.of(periodYear, 12, 31)
                 : start.withDayOfMonth(start.lengthOfMonth());
     }
+
+    /** Figures reported per SPT line; replaced as a whole on every save. */
+    @JsonIgnore
+    @jakarta.persistence.OneToMany(mappedBy = "taxFiling", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
+    @jakarta.persistence.OrderBy("lineKey")
+    private java.util.List<TaxFilingLine> lines = new java.util.ArrayList<>();
+
+    /** Reported amount of a line, or null when the line was not entered. */
+    public BigDecimal reported(String lineKey) {
+        return lines.stream().filter(l -> l.getLineKey().equals(lineKey)).map(TaxFilingLine::getAmount)
+                .findFirst().orElse(null);
+    }
 }

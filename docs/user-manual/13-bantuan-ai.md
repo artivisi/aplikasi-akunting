@@ -190,7 +190,7 @@ Token yang diterbitkan melalui Device Flow membawa semua scope berikut:
 | `assets:read` | Membaca aset tetap dan penyusutan | `ASSET_VIEW` |
 | `assets:write` | Registrasi, ubah, hapus aset; penyusutan | `ASSET_CREATE`, `ASSET_EDIT`, `ASSET_DELETE`, `ASSET_DEPRECIATE` |
 | `tax-filings:read` | Membaca register pelaporan pajak | `TAX_CALENDAR_VIEW` |
-| `tax-filings:write` | Mencatat pelaporan pajak dan dokumennya | `TAX_CALENDAR_MANAGE` |
+| `tax-filings:write` | Mencatat pelaporan pajak, dokumennya, ekspor Coretax, dan penjelasan pemeriksaan pajak bulanan | `TAX_CALENDAR_MANAGE` |
 
 Scope hanya berlaku selama role user pemilik token memiliki permission di kolom terakhir, dan setiap operasi tetap memerlukan permission yang sama dengan di aplikasi web (misalnya void memerlukan `TRANSACTION_VOID`). Perubahan role langsung berlaku untuk token yang sudah terbit; user yang dinonaktifkan tidak bisa lagi memakai tokennya (HTTP 401). Dengan demikian, token tidak pernah memberi akses melebihi hak user di aplikasi web.
 
@@ -963,6 +963,48 @@ GET /api/payroll/employees/{id}/1721-a1/pdf?year=2026
 GET /api/payroll/pph21/summary?year=2026
 ```
 
+### Pemeriksaan Pajak Bulanan
+
+Buku besar satu masa dibandingkan dengan angka SPT Masa dan data ekspor Coretax. Rincian field dan aturan per baris: [Monthly Tax Check API](../developer-guide/api/16-tax-check.md).
+
+1. Catat SPT Masa beserta angka per baris SPT (`reportedLines`). Kunci yang tidak dikenal ditolak dengan `400`:
+
+```bash
+POST /api/tax-filings
+{"taxType": "PPN", "period": "2026-03", "status": "FILED", "filedDate": "2026-04-28",
+ "kurangBayar": 880000,
+ "reportedLines": {"dppFp01": 10000000, "ppnKeluaran": 1100000, "ppnMasukanDikreditkan": 220000}}
+
+# Angsuran PPh 25 per masa
+POST /api/tax-filings
+{"taxType": "PPH25", "period": "2026-03", "status": "FILED", "reportedLines": {"angsuran": 500000}}
+```
+
+2. Kirim ekspor Coretax per masa. Kirim ulang menggantikan seluruh baris jenis dan masa yang sama. `rows: []` berarti Coretax tidak memuat data pada masa itu. Objek `raw` disimpan apa adanya:
+
+```bash
+PUT /api/tax-reference/faktur-keluaran?period=2026-03
+PUT /api/tax-reference/faktur-masukan?period=2026-03
+PUT /api/tax-reference/bupot-diterima?period=2026-03
+# Buku besar wajib pajak: masa = bulan TransactionDate; SPT Maret tercatat di impor April
+PUT /api/tax-reference/buku-besar?period=2026-04
+```
+
+File ekspor asli dapat ikut dikirim sebagai `multipart/form-data` (bagian `data` berisi JSON, bagian `file` berisi file CSV/XLSX/JSON/PDF). SHA-256 file tercatat pada impor.
+
+3. Jalankan pemeriksaan dan jelaskan selisih yang diketahui:
+
+```bash
+GET /api/close-checks/tax-filings?period=2026-03
+# → lines[]: code, status (MATCHED/DIFFERENCE/NOT_FILED/NOT_IMPORTED/NOT_CONFIGURED),
+#   bookAmount, reportedAmount, djpAmount, difference, basis, items[], open
+
+PUT /api/close-checks/tax-filings/PPN_DPP/explanation?period=2026-03
+{"explanation": "Faktur terbit April untuk pendapatan Maret"}
+```
+
+Baris dengan penjelasan tetap berstatus `DIFFERENCE` dan tidak lagi dihitung sebagai `open`.
+
 ---
 
 ## Tagihan Vendor (Bills)
@@ -1371,7 +1413,13 @@ AI mengelola pelaporan pajak -- dari pengisian detail pajak per transaksi hingga
    GET /api/tax-export/ppn-detail?startMonth=2026-01&endMonth=2026-01
    GET /api/tax-export/pph23-detail?startMonth=2026-01&endMonth=2026-01
    |
-6. AI generate data SPT PPh Badan (tahunan)
+6. Setelah SPT Masa dilaporkan: AI mencatat SPT beserta angka per baris,
+   mengirim ekspor Coretax, lalu menjalankan pemeriksaan bulanan
+   POST /api/tax-filings                      (reportedLines)
+   PUT  /api/tax-reference/{type}?period=2026-01
+   GET  /api/close-checks/tax-filings?period=2026-01
+   |
+7. AI generate data SPT PPh Badan (tahunan)
    GET /api/tax-export/pph-badan?year=2025
    GET /api/tax-export/rekonsiliasi-fiskal?year=2025
 ```
@@ -1506,6 +1554,48 @@ GET /api/payroll/employees/{id}/1721-a1?year=2026
 GET /api/payroll/pph21/summary?year=2026
 ```
 
+### Pemeriksaan Pajak Bulanan
+
+Buku besar satu masa dibandingkan dengan angka SPT Masa dan data ekspor Coretax. Rincian field dan aturan per baris: [Monthly Tax Check API](../developer-guide/api/16-tax-check.md).
+
+1. Catat SPT Masa beserta angka per baris SPT (`reportedLines`). Kunci yang tidak dikenal ditolak dengan `400`:
+
+```bash
+POST /api/tax-filings
+{"taxType": "PPN", "period": "2026-03", "status": "FILED", "filedDate": "2026-04-28",
+ "kurangBayar": 880000,
+ "reportedLines": {"dppFp01": 10000000, "ppnKeluaran": 1100000, "ppnMasukanDikreditkan": 220000}}
+
+# Angsuran PPh 25 per masa
+POST /api/tax-filings
+{"taxType": "PPH25", "period": "2026-03", "status": "FILED", "reportedLines": {"angsuran": 500000}}
+```
+
+2. Kirim ekspor Coretax per masa. Kirim ulang menggantikan seluruh baris jenis dan masa yang sama. `rows: []` berarti Coretax tidak memuat data pada masa itu. Objek `raw` disimpan apa adanya:
+
+```bash
+PUT /api/tax-reference/faktur-keluaran?period=2026-03
+PUT /api/tax-reference/faktur-masukan?period=2026-03
+PUT /api/tax-reference/bupot-diterima?period=2026-03
+# Buku besar wajib pajak: masa = bulan TransactionDate; SPT Maret tercatat di impor April
+PUT /api/tax-reference/buku-besar?period=2026-04
+```
+
+File ekspor asli dapat ikut dikirim sebagai `multipart/form-data` (bagian `data` berisi JSON, bagian `file` berisi file CSV/XLSX/JSON/PDF). SHA-256 file tercatat pada impor.
+
+3. Jalankan pemeriksaan dan jelaskan selisih yang diketahui:
+
+```bash
+GET /api/close-checks/tax-filings?period=2026-03
+# → lines[]: code, status (MATCHED/DIFFERENCE/NOT_FILED/NOT_IMPORTED/NOT_CONFIGURED),
+#   bookAmount, reportedAmount, djpAmount, difference, basis, items[], open
+
+PUT /api/close-checks/tax-filings/PPN_DPP/explanation?period=2026-03
+{"explanation": "Faktur terbit April untuk pendapatan Maret"}
+```
+
+Baris dengan penjelasan tetap berstatus `DIFFERENCE` dan tidak lagi dihitung sebagai `open`.
+
 ---
 
 ## Monitoring & Audit
@@ -1629,6 +1719,10 @@ Setiap user dapat melihat dan mencabut device token miliknya di halaman **Perang
 ### Pemotongan PPh (scope: `withholding:*`)
 
 Lihat [Withholding API](../developer-guide/api/10-withholding.md). Pembayaran dan setoran berstatus DRAFT sampai diposting.
+
+### Pemeriksaan Pajak Bulanan (scope: `tax-filings:*`, `close-checks:read`)
+
+Lihat [Monthly Tax Check API](../developer-guide/api/16-tax-check.md). Impor Coretax dan penjelasan memerlukan `tax-filings:write`; hasil pemeriksaan memerlukan `close-checks:read`.
 
 ### Rantai Pajak Penjualan (scope: `sales-tax-chain:*`)
 

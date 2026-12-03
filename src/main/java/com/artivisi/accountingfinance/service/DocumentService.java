@@ -193,7 +193,16 @@ public class DocumentService {
 
     @Transactional
     public Document saveFromBytes(byte[] bytes, String filename, String contentType, String uploadedBy) throws IOException {
-        String storagePath = storageService.storeFromBytes(bytes, filename, contentType);
+        return saveFromBytes(bytes, filename, contentType, uploadedBy, null);
+    }
+
+    /** As {@link #saveFromBytes(byte[], String, String, String)}, with the content type checked against permittedTypes. */
+    @Transactional
+    public Document saveFromBytes(byte[] bytes, String filename, String contentType, String uploadedBy,
+                                  java.util.Collection<String> permittedTypes) throws IOException {
+        String storagePath = permittedTypes == null
+                ? storageService.storeFromBytes(bytes, filename, contentType)
+                : storageService.storeFromBytes(bytes, filename, contentType, permittedTypes);
         String checksum = storageService.calculateChecksumFromBytes(bytes);
 
         Document document = new Document();

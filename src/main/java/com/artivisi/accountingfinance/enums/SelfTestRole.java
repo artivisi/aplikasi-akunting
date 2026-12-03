@@ -12,7 +12,9 @@ public enum SelfTestRole {
     /** "Other expenses": lines above the threshold without evidence are reported as unitemised. */
     OTHER_EXPENSE("Beban lain-lain", AccountType.EXPENSE),
     /** Asset not used in operations: investment, loan to a related party, asset held for a shareholder. */
-    NON_OPERATING_ASSET("Aset non-operasional", AccountType.ASSET);
+    NON_OPERATING_ASSET("Aset non-operasional", AccountType.ASSET),
+    /** Prepaid PPh 25 installments: book side of the monthly PPh 25 check (issue #67). */
+    PREPAID_PPH25("Uang muka PPh 25", AccountType.ASSET);
 
     private final String indonesianName;
     private final AccountType allowedType;

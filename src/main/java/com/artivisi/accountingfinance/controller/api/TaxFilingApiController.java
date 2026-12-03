@@ -43,7 +43,9 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * REST API for the tax filing register (issue #35). Coretax documents that
@@ -263,6 +265,14 @@ public class TaxFilingApiController {
         filing.setNtpn(request.ntpn());
         filing.setPaidDate(request.paidDate());
         filing.setNotes(request.notes());
+        if (request.reportedLines() != null) {
+            request.reportedLines().forEach((key, amount) -> {
+                com.artivisi.accountingfinance.entity.TaxFilingLine line = new com.artivisi.accountingfinance.entity.TaxFilingLine();
+                line.setLineKey(key);
+                line.setAmount(amount);
+                filing.getLines().add(line);
+            });
+        }
         return filing;
     }
 
@@ -316,7 +326,11 @@ public class TaxFilingApiController {
 
             UUID paymentTransactionId,
 
-            String notes
+            String notes,
+
+            @Schema(description = "Figures reported per SPT line, keyed per taxType (see TaxFilingLineKey); "
+                    + "an unknown key is 400. Omitted or null: no lines (PUT replaces all lines).")
+            Map<String, BigDecimal> reportedLines
     ) {}
 
     public record TaxFilingResponse(
@@ -336,7 +350,8 @@ public class TaxFilingApiController {
             LocalDate paidDate,
             UUID paymentTransactionId,
             String paymentTransactionNumber,
-            String notes
+            String notes,
+            Map<String, BigDecimal> reportedLines
     ) {
         public static TaxFilingResponse from(TaxFiling filing) {
             return new TaxFilingResponse(
@@ -357,7 +372,11 @@ public class TaxFilingApiController {
                     filing.getPaymentTransaction() == null ? null : filing.getPaymentTransaction().getId(),
                     filing.getPaymentTransaction() == null
                             ? null : filing.getPaymentTransaction().getTransactionNumber(),
-                    filing.getNotes());
+                    filing.getNotes(),
+                    filing.getLines().stream().collect(java.util.stream.Collectors.toMap(
+                            com.artivisi.accountingfinance.entity.TaxFilingLine::getLineKey,
+                            com.artivisi.accountingfinance.entity.TaxFilingLine::getAmount,
+                            (a, b) -> a, java.util.TreeMap::new)));
         }
     }
 

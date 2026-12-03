@@ -1,0 +1,570 @@
+package com.artivisi.accountingfinance.service;
+
+import com.artivisi.accountingfinance.entity.ChartOfAccount;
+import com.artivisi.accountingfinance.entity.CompanyConfig;
+import com.artivisi.accountingfinance.entity.Invoice;
+import com.artivisi.accountingfinance.entity.JournalEntry;
+import com.artivisi.accountingfinance.entity.JournalTemplate;
+import com.artivisi.accountingfinance.entity.JournalTemplateLine;
+import com.artivisi.accountingfinance.entity.TaxCheckExplanation;
+import com.artivisi.accountingfinance.entity.TaxFiling;
+import com.artivisi.accountingfinance.entity.TaxReferenceImport;
+import com.artivisi.accountingfinance.entity.TaxReferenceRow;
+import com.artivisi.accountingfinance.enums.JournalPosition;
+import com.artivisi.accountingfinance.enums.SelfTestRole;
+import com.artivisi.accountingfinance.enums.TaxFilingStatus;
+import com.artivisi.accountingfinance.enums.TaxFilingType;
+import com.artivisi.accountingfinance.enums.TaxReferenceType;
+import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
+import com.artivisi.accountingfinance.repository.InvoiceRepository;
+import com.artivisi.accountingfinance.repository.JournalEntryRepository;
+import com.artivisi.accountingfinance.repository.TaxCheckExplanationRepository;
+import com.artivisi.accountingfinance.repository.TaxFilingRepository;
+import com.artivisi.accountingfinance.repository.TaxReferenceImportRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * Monthly tax check (issue #67): per masa, the ledger against the figures in the filing register and the lists
+ * imported from Coretax. Each line reports the book, reported and DJP amounts, a status, how the figures were
+ * taken, and the user's explanation of a known difference.
+ */
+@Service
+@Transactional(readOnly = true)
+public class TaxFilingCheckService {
+
+    static final String KAP_PPN = "411211";
+    static final String KAP_PPH21 = "411121";
+    static final String KAP_PPH25 = "411126";
+    static final String KJS_MASA = "100";
+    private static final BigDecimal PPH23_RATE = new BigDecimal("0.02");
+    private static final Pattern VOID_STATUS = Pattern.compile("(?i).*(cancel|batal|amend|ganti|reject|tolak).*");
+    private static final List<String> PPN_DPP_KEYS = List.of("dppFp01", "dppFp02", "dppFp03", "dppFp04", "dppFp07",
+            "dppFp08", "dppEksporJasa", "dppTidakDipungut");
+    private static final List<String> PPN_FAKTUR_DPP_KEYS = List.of("dppFp01", "dppFp02", "dppFp03", "dppFp04",
+            "dppFp07", "dppFp08");
+
+    public enum LineCode {
+        PPN_DPP("PPN: harga jual vs pendapatan"),
+        PPN_FP03("PPN: faktur kode 03 (pemungut)"),
+        PPN_PAYABLE("PPN: kurang bayar"),
+        PPH21("PPh 21"),
+        PPH23_CREDIT("Kredit PPh 23 (bukti potong diterima)"),
+        PPH25("Angsuran PPh 25");
+
+        private final String label;
+
+        LineCode(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+    }
+
+    public enum Status {
+        MATCHED("Sesuai"),
+        DIFFERENCE("Ada selisih"),
+        NOT_FILED("Belum dilaporkan"),
+        NOT_IMPORTED("Belum diimpor"),
+        NOT_CONFIGURED("Belum dikonfigurasi");
+
+        private final String label;
+
+        Status(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+    }
+
+    /** One document behind a line (faktur, bupot): our side against the DJP side. */
+    public record Item(String invoiceNumber, String documentNumber, BigDecimal bookAmount, BigDecimal djpAmount,
+                       BigDecimal difference, String note) {}
+
+    /**
+     * @param difference reportedAmount - bookAmount when both exist, else djpAmount - bookAmount, else null
+     * @param basis      how the three amounts were taken
+     * @param explanation the user's explanation for the masa, or null
+     */
+    public record Line(LineCode code, String label, Status status, BigDecimal bookAmount, BigDecimal reportedAmount,
+                       BigDecimal djpAmount, BigDecimal difference, String basis, String explanation, List<Item> items) {
+
+        /** A line that is not matched and has no explanation yet. */
+        @com.fasterxml.jackson.annotation.JsonProperty("open")
+        public boolean isOpen() {
+            return status != Status.MATCHED && (explanation == null || explanation.isBlank());
+        }
+    }
+
+    public record PeriodCheck(YearMonth period, List<Line> lines) {
+        @com.fasterxml.jackson.annotation.JsonProperty("openCount")
+        public long openCount() {
+            return lines.stream().filter(Line::isOpen).count();
+        }
+    }
+
+    private final TaxFilingRepository taxFilingRepository;
+    private final TaxReferenceImportRepository importRepository;
+    private final TaxCheckExplanationRepository explanationRepository;
+    private final JournalEntryRepository journalEntryRepository;
+    private final ChartOfAccountRepository chartOfAccountRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final CompanyConfigService companyConfigService;
+    private final SalesTaxChainService salesTaxChainService;
+    private final WithholdingAccountResolver withholdingAccountResolver;
+    private final PayrollReconciliationService payrollReconciliationService;
+    private final BigDecimal tolerance;
+
+    public TaxFilingCheckService(TaxFilingRepository taxFilingRepository,
+                                 TaxReferenceImportRepository importRepository,
+                                 TaxCheckExplanationRepository explanationRepository,
+                                 JournalEntryRepository journalEntryRepository,
+                                 ChartOfAccountRepository chartOfAccountRepository,
+                                 InvoiceRepository invoiceRepository,
+                                 CompanyConfigService companyConfigService,
+                                 SalesTaxChainService salesTaxChainService,
+                                 WithholdingAccountResolver withholdingAccountResolver,
+                                 PayrollReconciliationService payrollReconciliationService,
+                                 @Value("${app.tax-check.tolerance}") BigDecimal tolerance) {
+        this.taxFilingRepository = taxFilingRepository;
+        this.importRepository = importRepository;
+        this.explanationRepository = explanationRepository;
+        this.journalEntryRepository = journalEntryRepository;
+        this.chartOfAccountRepository = chartOfAccountRepository;
+        this.invoiceRepository = invoiceRepository;
+        this.companyConfigService = companyConfigService;
+        this.salesTaxChainService = salesTaxChainService;
+        this.withholdingAccountResolver = withholdingAccountResolver;
+        this.payrollReconciliationService = payrollReconciliationService;
+        this.tolerance = tolerance;
+    }
+
+    @jakarta.annotation.PostConstruct
+    void validateTolerance() {
+        if (tolerance.signum() < 0) {
+            throw new IllegalStateException("app.tax-check.tolerance tidak boleh negatif: " + tolerance);
+        }
+    }
+
+    public BigDecimal tolerance() {
+        return tolerance;
+    }
+
+    public List<PeriodCheck> checkYear(int year) {
+        List<PeriodCheck> periods = new ArrayList<>();
+        for (int month = 1; month <= 12; month++) {
+            periods.add(check(YearMonth.of(year, month)));
+        }
+        return periods;
+    }
+
+    public PeriodCheck check(YearMonth period) {
+        Map<String, String> explanations = explanationRepository
+                .findByPeriodYearAndPeriodMonth(period.getYear(), period.getMonthValue()).stream()
+                .collect(Collectors.toMap(TaxCheckExplanation::getLineCode, TaxCheckExplanation::getExplanation));
+        Ledger ledger = new Ledger(period);
+        List<Line> lines = List.of(
+                ppnDpp(period, explanations),
+                ppnFp03(period, explanations),
+                ppnPayable(period, ledger, explanations),
+                pph21(period, ledger, explanations),
+                pph23Credit(period, explanations),
+                pph25(period, ledger, explanations));
+        return new PeriodCheck(period, lines);
+    }
+
+    @Transactional
+    public TaxCheckExplanation explain(YearMonth period, LineCode code, String explanation, String username) {
+        TaxCheckExplanation row = explanationRepository
+                .findByPeriodYearAndPeriodMonthAndLineCode(period.getYear(), period.getMonthValue(), code.name())
+                .orElseGet(TaxCheckExplanation::new);
+        if (explanation == null || explanation.isBlank()) {
+            if (row.getId() != null) {
+                explanationRepository.delete(row);
+            }
+            return null;
+        }
+        row.setPeriodYear(period.getYear());
+        row.setPeriodMonth(period.getMonthValue());
+        row.setLineCode(code.name());
+        row.setExplanation(explanation.trim());
+        row.setUpdatedAt(LocalDateTime.now());
+        row.setUpdatedBy(username);
+        return explanationRepository.save(row);
+    }
+
+    // ==================== Lines ====================
+
+    private Line ppnDpp(YearMonth period, Map<String, String> explanations) {
+        BigDecimal book = salesTaxChainService.getReconciliation(period.getYear(), period.getMonthValue()).bookedRevenue();
+        Optional<TaxFiling> filing = filing(TaxFilingType.PPN, period);
+        BigDecimal reported = filing.map(f -> sumLines(f, PPN_DPP_KEYS)).orElse(null);
+        BigDecimal reportedFaktur = filing.map(f -> sumLines(f, PPN_FAKTUR_DPP_KEYS)).orElse(null);
+        Optional<TaxReferenceImport> fakturs = imported(TaxReferenceType.FAKTUR_KELUARAN, period);
+        BigDecimal djp = fakturs.map(i -> sum(validRows(i), "dpp")).orElse(null);
+
+        String basis = "Buku: pendapatan posted masa ini (sama dengan Rantai Pajak Penjualan). Dilaporkan: jumlah baris DPP "
+                + "SPT Masa PPN termasuk ekspor jasa dan penyerahan tanpa PPN. DJP: harga jual (dpp) faktur keluaran "
+                + "Coretax yang tidak batal/diganti, dibandingkan dengan DPP berfaktur yang dilaporkan (kode 01-08).";
+        Status status;
+        if (filing.isEmpty()) {
+            status = Status.NOT_FILED;
+        } else if (fakturs.isEmpty()) {
+            status = Status.NOT_IMPORTED;
+        } else {
+            status = differs(reported, book) || differs(djp, reportedFaktur) ? Status.DIFFERENCE : Status.MATCHED;
+        }
+        return line(LineCode.PPN_DPP, status, book, reported, djp, basis, explanations, List.of());
+    }
+
+    private Line ppnFp03(YearMonth period, Map<String, String> explanations) {
+        List<SalesTaxChainService.FakturLink> ours = salesTaxChainService.sptFakturs(period.getYear(), period.getMonthValue())
+                .stream().filter(f -> "03".equals(f.transactionCode())).toList();
+        BigDecimal book = ours.stream().map(SalesTaxChainService.FakturLink::dpp).reduce(BigDecimal.ZERO, BigDecimal::add);
+        Optional<TaxFiling> filing = filing(TaxFilingType.PPN, period);
+        BigDecimal reported = filing.map(f -> f.reported("dppFp03")).orElse(null);
+        Optional<TaxReferenceImport> fakturs = imported(TaxReferenceType.FAKTUR_KELUARAN, period);
+        List<Map<String, Object>> djpRows = fakturs.map(i -> validRows(i).stream()
+                .filter(r -> "03".equals(text(r, "kodeTransaksi"))).toList()).orElse(List.of());
+        BigDecimal djp = fakturs.map(i -> sum(djpRows, "dpp")).orElse(null);
+
+        List<Item> items = new ArrayList<>();
+        Set<String> matched = new HashSet<>();
+        for (SalesTaxChainService.FakturLink faktur : ours) {
+            Optional<Map<String, Object>> row = djpRows.stream()
+                    .filter(r -> digits(text(r, "nomorFaktur")).equals(digits(faktur.fakturNumber()))).findFirst();
+            row.ifPresent(r -> matched.add(digits(text(r, "nomorFaktur"))));
+            BigDecimal djpDpp = row.map(r -> amount(r, "dpp")).orElse(null);
+            items.add(new Item(faktur.transactionNumber(), faktur.fakturNumber(), faktur.dpp(), djpDpp,
+                    djpDpp == null ? null : djpDpp.subtract(faktur.dpp()),
+                    row.isPresent() ? null : fakturs.isPresent() ? "Tidak ada di faktur keluaran Coretax" : null));
+        }
+        for (Map<String, Object> r : djpRows) {
+            if (!matched.contains(digits(text(r, "nomorFaktur")))) {
+                String reference = text(r, "referensi");
+                items.add(new Item(reference, text(r, "nomorFaktur"), null, amount(r, "dpp"), null,
+                        "Ada di Coretax, tidak tercatat sebagai faktur kode 03 di Balaka"
+                                + (reference == null ? "" : " (referensi " + reference + ")")));
+            }
+        }
+        String basis = "Per faktur: nomor faktur kode 03 di Rantai Pajak Penjualan (tanggal faktur masa ini) dicocokkan "
+                + "dengan faktur keluaran Coretax kode 03. Dilaporkan: dppFp03 SPT Masa PPN.";
+        Status status;
+        boolean anyFp03 = !ours.isEmpty() || !djpRows.isEmpty() || (reported != null && reported.signum() != 0);
+        if (!anyFp03 && fakturs.isPresent()) {
+            status = Status.MATCHED;
+        } else if (filing.isEmpty() && anyFp03) {
+            status = Status.NOT_FILED;
+        } else if (fakturs.isEmpty()) {
+            status = ours.isEmpty() && filing.isPresent() && reported == null ? Status.MATCHED : Status.NOT_IMPORTED;
+        } else {
+            boolean itemDiff = items.stream().anyMatch(i -> i.bookAmount() == null || i.djpAmount() == null
+                    || i.difference().abs().compareTo(tolerance) > 0);
+            status = itemDiff || differs(reported, book) || differs(djp, book) ? Status.DIFFERENCE : Status.MATCHED;
+        }
+        return line(LineCode.PPN_FP03, status, book, reported, djp, basis, explanations, items);
+    }
+
+    private Line ppnPayable(YearMonth period, Ledger ledger, Map<String, String> explanations) {
+        CompanyConfig config = companyConfigService.getConfig();
+        if (config.getOutputTaxAccount() == null || config.getInputTaxAccount() == null) {
+            return line(LineCode.PPN_PAYABLE, Status.NOT_CONFIGURED, null, null, null,
+                    "Akun PPN keluaran dan PPN masukan belum diisi di Pengaturan Perusahaan.", explanations, List.of());
+        }
+        BigDecimal book = ledger.credits(config.getOutputTaxAccount()).subtract(ledger.debits(config.getInputTaxAccount()));
+        Optional<TaxFiling> filing = filing(TaxFilingType.PPN, period);
+        BigDecimal reported = filing.map(TaxFilingCheckService::netPayable).orElse(null);
+        LedgerRows djpLedger = ledgerRows(period);
+        BigDecimal djp = djpLedger.imported() ? djpLedger.taxReturn(KAP_PPN).negate() : null;
+        BigDecimal paid = djpLedger.payments(KAP_PPN, KJS_MASA);
+
+        String basis = "Buku: kredit akun PPN keluaran " + config.getOutputTaxAccount().getAccountCode()
+                + " dikurangi debit akun PPN masukan " + config.getInputTaxAccount().getAccountCode()
+                + " masa ini. Dilaporkan: ppnKeluaran - ppnMasukanDikreditkan bila diisi, selain itu kurang bayar - "
+                + "lebih bayar. DJP: baris TaxReturn KAP " + KAP_PPN + " buku besar Coretax untuk masa ini"
+                + (djpLedger.imported() ? "; pembayaran KJS " + KJS_MASA + ": " + paid : "") + ".";
+        Status status;
+        if (filing.isEmpty()) {
+            status = Status.NOT_FILED;
+        } else if (!djpLedger.imported()) {
+            status = Status.NOT_IMPORTED;
+        } else {
+            BigDecimal kurangBayar = Objects.requireNonNullElse(filing.get().getKurangBayar(), BigDecimal.ZERO);
+            boolean unpaid = kurangBayar.subtract(paid).compareTo(tolerance) > 0;
+            BigDecimal djpPayable = kurangBayar.subtract(Objects.requireNonNullElse(filing.get().getLebihBayar(), BigDecimal.ZERO));
+            status = differs(reported, book) || differs(djp, djpPayable) || unpaid ? Status.DIFFERENCE : Status.MATCHED;
+        }
+        return line(LineCode.PPN_PAYABLE, status, book, reported, djp, basis, explanations, List.of());
+    }
+
+    private Line pph21(YearMonth period, Ledger ledger, Map<String, String> explanations) {
+        JournalTemplate template;
+        try {
+            template = payrollReconciliationService.resolvePayrollTemplate();
+        } catch (IllegalStateException e) {
+            return line(LineCode.PPH21, Status.NOT_CONFIGURED, null, null, null, e.getMessage(), explanations, List.of());
+        }
+        Optional<ChartOfAccount> account = template.getLines().stream()
+                .filter(l -> l.getPosition() == JournalPosition.CREDIT && l.getAccount() != null && l.getFormula() != null
+                        && "pph21".equals(l.getFormula().trim()))
+                .map(JournalTemplateLine::getAccount).findFirst();
+        if (account.isEmpty()) {
+            return line(LineCode.PPH21, Status.NOT_CONFIGURED, null, null, null,
+                    "Template payroll tidak punya baris kredit berakun tetap dengan formula pph21.", explanations, List.of());
+        }
+        UUID payrollTemplateId = template.getId();
+        BigDecimal book = ledger.credits(account.get()).subtract(ledger.debits(account.get(),
+                e -> e.getTransaction().getJournalTemplate() != null
+                        && payrollTemplateId.equals(e.getTransaction().getJournalTemplate().getId())));
+        Optional<TaxFiling> filing = filing(TaxFilingType.PPH21, period);
+        BigDecimal reported = filing.map(f -> sumLines(f, List.of("pph21Pegawai", "pph21BukanPegawai"))).orElse(null);
+        LedgerRows djpLedger = ledgerRows(period);
+        BigDecimal djp = djpLedger.imported() ? djpLedger.taxReturn(KAP_PPH21).negate() : null;
+        String basis = "Buku: kredit akun hutang PPh 21 " + account.get().getAccountCode()
+                + " masa ini, dikurangi debit dari jurnal payroll (kelebihan potong Desember). Dilaporkan: pph21Pegawai + "
+                + "pph21BukanPegawai. DJP: baris TaxReturn KAP " + KAP_PPH21 + " buku besar Coretax untuk masa ini.";
+        Status status;
+        if (filing.isEmpty()) {
+            status = Status.NOT_FILED;
+        } else if (!djpLedger.imported()) {
+            status = Status.NOT_IMPORTED;
+        } else {
+            status = differs(reported, book) || differs(djp, reported) ? Status.DIFFERENCE : Status.MATCHED;
+        }
+        return line(LineCode.PPH21, status, book, reported, djp, basis, explanations, List.of());
+    }
+
+    private Line pph23Credit(YearMonth period, Map<String, String> explanations) {
+        ChartOfAccount account;
+        try {
+            account = withholdingAccountResolver.taxCreditPph23Account();
+        } catch (IllegalStateException e) {
+            return line(LineCode.PPH23_CREDIT, Status.NOT_CONFIGURED, null, null, null, e.getMessage(), explanations, List.of());
+        }
+        BigDecimal book = new Ledger(period).debits(account);
+        Optional<TaxReferenceImport> bupots = imported(TaxReferenceType.BUPOT_DITERIMA, period);
+        List<Map<String, Object>> rows = bupots.map(i -> validRows(i).stream()
+                .filter(r -> "PPH23".equalsIgnoreCase(text(r, "jenisPajak").replace(" ", ""))).toList()).orElse(List.of());
+        BigDecimal djp = bupots.map(i -> sum(rows, "pph")).orElse(null);
+        List<Item> items = rows.stream().map(this::bupotItem).toList();
+
+        String basis = "Buku: debit akun " + account.getAccountCode() + " masa ini. DJP: PPh bukti potong PPh 23 diterima "
+                + "(Coretax) dengan tanggal bupot masa ini. Per bupot: invoice dicari dari referensiNomor, lalu dari "
+                + "NPWP pemotong + DPP; PPh seharusnya = 2% x nilai invoice.";
+        Status status;
+        if (bupots.isEmpty()) {
+            status = Status.NOT_IMPORTED;
+        } else {
+            boolean itemDiff = items.stream().anyMatch(i -> i.bookAmount() == null
+                    || i.difference().abs().compareTo(tolerance) > 0);
+            status = itemDiff || differs(djp, book) ? Status.DIFFERENCE : Status.MATCHED;
+        }
+        return line(LineCode.PPH23_CREDIT, status, book, null, djp, basis, explanations, items);
+    }
+
+    private Line pph25(YearMonth period, Ledger ledger, Map<String, String> explanations) {
+        List<ChartOfAccount> accounts = chartOfAccountRepository.findBySelfTestRoleOrderByAccountCodeAsc(SelfTestRole.PREPAID_PPH25);
+        if (accounts.isEmpty()) {
+            return line(LineCode.PPH25, Status.NOT_CONFIGURED, null, null, null,
+                    "Belum ada akun dengan peran \"" + SelfTestRole.PREPAID_PPH25.getIndonesianName()
+                            + "\" di bagan akun.", explanations, List.of());
+        }
+        BigDecimal book = accounts.stream().map(ledger::debits).reduce(BigDecimal.ZERO, BigDecimal::add);
+        Optional<TaxFiling> filing = filing(TaxFilingType.PPH25, period);
+        BigDecimal expected = filing.map(f -> f.reported("angsuran")).orElse(null);
+        LedgerRows djpLedger = ledgerRows(period);
+        BigDecimal djp = djpLedger.imported() ? djpLedger.payments(KAP_PPH25, KJS_MASA) : null;
+        String basis = "Buku: debit akun " + accounts.stream().map(ChartOfAccount::getAccountCode).collect(Collectors.joining(", "))
+                + " masa ini. Seharusnya: angsuran di register Angsuran PPh 25. DJP: pembayaran KAP " + KAP_PPH25 + " KJS "
+                + KJS_MASA + " buku besar Coretax untuk masa ini.";
+        Status status;
+        if (expected == null) {
+            status = Status.NOT_FILED;
+        } else if (!djpLedger.imported()) {
+            status = Status.NOT_IMPORTED;
+        } else {
+            boolean missingPayment = expected.signum() > 0 && djp.signum() == 0;
+            status = missingPayment || differs(djp, expected) || differs(book, expected) ? Status.DIFFERENCE : Status.MATCHED;
+        }
+        return line(LineCode.PPH25, status, book, expected, djp, basis, explanations, List.of());
+    }
+
+    // ==================== Helpers ====================
+
+    private Item bupotItem(Map<String, Object> row) {
+        BigDecimal dpp = amount(row, "dpp");
+        BigDecimal pph = amount(row, "pph");
+        String reference = text(row, "referensiNomor");
+        Optional<Invoice> invoice = Optional.empty();
+        String note = null;
+        if (reference != null) {
+            invoice = invoiceRepository.findByInvoiceNumber(reference.trim());
+        }
+        if (invoice.isEmpty()) {
+            String npwp = digits(text(row, "npwpPemotong"));
+            LocalDate date = LocalDate.parse(text(row, "tanggalBupot"));
+            invoice = invoiceRepository.findIssuedWithPayments().stream()
+                    .filter(i -> i.getClient() != null && digits(i.getClient().getNpwp()).equals(npwp) && !npwp.isEmpty())
+                    .filter(i -> i.getAmount().subtract(dpp).abs().compareTo(tolerance) <= 0)
+                    .filter(i -> !i.getInvoiceDate().isAfter(date))
+                    .max(Comparator.comparing(Invoice::getInvoiceDate));
+            note = invoice.isPresent() ? "Dicocokkan dari NPWP pemotong dan DPP" : "Invoice tidak ditemukan";
+        }
+        if (invoice.isEmpty()) {
+            return new Item(reference, text(row, "nomorBupot"), null, pph, null, note);
+        }
+        BigDecimal expected = invoice.get().getAmount().multiply(PPH23_RATE).setScale(0, RoundingMode.HALF_UP);
+        return new Item(invoice.get().getInvoiceNumber(), text(row, "nomorBupot"), expected, pph, pph.subtract(expected), note);
+    }
+
+    private Line line(LineCode code, Status status, BigDecimal book, BigDecimal reported, BigDecimal djp, String basis,
+                      Map<String, String> explanations, List<Item> items) {
+        BigDecimal difference = null;
+        if (book != null && reported != null) {
+            difference = reported.subtract(book);
+        } else if (book != null && djp != null) {
+            difference = djp.subtract(book);
+        }
+        return new Line(code, code.getLabel(), status, book, reported, djp, difference, basis,
+                explanations.get(code.name()), items);
+    }
+
+    private boolean differs(BigDecimal a, BigDecimal b) {
+        return a != null && b != null && a.subtract(b).abs().compareTo(tolerance) > 0;
+    }
+
+    /** The latest pembetulan that was reported (not NOT_FILED) for the masa. */
+    private Optional<TaxFiling> filing(TaxFilingType type, YearMonth period) {
+        return taxFilingRepository.findByFilters(type, period.getYear()).stream()
+                .filter(f -> f.getPeriodMonth() != null && f.getPeriodMonth() == period.getMonthValue())
+                .filter(f -> f.getStatus() != TaxFilingStatus.NOT_FILED)
+                .max(Comparator.comparing(TaxFiling::getPembetulanNo));
+    }
+
+    private static BigDecimal netPayable(TaxFiling filing) {
+        BigDecimal output = filing.reported("ppnKeluaran");
+        BigDecimal input = filing.reported("ppnMasukanDikreditkan");
+        if (output != null && input != null) {
+            return output.subtract(input);
+        }
+        return Objects.requireNonNullElse(filing.getKurangBayar(), BigDecimal.ZERO)
+                .subtract(Objects.requireNonNullElse(filing.getLebihBayar(), BigDecimal.ZERO));
+    }
+
+    private static BigDecimal sumLines(TaxFiling filing, List<String> keys) {
+        return keys.stream().map(filing::reported).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Optional<TaxReferenceImport> imported(TaxReferenceType type, YearMonth period) {
+        return importRepository.findWithRows(type, period.getYear(), period.getMonthValue());
+    }
+
+    private static List<Map<String, Object>> validRows(TaxReferenceImport batch) {
+        return batch.getRows().stream().map(TaxReferenceRow::getData)
+                .filter(r -> r.get("status") == null || !VOID_STATUS.matcher(String.valueOf(r.get("status"))).matches())
+                .toList();
+    }
+
+    private static BigDecimal sum(List<Map<String, Object>> rows, String field) {
+        return rows.stream().map(r -> amount(r, field)).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    static BigDecimal amount(Map<String, Object> row, String field) {
+        Object value = row.get(field);
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        return new BigDecimal(value.toString());
+    }
+
+    private static String text(Map<String, Object> row, String field) {
+        Object value = row.get(field);
+        return value == null ? null : value.toString();
+    }
+
+    private static String digits(String value) {
+        return value == null ? "" : value.replaceAll("\\D", "");
+    }
+
+    /** Buku besar rows of a masa, from the imports of that month onwards (DJP posts a masa in later months). */
+    private LedgerRows ledgerRows(YearMonth period) {
+        List<TaxReferenceImport> imports = importRepository.findFrom(TaxReferenceType.BUKU_BESAR,
+                period.getYear() * 12 + period.getMonthValue());
+        boolean imported = imports.stream()
+                .anyMatch(i -> YearMonth.of(i.getPeriodYear(), i.getPeriodMonth()).isAfter(period));
+        String start = period.atDay(1).toString();
+        String end = period.atEndOfMonth().toString();
+        List<Map<String, Object>> rows = imports.stream().flatMap(i -> i.getRows().stream()).map(TaxReferenceRow::getData)
+                .filter(r -> start.equals(r.get("periodStart")) && end.equals(r.get("periodEnd")))
+                .filter(r -> !Boolean.parseBoolean(String.valueOf(r.get("isCancelled"))))
+                .toList();
+        return new LedgerRows(imported, rows);
+    }
+
+    private record LedgerRows(boolean imported, List<Map<String, Object>> rows) {
+
+        BigDecimal taxReturn(String kap) {
+            return rows.stream().filter(r -> kap.equals(String.valueOf(r.get("revenueCode"))))
+                    .filter(r -> "TaxReturn".equalsIgnoreCase(String.valueOf(r.get("accountingTypeCode"))))
+                    .map(r -> amount(r, "amount")).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        BigDecimal payments(String kap, String kjs) {
+            return rows.stream().filter(r -> kap.equals(String.valueOf(r.get("revenueCode"))))
+                    .filter(r -> kjs.equals(String.valueOf(r.get("paymentCode"))))
+                    .filter(r -> "Payment".equalsIgnoreCase(String.valueOf(r.get("accountingTypeCode"))))
+                    .map(r -> amount(r, "amount")).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+    }
+
+    /** Posted, non-closing journal lines of the masa, loaded per account on first use. */
+    private final class Ledger {
+        private final YearMonth period;
+        private final Map<UUID, List<JournalEntry>> byAccount = new java.util.HashMap<>();
+
+        Ledger(YearMonth period) {
+            this.period = period;
+        }
+
+        private List<JournalEntry> lines(ChartOfAccount account) {
+            return byAccount.computeIfAbsent(account.getId(), id -> journalEntryRepository
+                    .findPostedLinesByAccountsExcludingClosing(Set.of(id), period.atDay(1), period.atEndOfMonth()));
+        }
+
+        BigDecimal credits(ChartOfAccount account) {
+            return lines(account).stream().map(JournalEntry::getCreditAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        BigDecimal debits(ChartOfAccount account) {
+            return debits(account, e -> true);
+        }
+
+        BigDecimal debits(ChartOfAccount account, Predicate<JournalEntry> filter) {
+            return lines(account).stream().filter(filter).map(JournalEntry::getDebitAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+    }
+}

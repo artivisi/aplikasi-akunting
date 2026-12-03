@@ -254,7 +254,53 @@ Tabel kedua menampilkan efek PPN dan PPh 23: DPP ditambah PPN faktur, dikurangi 
 
 Jika Ekspor e-Faktur memuat DPP yang berbeda, halaman menampilkan peringatan. Ekspor memilih baris berdasarkan tanggal transaksi dan memuat baris tanpa nomor faktur.
 
-Status SPT Masa PPN diambil dari Register Pelaporan Pajak. Nilai DPP pada SPT yang dilaporkan ke DJP tidak tersimpan di aplikasi, sehingga angka ini berasal dari data aplikasi.
+Status SPT Masa PPN diambil dari Register Pelaporan Pajak. Angka DPP pada halaman ini berasal dari data aplikasi. Perbandingan dengan angka yang dilaporkan dan dengan data Coretax ada di [Pemeriksaan Pajak Bulanan](#pemeriksaan-pajak-bulanan).
+
+---
+
+## Pemeriksaan Pajak Bulanan
+
+Menu **Laporan → Pemeriksaan Pajak Bulanan** membandingkan buku besar satu masa dengan dua sumber:
+
+- angka SPT Masa yang dicatat di Register Pelaporan Pajak (baris per baris SPT)
+- data ekspor Coretax: faktur keluaran, faktur masukan, bukti potong yang diterima, dan buku besar wajib pajak
+
+Data Coretax dan angka baris SPT dikirim lewat API (lihat [Bantuan AI](13-bantuan-ai.md#pemeriksaan-pajak-bulanan)). Halaman ini menampilkan hasilnya dan menyimpan penjelasan selisih.
+
+### Baris Pemeriksaan
+
+| Baris | Buku | Dilaporkan | DJP (Coretax) |
+|-------|------|------------|---------------|
+| PPN: harga jual vs pendapatan | Pendapatan terposting masa ini | Jumlah baris DPP SPT Masa PPN | DPP faktur keluaran yang tidak batal atau diganti |
+| PPN: faktur kode 03 | DPP faktur kode 03 di Rantai Pajak Penjualan | DPP kode 03 | Faktur keluaran kode 03, dicocokkan per nomor faktur |
+| PPN: kurang bayar | Kredit akun PPN keluaran dikurangi debit akun PPN masukan | PPN keluaran dikurangi PPN masukan dikreditkan | Baris SPT KAP 411211 di buku besar wajib pajak; setoran KJS 100 harus menutup kurang bayar |
+| PPh 21 | Kredit akun hutang PPh 21 template payroll | PPh 21 pegawai + bukan pegawai | Baris SPT KAP 411121 |
+| Kredit PPh 23 | Debit akun Kredit Pajak PPh 23 | - | PPh bukti potong PPh 23 yang diterima; per bukti potong invoice dicari dari nomor referensi, lalu dari NPWP pemotong dan DPP |
+| Angsuran PPh 25 | Debit akun berperan **Uang muka PPh 25** | Angsuran di register (jenis Angsuran PPh 25) | Setoran KAP 411126 KJS 100 untuk masa ini |
+
+Buku besar wajib pajak dibaca dari impor bulan berikutnya, karena DJP mencatat SPT dan setoran suatu masa pada bulan setelahnya. Sampai impor itu ada, baris PPN kurang bayar, PPh 21, dan PPh 25 berstatus **Belum diimpor**.
+
+### Status
+
+| Status | Arti |
+|--------|------|
+| Sesuai | Semua angka yang dibandingkan sama, atau selisihnya tidak melebihi toleransi `app.tax-check.tolerance` |
+| Ada selisih | Ada angka yang berbeda, atau ada dokumen yang tidak ditemukan pasangannya |
+| Belum dilaporkan | Register belum memuat SPT masa ini |
+| Belum diimpor | Data Coretax yang diperlukan belum dikirim |
+| Belum dikonfigurasi | Akun atau template belum ada; keterangan baris menyebut yang kurang |
+
+Baris PPh 25 memerlukan satu akun aset dengan Peran Uji Mandiri **Uang muka PPh 25** di bagan akun.
+
+### Menjelaskan Selisih
+
+1. Pilih masa, klik **Tampilkan**
+2. Pada baris berstatus selain **Sesuai**, isi **Penjelasan selisih**, misalnya "Faktur terbit April untuk pendapatan Maret"
+3. Klik **Simpan**
+
+Status baris tidak berubah. Baris yang sudah dijelaskan tidak lagi dihitung sebagai baris terbuka. Mengosongkan penjelasan lalu menyimpan akan menghapusnya. Penjelasan memerlukan hak `TAX_CALENDAR_MANAGE`.
+
+Checklist SPT Tahunan menampilkan masa yang masih memiliki baris terbuka.
 
 ---
 
@@ -557,7 +603,7 @@ Buka menu **Laporan** > **SPT Tahunan** di sidebar.
 
 ### Checklist Kesiapan Data
 
-Sistem memeriksa 7 komponen data:
+Sistem memeriksa 8 komponen data:
 
 | No | Komponen | Status Hijau | Status Kuning/Merah |
 |----|----------|-------------|---------------------|
@@ -567,7 +613,8 @@ Sistem memeriksa 7 komponen data:
 | 4 | **Periode Fiskal** | 12/12 bulan ditutup | Ada periode belum ditutup |
 | 5 | **Penyusutan Aset Tetap** | Ada aset tercatat | Tidak ada aset |
 | 6 | **Payroll & PPh 21** | Ada data payroll | Tidak ada data |
-| 7 | **Kompensasi Kerugian** | Info rugi fiskal aktif | Tidak ada rugi |
+| 7 | **Pemeriksaan Pajak Bulanan** | Semua baris sesuai atau sudah dijelaskan | Daftar masa dengan baris terbuka, menuju halaman pemeriksaan |
+| 8 | **Kompensasi Kerugian** | Info rugi fiskal aktif | Tidak ada rugi |
 
 ### Download Lampiran SPT
 

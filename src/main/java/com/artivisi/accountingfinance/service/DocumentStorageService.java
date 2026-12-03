@@ -261,6 +261,15 @@ public class DocumentStorageService {
      * Files are encrypted before saving if encryption is enabled.
      */
     public String storeFromBytes(byte[] bytes, String filename, String contentType) throws IOException {
+        return storeFromBytes(bytes, filename, contentType, allowedContentTypes);
+    }
+
+    /**
+     * Stores bytes whose type is checked against a caller-supplied list instead of
+     * app.storage.documents.allowed-types; size limit, magic bytes and encryption apply as usual.
+     */
+    public String storeFromBytes(byte[] bytes, String filename, String contentType,
+                                 java.util.Collection<String> permittedTypes) throws IOException {
         if (bytes == null || bytes.length == 0) {
             throw new IllegalArgumentException("File content is empty");
         }
@@ -271,10 +280,10 @@ public class DocumentStorageService {
                             bytes.length, maxFileSize));
         }
 
-        if (contentType == null || !allowedContentTypes.contains(contentType)) {
+        if (contentType == null || !permittedTypes.contains(contentType)) {
             throw new IllegalArgumentException(
                     String.format("File type '%s' is not allowed. Allowed types: %s",
-                            contentType, allowedTypes));
+                            contentType, String.join(",", permittedTypes)));
         }
 
         // Magic byte validation to prevent content-type spoofing

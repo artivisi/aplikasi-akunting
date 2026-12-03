@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Pemeriksaan Pajak Bulanan', ~{::#page-title}, ~{::section}, ~{})}"
+      lang="id">
+<head>
+    <title>Pemeriksaan Pajak Bulanan</title>
+</head>
+<body>
+    <h1 id="page-title">Pemeriksaan Pajak Bulanan</h1>
+
+    <section class="h-full flex flex-col overflow-y-auto" data-testid="tax-check-page">
+        <div class="max-w-6xl">
+            <div th:if="${successMessage}" data-testid="flash-success" class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+                <p class="text-sm text-green-800" th:text="${successMessage}"></p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+                <form th:action="@{/reports/tax-check}" method="get" class="flex flex-wrap items-end gap-4">
+                    <div class="min-w-[180px]">
+                        <label for="period" class="block text-sm font-medium text-gray-700 mb-1">Masa</label>
+                        <input type="month" id="period" name="period" th:value="${period}" required
+                               data-testid="tax-check-period"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm">
+                    </div>
+                    <button type="submit" data-testid="btn-show-tax-check"
+                            class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
+                        Tampilkan
+                    </button>
+                </form>
+                <p class="mt-3 text-xs text-gray-500">
+                    Buku besar dibandingkan dengan angka SPT Masa di register pelaporan pajak dan data ekspor Coretax
+                    (faktur keluaran, faktur masukan, bukti potong diterima, buku besar wajib pajak). Data Coretax
+                    dikirim lewat API <code>/api/tax-reference</code>. Selisih sampai Rp
+                    <span data-testid="tax-check-tolerance" th:text="${#numbers.formatDecimal(tolerance, 1, 'POINT', 0, 'COMMA')}">0</span>
+                    dihitung sesuai.
+                </p>
+            </div>
+
+            <th:block th:if="${check}">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6" data-testid="tax-check-imports">
+                    <h2 class="text-base font-semibold text-gray-900 mb-2">Data Coretax masa ini</h2>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li th:each="entry : ${imports}" th:attr="data-testid=|import-${entry.key.slug}|">
+                            <span class="font-medium" th:text="${entry.key.label}">Faktur keluaran</span>:
+                            <span th:if="${entry.value == null}" class="text-yellow-800">belum diimpor</span>
+                            <span th:if="${entry.value != null}"
+                                  th:text="|${entry.value.rowCount} baris, diimpor ${#temporals.format(entry.value.importedAt, 'dd/MM/yyyy HH:mm')} oleh ${entry.value.importedBy}|"></span>
+                        </li>
+                    </ul>
+                    <p class="mt-2 text-xs text-gray-500">Buku besar wajib pajak dibaca dari impor bulan berikutnya: DJP mencatat SPT dan setoran suatu masa pada bulan setelahnya.</p>
+                </div>
+
+                <div th:each="row : ${check.lines()}" th:id="|line-${row.code().name()}|"
+                     th:attr="data-testid=|tax-check-row-${row.code().name()}|"
+                     class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-4">
+                    <div class="flex flex-wrap justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-semibold text-gray-900" th:text="${row.label()}">Baris</h2>
+                            <p class="text-xs text-gray-500" data-testid="row-basis" th:text="${row.basis()}"></p>
+                        </div>
+                        <span data-testid="row-status" th:text="${row.status().label}" th:attr="data-status=${row.status().name()}"
+                              th:class="${row.status().name() == 'MATCHED'} ? 'px-2 py-0.5 h-fit text-xs rounded bg-green-100 text-green-800' : 'px-2 py-0.5 h-fit text-xs rounded bg-yellow-100 text-yellow-800'">MATCHED</span>
+                    </div>
+
+                    <dl class="mt-2 grid grid-cols-4 gap-4 text-sm">
+                        <div>
+                            <dt class="text-xs text-gray-500">Buku</dt>
+                            <dd class="font-mono" data-testid="row-book"
+                                th:text="${row.bookAmount() != null} ? ${#numbers.formatDecimal(row.bookAmount(), 1, 'POINT', 0, 'COMMA')} : '-'">0</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-gray-500">Dilaporkan</dt>
+                            <dd class="font-mono" data-testid="row-reported"
+                                th:text="${row.reportedAmount() != null} ? ${#numbers.formatDecimal(row.reportedAmount(), 1, 'POINT', 0, 'COMMA')} : '-'">0</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-gray-500">DJP (Coretax)</dt>
+                            <dd class="font-mono" data-testid="row-djp"
+                                th:text="${row.djpAmount() != null} ? ${#numbers.formatDecimal(row.djpAmount(), 1, 'POINT', 0, 'COMMA')} : '-'">0</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-gray-500">Selisih</dt>
+                            <dd class="font-mono" data-testid="row-difference"
+                                th:text="${row.difference() != null} ? ${#numbers.formatDecimal(row.difference(), 1, 'POINT', 0, 'COMMA')} : '-'">0</dd>
+                        </div>
+                    </dl>
+
+                    <table th:unless="${#lists.isEmpty(row.items())}" class="mt-3 w-full text-sm" data-testid="row-items">
+                        <thead>
+                            <tr class="text-left text-xs text-gray-500 border-b">
+                                <th class="py-1 pr-2">Invoice/Transaksi</th>
+                                <th class="py-1 pr-2">Nomor Dokumen</th>
+                                <th class="py-1 pr-2 text-right">Buku</th>
+                                <th class="py-1 pr-2 text-right">DJP</th>
+                                <th class="py-1 pr-2 text-right">Selisih</th>
+                                <th class="py-1">Catatan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${row.items()}" class="border-b border-gray-100" data-testid="row-item">
+                                <td class="py-1 pr-2" th:text="${item.invoiceNumber()}"></td>
+                                <td class="py-1 pr-2 font-mono" th:text="${item.documentNumber()}"></td>
+                                <td class="py-1 pr-2 font-mono text-right" th:text="${item.bookAmount() != null} ? ${#numbers.formatDecimal(item.bookAmount(), 1, 'POINT', 0, 'COMMA')} : '-'"></td>
+                                <td class="py-1 pr-2 font-mono text-right" th:text="${item.djpAmount() != null} ? ${#numbers.formatDecimal(item.djpAmount(), 1, 'POINT', 0, 'COMMA')} : '-'"></td>
+                                <td class="py-1 pr-2 font-mono text-right" th:text="${item.difference() != null} ? ${#numbers.formatDecimal(item.difference(), 1, 'POINT', 0, 'COMMA')} : '-'"></td>
+                                <td class="py-1 text-gray-600" th:text="${item.note()}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="mt-2">
+                        <p sec:authorize="!hasAuthority('TAX_CALENDAR_MANAGE')" th:if="${row.explanation()}"
+                           data-testid="row-explanation" class="text-sm text-gray-700" th:text="${row.explanation()}"></p>
+                        <form sec:authorize="hasAuthority('TAX_CALENDAR_MANAGE')" th:action="@{/reports/tax-check/explanation}" method="post"
+                              class="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="period" th:value="${check.period()}">
+                            <input type="hidden" name="line" th:value="${row.code().name()}">
+                            <label class="flex-1 min-w-[240px]">
+                                <span class="block text-xs text-gray-500 mb-1">Penjelasan selisih</span>
+                                <textarea name="explanation" rows="2" data-testid="row-explanation-input"
+                                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm"
+                                          th:text="${row.explanation()}"></textarea>
+                            </label>
+                            <button type="submit" data-testid="btn-save-explanation"
+                                    class="px-3 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
+                                Simpan
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </section>
+</body>
+</html>

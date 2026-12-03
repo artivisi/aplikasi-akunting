@@ -9,7 +9,9 @@ public enum TaxFilingType {
     PPN("SPT Masa PPN", true),
     PPH21("SPT Masa PPh 21", true),
     PPH23_UNIFIKASI("SPT Masa PPh Unifikasi", true),
-    PPH_BADAN("SPT Tahunan PPh Badan", false);
+    PPH_BADAN("SPT Tahunan PPh Badan", false),
+    /** Monthly PPh 25 installment; no SPT Masa, the register records the installment and its payment. */
+    PPH25("Angsuran PPh 25", true);
 
     private final String indonesianName;
     private final boolean monthly;

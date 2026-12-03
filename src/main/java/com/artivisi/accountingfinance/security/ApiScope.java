@@ -64,7 +64,7 @@ public enum ApiScope {
             Permission.ASSET_CREATE, Permission.ASSET_EDIT, Permission.ASSET_DELETE, Permission.ASSET_DEPRECIATE),
     TAX_FILINGS_READ("tax-filings:read", "Read the tax filing register and its attached documents",
             Permission.TAX_CALENDAR_VIEW),
-    TAX_FILINGS_WRITE("tax-filings:write", "Register tax filings and attach SPT/BPE/STP documents",
+    TAX_FILINGS_WRITE("tax-filings:write", "Register tax filings, attach SPT/BPE/STP documents, import Coretax lists and explain monthly tax check differences",
             Permission.TAX_CALENDAR_MANAGE),
     WITHHOLDING_READ("withholding:read", "Read payees, withheld payments, deposits and withholding reports",
             Permission.TAX_REPORT_VIEW),

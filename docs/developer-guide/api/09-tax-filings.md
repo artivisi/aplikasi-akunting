@@ -17,6 +17,7 @@ A filing is identified by `(taxType, period, pembetulanNo)`. Registering the sam
 | `PPN` | per masa | `YYYY-MM` |
 | `PPH21` | per masa | `YYYY-MM` |
 | `PPH23_UNIFIKASI` | per masa | `YYYY-MM` |
+| `PPH25` | per masa (installment) | `YYYY-MM` |
 | `PPH_BADAN` | per year | `YYYY` |
 
 Using the wrong shape for the type — `PPN` with `2026`, or `PPH_BADAN` with `2026-04` — returns `400`.
@@ -42,7 +43,7 @@ GET /api/tax-filings?taxType=PPN&year=2026
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `taxType` | enum | no | `PPN`, `PPH21`, `PPH23_UNIFIKASI`, `PPH_BADAN` |
+| `taxType` | enum | no | `PPN`, `PPH21`, `PPH23_UNIFIKASI`, `PPH25`, `PPH_BADAN` |
 | `year` | int | no | Tax year |
 
 Newest period first. Returns an array of filing objects (no documents).
@@ -111,6 +112,7 @@ POST /api/tax-filings
 | `nihil` | no | `true` with a positive `kurangBayar`/`lebihBayar` returns `400` |
 | `billingCode`, `ntpn`, `paidDate` | no | Setoran trail |
 | `paymentTransactionId` | no | Links the booked setoran; unknown id returns `404` |
+| `reportedLines` | no | Amounts per SPT line, keys per `taxType`; unknown key returns `400`. See [Monthly Tax Check](16-tax-check.md#reported-spt-lines) |
 
 `paymentTransactionId` is deliberately optional: a nihil masa has nothing to pay, and an FP-03 (BUMN pemungut) masa is report-only — the BUMN remits the PPN, so no setoran exists in the ledger.
 

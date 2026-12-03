@@ -44,6 +44,7 @@ public class SptChecklistController {
     private final FiscalPeriodService fiscalPeriodService;
     private final PayrollService payrollService;
     private final DepreciationReportService depreciationReportService;
+    private final com.artivisi.accountingfinance.service.TaxFilingCheckService taxFilingCheckService;
 
     @GetMapping
     public String show(
@@ -57,6 +58,10 @@ public class SptChecklistController {
         // Generate checklist items
         ChecklistResult checklist = generateChecklist(targetYear);
         model.addAttribute("checklist", checklist);
+        model.addAttribute("taxCheckOpen", taxFilingCheckService.checkYear(targetYear).stream()
+                .filter(p -> p.openCount() > 0)
+                .map(p -> new TaxCheckMonth(p.period().toString(), p.openCount()))
+                .toList());
 
         // The three previous years, plus the displayed year when it lies outside them
         int currentYear = Year.now().getValue();
@@ -187,4 +192,7 @@ public class SptChecklistController {
             BigDecimal activeLossAmount,
             Map<String, String> errors
     ) {}
+
+    /** A masa of the year with open monthly tax check lines. */
+    public record TaxCheckMonth(String period, long openCount) {}
 }

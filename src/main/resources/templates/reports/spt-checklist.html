@@ -131,6 +131,23 @@
                         </div>
                     </div>
 
+                    <!-- 6b. Monthly tax check (#67) -->
+                    <div id="check-monthly-tax" data-testid="check-monthly-tax" class="flex items-start p-3 rounded-lg"
+                         th:classappend="${#lists.isEmpty(taxCheckOpen)} ? 'bg-green-50' : 'bg-yellow-50'">
+                        <span class="text-xl mr-3" th:text="${#lists.isEmpty(taxCheckOpen)} ? '&#10004;' : '&#9888;'"></span>
+                        <div>
+                            <p class="font-medium text-gray-900">Pemeriksaan Pajak Bulanan</p>
+                            <p class="text-sm text-gray-600" th:if="${#lists.isEmpty(taxCheckOpen)}">Semua baris sesuai atau sudah dijelaskan</p>
+                            <ul class="text-sm text-yellow-800" th:unless="${#lists.isEmpty(taxCheckOpen)}">
+                                <li th:each="m : ${taxCheckOpen}">
+                                    <a class="underline" th:href="@{/reports/tax-check(period=${m.period()})}"
+                                       th:attr="data-testid=|tax-check-open-${m.period()}|"
+                                       th:text="|Masa ${m.period()}: ${m.openCount()} baris terbuka|"></a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
                     <!-- 7. Loss Carryforward -->
                     <div id="check-loss-carryforward" class="flex items-start p-3 rounded-lg" th:classappend="${checklist.hasActiveLosses()} ? 'bg-blue-50' : 'bg-gray-50'">
                         <span class="text-xl mr-3" th:text="${checklist.hasActiveLosses()} ? '&#8505;' : '&#8212;'"></span>
