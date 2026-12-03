@@ -196,6 +196,19 @@ Scope hanya berlaku selama role user pemilik token memiliki permission di kolom 
 
 Tanpa scope atau permission yang sesuai, request akan ditolak dengan HTTP 403.
 
+### Batas Request dan Paginasi
+
+**Rate limit.** Setiap alamat IP mendapat jatah 100 request per 60 detik untuk seluruh endpoint `/api/`. Request yang melewati jatah ditolak dengan HTTP 429 dan header `Retry-After: 60`. Setelah menerima 429, AI menunggu selama nilai `Retry-After`, lalu mengirim ulang request yang sama. Untuk pekerjaan massal, misalnya posting puluhan transaksi atau membaca ledger banyak akun, AI memberi jeda antar-request supaya tetap di bawah jatah.
+
+**Paginasi.** Endpoint daftar mengembalikan hasil per halaman dan menerima parameter `page` (mulai dari 0), `size`, dan `sort`. Tanpa parameter `size`, satu halaman berisi 20 baris. Bagan akun biasanya berisi lebih dari 20 akun, sehingga `GET /api/accounts` tanpa `size` hanya menampilkan sebagian. AI meminta `GET /api/accounts?size=300`, atau membaca halaman berikutnya sampai `page.number` mencapai `page.totalPages - 1`. Informasi halaman ada di objek `page` pada respons:
+
+```json
+{
+  "content": [ ... ],
+  "page": { "size": 20, "number": 0, "totalElements": 124, "totalPages": 7 }
+}
+```
+
 ---
 
 ## Instalasi dan Deploy
