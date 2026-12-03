@@ -80,7 +80,7 @@
                             <td class="px-4 py-2 text-sm" colspan="3">Saldo Awal</td>
                             <td class="px-4 py-2 text-sm text-right">-</td>
                             <td class="px-4 py-2 text-sm text-right">-</td>
-                            <td class="px-4 py-2 text-sm text-right font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.openingBalance(), 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-2 text-sm text-right font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.openingBalance(), 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                         </tr>
                         <!-- Entries -->
                         <tr th:each="entry : ${statement.entries()}"
@@ -93,10 +93,10 @@
                             <td class="px-4 py-2 text-sm font-mono" th:text="${entry.referenceNumber()}">REF-001</td>
                             <td class="px-4 py-2 text-sm" th:text="${entry.description()}">Description</td>
                             <td class="px-4 py-2 text-sm text-right font-mono"
-                                th:text="${entry.invoiceAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.invoiceAmount(), 0, 'COMMA', 0, 'POINT')} : '-'">-</td>
+                                th:text="${entry.invoiceAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.invoiceAmount(), 1, 'COMMA', 0, 'POINT')} : '-'">-</td>
                             <td class="px-4 py-2 text-sm text-right font-mono text-green-600"
-                                th:text="${entry.paymentAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.paymentAmount(), 0, 'COMMA', 0, 'POINT')} : '-'">-</td>
-                            <td class="px-4 py-2 text-sm text-right font-mono font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(entry.runningBalance(), 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                                th:text="${entry.paymentAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.paymentAmount(), 1, 'COMMA', 0, 'POINT')} : '-'">-</td>
+                            <td class="px-4 py-2 text-sm text-right font-mono font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(entry.runningBalance(), 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                         </tr>
                         <!-- Closing Balance -->
                         <tr class="bg-gray-100 font-bold" data-testid="closing-balance">
@@ -104,7 +104,7 @@
                             <td class="px-4 py-3 text-sm" colspan="3">Saldo Akhir</td>
                             <td class="px-4 py-3 text-sm text-right">-</td>
                             <td class="px-4 py-3 text-sm text-right">-</td>
-                            <td class="px-4 py-3 text-sm text-right font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.closingBalance(), 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-3 text-sm text-right font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.closingBalance(), 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                         </tr>
                     </tbody>
                 </table>

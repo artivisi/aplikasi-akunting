@@ -72,11 +72,11 @@
                 </div>
                 <div>
                     <dt class="text-gray-500">Nilai Perolehan</dt>
-                    <dd id="record-cost" class="font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(disposal.purchaseCost, 0, 'COMMA', 0, 'POINT')}">Rp 0</dd>
+                    <dd id="record-cost" class="font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(disposal.purchaseCost, 1, 'COMMA', 0, 'POINT')}">Rp 0</dd>
                 </div>
                 <div>
                     <dt class="text-gray-500">Akum. Penyusutan</dt>
-                    <dd id="record-accumulated" class="font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(disposal.accumulatedDepreciation, 0, 'COMMA', 0, 'POINT')}">Rp 0</dd>
+                    <dd id="record-accumulated" class="font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(disposal.accumulatedDepreciation, 1, 'COMMA', 0, 'POINT')}">Rp 0</dd>
                 </div>
                 <div th:if="${disposal.proceedsAccount}">
                     <dt class="text-gray-500">Akun Penerimaan</dt>

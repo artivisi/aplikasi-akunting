@@ -87,7 +87,7 @@
                                         <span th:text="${trx.journalTemplate?.templateName}">Template</span>
                                     </p>
                                     <p class="text-xs text-gray-500 truncate" th:text="${trx.description}">Description</p>
-                                    <p class="text-sm font-medium mt-1" th:text="'Rp ' + ${#numbers.formatDecimal(trx.amount, 0, 'POINT', 0, 'COMMA')}">Rp 0</p>
+                                    <p class="text-sm font-medium mt-1" th:text="'Rp ' + ${#numbers.formatDecimal(trx.amount, 1, 'POINT', 0, 'COMMA')}">Rp 0</p>
                                 </div>
 
                                 <!-- Input Fields -->

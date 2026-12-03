@@ -51,7 +51,7 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(entry.amount(), 0, 'COMMA', 0, 'POINT')}">Rp 1,000,000</div>
+                        <div class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(entry.amount(), 1, 'COMMA', 0, 'POINT')}">Rp 1,000,000</div>
                     </div>
                 </div>
             </th:block>

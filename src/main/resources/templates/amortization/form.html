@@ -138,7 +138,7 @@
             <div th:if="${isEdit}" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <span class="block text-sm font-medium text-gray-700 mb-1">Total Jumlah</span>
-                    <p class="px-3 py-2 bg-gray-50 rounded-lg font-medium" th:text="${#numbers.formatDecimal(schedule.totalAmount, 0, 'COMMA', 0, 'POINT')}">12,000,000</p>
+                    <p class="px-3 py-2 bg-gray-50 rounded-lg font-medium" th:text="${#numbers.formatDecimal(schedule.totalAmount, 1, 'COMMA', 0, 'POINT')}">12,000,000</p>
                 </div>
                 <div>
                     <span class="block text-sm font-medium text-gray-700 mb-1">Tanggal Mulai</span>

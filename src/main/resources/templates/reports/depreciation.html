@@ -55,19 +55,19 @@
             <div id="summary-cards" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                 <div id="card-purchase-cost" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <div class="text-sm text-gray-500">Total Nilai Perolehan</div>
-                    <div class="text-xl font-bold text-gray-900" th:text="${#numbers.formatDecimal(report.totalPurchaseCost(), 0, 'COMMA', 0, 'POINT')}">0</div>
+                    <div class="text-xl font-bold text-gray-900" th:text="${#numbers.formatDecimal(report.totalPurchaseCost(), 1, 'COMMA', 0, 'POINT')}">0</div>
                 </div>
                 <div id="card-depreciation-year" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <div class="text-sm text-gray-500">Penyusutan Tahun Ini</div>
-                    <div class="text-xl font-bold text-amber-600" th:text="${#numbers.formatDecimal(report.totalDepreciationThisYear(), 0, 'COMMA', 0, 'POINT')}">0</div>
+                    <div class="text-xl font-bold text-amber-600" th:text="${#numbers.formatDecimal(report.totalDepreciationThisYear(), 1, 'COMMA', 0, 'POINT')}">0</div>
                 </div>
                 <div id="card-accumulated" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <div class="text-sm text-gray-500">Akumulasi Penyusutan</div>
-                    <div class="text-xl font-bold text-red-600" th:text="${#numbers.formatDecimal(report.totalAccumulatedDepreciation(), 0, 'COMMA', 0, 'POINT')}">0</div>
+                    <div class="text-xl font-bold text-red-600" th:text="${#numbers.formatDecimal(report.totalAccumulatedDepreciation(), 1, 'COMMA', 0, 'POINT')}">0</div>
                 </div>
                 <div id="card-book-value" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <div class="text-sm text-gray-500">Total Nilai Buku</div>
-                    <div class="text-xl font-bold text-green-600" th:text="${#numbers.formatDecimal(report.totalBookValue(), 0, 'COMMA', 0, 'POINT')}">0</div>
+                    <div class="text-xl font-bold text-green-600" th:text="${#numbers.formatDecimal(report.totalBookValue(), 1, 'COMMA', 0, 'POINT')}">0</div>
                 </div>
             </div>
 
@@ -98,12 +98,12 @@
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500" th:text="${item.categoryName()}">Komputer</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500" th:text="${#temporals.format(item.purchaseDate(), 'dd/MM/yyyy')}">01/01/2024</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900 text-right" th:text="${#numbers.formatDecimal(item.purchaseCost(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900 text-right" th:text="${#numbers.formatDecimal(item.purchaseCost(), 1, 'COMMA', 0, 'POINT')}">0</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500 text-center" th:text="${item.usefulLifeYears() + ' tahun'}">4 tahun</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500" th:text="${item.depreciationMethod()}">Garis Lurus</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-sm text-amber-600 text-right" th:text="${#numbers.formatDecimal(item.depreciationThisYear(), 0, 'COMMA', 0, 'POINT')}">0</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-sm text-red-600 text-right" th:text="${#numbers.formatDecimal(item.accumulatedDepreciation(), 0, 'COMMA', 0, 'POINT')}">0</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-sm text-green-600 text-right" th:text="${#numbers.formatDecimal(item.bookValue(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-amber-600 text-right" th:text="${#numbers.formatDecimal(item.depreciationThisYear(), 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-red-600 text-right" th:text="${#numbers.formatDecimal(item.accumulatedDepreciation(), 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-green-600 text-right" th:text="${#numbers.formatDecimal(item.bookValue(), 1, 'COMMA', 0, 'POINT')}">0</td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(report.items())}">
                                 <td colspan="10" class="px-4 py-8 text-center text-gray-500">
@@ -114,11 +114,11 @@
                         <tfoot class="bg-gray-100">
                             <tr class="font-bold">
                                 <td colspan="4" class="px-4 py-3 text-right text-sm text-gray-900">TOTAL</td>
-                                <td class="px-4 py-3 text-right text-sm text-gray-900" th:text="${#numbers.formatDecimal(report.totalPurchaseCost(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 text-right text-sm text-gray-900" th:text="${#numbers.formatDecimal(report.totalPurchaseCost(), 1, 'COMMA', 0, 'POINT')}">0</td>
                                 <td colspan="2"></td>
-                                <td class="px-4 py-3 text-right text-sm text-amber-700" th:text="${#numbers.formatDecimal(report.totalDepreciationThisYear(), 0, 'COMMA', 0, 'POINT')}">0</td>
-                                <td class="px-4 py-3 text-right text-sm text-red-700" th:text="${#numbers.formatDecimal(report.totalAccumulatedDepreciation(), 0, 'COMMA', 0, 'POINT')}">0</td>
-                                <td class="px-4 py-3 text-right text-sm text-green-700" th:text="${#numbers.formatDecimal(report.totalBookValue(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 text-right text-sm text-amber-700" th:text="${#numbers.formatDecimal(report.totalDepreciationThisYear(), 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 text-right text-sm text-red-700" th:text="${#numbers.formatDecimal(report.totalAccumulatedDepreciation(), 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-3 text-right text-sm text-green-700" th:text="${#numbers.formatDecimal(report.totalBookValue(), 1, 'COMMA', 0, 'POINT')}">0</td>
                             </tr>
                         </tfoot>
                     </table>

@@ -47,7 +47,7 @@
                     <td class="py-1 pr-2" th:text="${f.date != null} ? ${#temporals.format(f.date, 'dd/MM/yyyy')} : '-'">01/01/2025</td>
                     <td class="py-1 pr-2" data-testid="finding-description" th:text="${f.description}">Keterangan</td>
                     <td class="py-1 text-right font-mono" data-testid="finding-amount"
-                        th:text="${f.amount != null} ? ${#numbers.formatDecimal(f.amount, 0, 'COMMA', 0, 'POINT')} : '-'">0</td>
+                        th:text="${f.amount != null} ? ${#numbers.formatDecimal(f.amount, 1, 'COMMA', 0, 'POINT')} : '-'">0</td>
                 </tr>
                 </tbody>
             </table>

@@ -50,17 +50,17 @@
                 <div class="bg-blue-50 rounded-lg p-4">
                     <p class="text-sm text-blue-600 font-medium">Total Iuran Perusahaan</p>
                     <p class="text-2xl font-bold text-blue-900" data-testid="total-company"
-                       th:text="${'Rp ' + #numbers.formatDecimal(result.totalCompany(), 0, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
+                       th:text="${'Rp ' + #numbers.formatDecimal(result.totalCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
                 </div>
                 <div class="bg-orange-50 rounded-lg p-4">
                     <p class="text-sm text-orange-600 font-medium">Total Potongan Karyawan</p>
                     <p class="text-2xl font-bold text-orange-900" data-testid="total-employee"
-                       th:text="${'Rp ' + #numbers.formatDecimal(result.totalEmployee(), 0, 'COMMA', 0, 'POINT')}">Rp 400,000</p>
+                       th:text="${'Rp ' + #numbers.formatDecimal(result.totalEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 400,000</p>
                 </div>
                 <div class="bg-green-50 rounded-lg p-4">
                     <p class="text-sm text-green-600 font-medium">Total Iuran BPJS</p>
                     <p class="text-2xl font-bold text-green-900" data-testid="grand-total"
-                       th:text="${'Rp ' + #numbers.formatDecimal(result.grandTotal(), 0, 'COMMA', 0, 'POINT')}">Rp 1,400,000</p>
+                       th:text="${'Rp ' + #numbers.formatDecimal(result.grandTotal(), 1, 'COMMA', 0, 'POINT')}">Rp 1,400,000</p>
                 </div>
             </div>
 
@@ -75,10 +75,10 @@
                         <p class="font-medium">Catatan Batas Upah:</p>
                         <ul class="mt-1 list-disc list-inside">
                             <li th:if="${salaryExceedsKesehatanCeiling}">
-                                BPJS Kesehatan: Gaji melebihi batas <span th:text="${'Rp ' + #numbers.formatDecimal(kesehatanCeiling, 0, 'COMMA', 0, 'POINT')}">Rp 12,000,000</span>, iuran dihitung dari batas maksimal.
+                                BPJS Kesehatan: Gaji melebihi batas <span th:text="${'Rp ' + #numbers.formatDecimal(kesehatanCeiling, 1, 'COMMA', 0, 'POINT')}">Rp 12,000,000</span>, iuran dihitung dari batas maksimal.
                             </li>
                             <li th:if="${salaryExceedsJpCeiling}">
-                                BPJS JP: Gaji melebihi batas <span th:text="${'Rp ' + #numbers.formatDecimal(jpCeiling, 0, 'COMMA', 0, 'POINT')}">Rp 10,042,300</span>, iuran dihitung dari batas maksimal.
+                                BPJS JP: Gaji melebihi batas <span th:text="${'Rp ' + #numbers.formatDecimal(jpCeiling, 1, 'COMMA', 0, 'POINT')}">Rp 10,042,300</span>, iuran dihitung dari batas maksimal.
                             </li>
                         </ul>
                     </div>
@@ -109,10 +109,10 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">4% + 1%</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="kesehatan-company"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.kesehatanCompany(), 0, 'COMMA', 0, 'POINT')}">Rp 400,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.kesehatanCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 400,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="kesehatan-employee"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.kesehatanEmployee(), 0, 'COMMA', 0, 'POINT')}">Rp 100,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.kesehatanEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 100,000</td>
                         </tr>
                         <!-- JKK -->
                         <tr>
@@ -124,7 +124,7 @@
                                 th:text="${riskClasses[selectedRiskClass - 1].rate()}">0.24%</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="jkk"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jkk(), 0, 'COMMA', 0, 'POINT')}">Rp 24,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.jkk(), 1, 'COMMA', 0, 'POINT')}">Rp 24,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-400">-</td>
                         </tr>
                         <!-- JKM -->
@@ -136,7 +136,7 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">0.3%</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="jkm"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jkm(), 0, 'COMMA', 0, 'POINT')}">Rp 30,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.jkm(), 1, 'COMMA', 0, 'POINT')}">Rp 30,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-400">-</td>
                         </tr>
                         <!-- JHT -->
@@ -148,10 +148,10 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">3.7% + 2%</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="jht-company"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jhtCompany(), 0, 'COMMA', 0, 'POINT')}">Rp 370,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.jhtCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 370,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="jht-employee"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jhtEmployee(), 0, 'COMMA', 0, 'POINT')}">Rp 200,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.jhtEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 200,000</td>
                         </tr>
                         <!-- JP -->
                         <tr>
@@ -162,19 +162,19 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">2% + 1%</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="jp-company"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jpCompany(), 0, 'COMMA', 0, 'POINT')}">Rp 200,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.jpCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 200,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
                                 data-testid="jp-employee"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jpEmployee(), 0, 'COMMA', 0, 'POINT')}">Rp 100,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.jpEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 100,000</td>
                         </tr>
                     </tbody>
                     <tfoot class="bg-gray-50">
                         <tr class="font-semibold">
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colspan="2">Total</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.totalCompany(), 0, 'COMMA', 0, 'POINT')}">Rp 1,024,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.totalCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 1,024,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.totalEmployee(), 0, 'COMMA', 0, 'POINT')}">Rp 400,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(result.totalEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 400,000</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -188,7 +188,7 @@
                     <li><strong>Potongan Karyawan:</strong> Dipotong dari gaji karyawan</li>
                     <li><strong>JKK &amp; JKM:</strong> Sepenuhnya ditanggung perusahaan</li>
                     <li><strong>Batas Upah BPJS Kesehatan:</strong> Rp 12.000.000/bulan</li>
-                    <li id="jp-ceiling-info"><strong>Batas Upah BPJS JP:</strong> Rp <span th:text="${#numbers.formatDecimal(jpCeilingInForce, 0, 'POINT', 0, 'COMMA')}">0</span>/bulan, berlaku sejak <span th:text="${jpCeilingPeriod}">-</span></li>
+                    <li id="jp-ceiling-info"><strong>Batas Upah BPJS JP:</strong> Rp <span th:text="${#numbers.formatDecimal(jpCeilingInForce, 1, 'POINT', 0, 'COMMA')}">0</span>/bulan, berlaku sejak <span th:text="${jpCeilingPeriod}">-</span></li>
                 </ul>
             </div>
         </div>

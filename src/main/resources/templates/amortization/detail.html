@@ -32,15 +32,15 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Total Jumlah</p>
-                <p class="text-lg font-semibold text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.totalAmount, 0, 'COMMA', 0, 'POINT')}">Rp 12,000,000</p>
+                <p class="text-lg font-semibold text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 12,000,000</p>
             </div>
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Teramortisasi</p>
-                <p class="text-lg font-semibold text-primary-600" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.amortizedAmount, 0, 'COMMA', 0, 'POINT')}">Rp 6,000,000</p>
+                <p class="text-lg font-semibold text-primary-600" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.amortizedAmount, 1, 'COMMA', 0, 'POINT')}">Rp 6,000,000</p>
             </div>
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Sisa</p>
-                <p class="text-lg font-semibold text-amber-600" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.remainingAmount, 0, 'COMMA', 0, 'POINT')}">Rp 6,000,000</p>
+                <p class="text-lg font-semibold text-amber-600" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.remainingAmount, 1, 'COMMA', 0, 'POINT')}">Rp 6,000,000</p>
             </div>
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Progress</p>
@@ -68,7 +68,7 @@
                 </div>
                 <div>
                     <p class="text-gray-500">Jumlah Per Periode</p>
-                    <p class="font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.periodAmount, 0, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
+                    <p class="font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(schedule.periodAmount, 1, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
                 </div>
                 <div>
                     <p class="text-gray-500">Akun Sumber</p>

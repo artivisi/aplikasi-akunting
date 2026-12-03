@@ -108,7 +108,7 @@
                                 </span>
                             </p>
                             <p class="text-xs text-blue-600">
-                                Jumlah: <strong th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</strong>
+                                Jumlah: <strong th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</strong>
                             </p>
                         </div>
                     </div>

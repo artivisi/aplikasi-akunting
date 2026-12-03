@@ -26,7 +26,7 @@
                         <span class="text-sm text-gray-600" th:text="${project.client?.name} ?: '-'">Client Name</span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right">
-                        <span class="text-sm text-gray-900" th:text="${project.contractValue != null ? #numbers.formatDecimal(project.contractValue, 0, 'COMMA', 0, 'POINT') : '-'}">1,000,000</span>
+                        <span class="text-sm text-gray-900" th:text="${project.contractValue != null ? #numbers.formatDecimal(project.contractValue, 1, 'COMMA', 0, 'POINT') : '-'}">1,000,000</span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-center">
                         <span th:if="${project.status.name() == 'ACTIVE'}" class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800" th:text="${project.status.indonesianName}">Aktif</span>

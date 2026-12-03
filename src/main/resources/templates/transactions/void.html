@@ -57,7 +57,7 @@
                                class="text-xl font-bold">
                                 <span th:if="${transaction.journalTemplate?.category?.name() == 'INCOME' or transaction.journalTemplate?.category?.name() == 'RECEIPT'}">+ </span>
                                 <span th:if="${transaction.journalTemplate?.category?.name() == 'EXPENSE' or transaction.journalTemplate?.category?.name() == 'PAYMENT'}">- </span>
-                                <span th:text="'Rp ' + ${#numbers.formatDecimal(transaction.amount, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+                                <span th:text="'Rp ' + ${#numbers.formatDecimal(transaction.amount, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
                             </p>
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-accent-100 text-accent-800 mt-2">
                                 Posted
@@ -73,8 +73,8 @@
                                 <div th:each="entry : ${transaction.journalEntries}" class="flex justify-between">
                                     <span class="text-gray-600" th:text="${entry.account?.accountCode + ' - ' + entry.account?.accountName}">1.1.01 - Account</span>
                                     <span class="font-mono text-red-600">
-                                        <span th:if="${entry.debitAmount != null and entry.debitAmount > 0}" th:text="'Debit: Rp ' + ${#numbers.formatDecimal(entry.debitAmount, 0, 'POINT', 0, 'COMMA')} + ' (dibatalkan)'">Debit: Rp 0 (dibatalkan)</span>
-                                        <span th:if="${entry.creditAmount != null and entry.creditAmount > 0}" th:text="'Kredit: Rp ' + ${#numbers.formatDecimal(entry.creditAmount, 0, 'POINT', 0, 'COMMA')} + ' (dibatalkan)'">Kredit: Rp 0 (dibatalkan)</span>
+                                        <span th:if="${entry.debitAmount != null and entry.debitAmount > 0}" th:text="'Debit: Rp ' + ${#numbers.formatDecimal(entry.debitAmount, 1, 'POINT', 0, 'COMMA')} + ' (dibatalkan)'">Debit: Rp 0 (dibatalkan)</span>
+                                        <span th:if="${entry.creditAmount != null and entry.creditAmount > 0}" th:text="'Kredit: Rp ' + ${#numbers.formatDecimal(entry.creditAmount, 1, 'POINT', 0, 'COMMA')} + ' (dibatalkan)'">Kredit: Rp 0 (dibatalkan)</span>
                                     </span>
                                 </div>
                             </div>

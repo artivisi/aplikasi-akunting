@@ -97,7 +97,7 @@
                 </div>
                 <div>
                     <p class="text-gray-500">PTKP Tahunan</p>
-                    <p class="font-medium" th:text="${#numbers.formatDecimal(employee.ptkpStatus.annualAmount, 0, 'COMMA', 0, 'POINT')}">54.000.000</p>
+                    <p class="font-medium" th:text="${#numbers.formatDecimal(employee.ptkpStatus.annualAmount, 1, 'COMMA', 0, 'POINT')}">54.000.000</p>
                 </div>
                 <div>
                     <p class="text-gray-500">NIK KTP</p>

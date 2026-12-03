@@ -17,7 +17,7 @@
              th:classappend="${entry.debitAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-gray-900' : 'text-gray-400'">
             <span th:id="${'entry-debit-' + stat.index}"
                   th:if="${entry.debitAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
-                Rp <span th:text="${#numbers.formatInteger(entry.debitAmount, 0, 'POINT')}">0</span>
+                Rp <span th:text="${#numbers.formatInteger(entry.debitAmount, 1, 'POINT')}">0</span>
             </span>
             <span th:unless="${entry.debitAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">-</span>
         </div>
@@ -25,7 +25,7 @@
              th:classappend="${entry.creditAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-gray-900' : 'text-gray-400'">
             <span th:id="${'entry-credit-' + stat.index}"
                   th:if="${entry.creditAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
-                Rp <span th:text="${#numbers.formatInteger(entry.creditAmount, 0, 'POINT')}">0</span>
+                Rp <span th:text="${#numbers.formatInteger(entry.creditAmount, 1, 'POINT')}">0</span>
             </span>
             <span th:unless="${entry.creditAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">-</span>
         </div>
@@ -36,10 +36,10 @@
 <div id="journal-totals" class="grid grid-cols-12 gap-4 px-4 py-3 bg-gray-50 border-t border-gray-200">
     <div class="col-span-6 text-sm font-semibold text-gray-700">Total</div>
     <div id="total-debit" class="col-span-3 text-right text-sm font-mono font-semibold text-gray-900">
-        Rp <span th:text="${#numbers.formatInteger(totalDebit, 0, 'POINT')}">0</span>
+        Rp <span th:text="${#numbers.formatInteger(totalDebit, 1, 'POINT')}">0</span>
     </div>
     <div id="total-credit" class="col-span-3 text-right text-sm font-mono font-semibold text-gray-900">
-        Rp <span th:text="${#numbers.formatInteger(totalCredit, 0, 'POINT')}">0</span>
+        Rp <span th:text="${#numbers.formatInteger(totalCredit, 1, 'POINT')}">0</span>
     </div>
 </div>
 

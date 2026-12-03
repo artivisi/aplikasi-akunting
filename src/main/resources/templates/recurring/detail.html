@@ -34,7 +34,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                 <div>
                     <p class="text-gray-500">Jumlah</p>
-                    <p class="font-medium text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(recurring.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</p>
+                    <p class="font-medium text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(recurring.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
                 </div>
                 <div>
                     <p class="text-gray-500">Frekuensi</p>

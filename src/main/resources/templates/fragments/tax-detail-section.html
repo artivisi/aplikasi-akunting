@@ -40,11 +40,11 @@
                     <div th:if="${td.eFaktur}" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                         <div>
                             <p class="text-xs text-gray-500">DPP</p>
-                            <p class="font-medium" th:text="${td.dpp != null} ? 'Rp ' + ${#numbers.formatDecimal(td.dpp, 0, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
+                            <p class="font-medium" th:text="${td.dpp != null} ? 'Rp ' + ${#numbers.formatDecimal(td.dpp, 1, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
                         </div>
                         <div>
                             <p class="text-xs text-gray-500">PPN</p>
-                            <p class="font-medium" th:text="${td.ppn != null} ? 'Rp ' + ${#numbers.formatDecimal(td.ppn, 0, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
+                            <p class="font-medium" th:text="${td.ppn != null} ? 'Rp ' + ${#numbers.formatDecimal(td.ppn, 1, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
                         </div>
                         <div th:if="${td.transactionCode != null}">
                             <p class="text-xs text-gray-500">Kode Transaksi</p>
@@ -60,7 +60,7 @@
                     <div th:if="${td.eBupot}" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                         <div>
                             <p class="text-xs text-gray-500">Jumlah Bruto</p>
-                            <p class="font-medium" th:text="${td.grossAmount != null} ? 'Rp ' + ${#numbers.formatDecimal(td.grossAmount, 0, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
+                            <p class="font-medium" th:text="${td.grossAmount != null} ? 'Rp ' + ${#numbers.formatDecimal(td.grossAmount, 1, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
                         </div>
                         <div>
                             <p class="text-xs text-gray-500">Tarif</p>
@@ -68,7 +68,7 @@
                         </div>
                         <div>
                             <p class="text-xs text-gray-500">Jumlah Pajak</p>
-                            <p class="font-medium" th:text="${td.taxAmount != null} ? 'Rp ' + ${#numbers.formatDecimal(td.taxAmount, 0, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
+                            <p class="font-medium" th:text="${td.taxAmount != null} ? 'Rp ' + ${#numbers.formatDecimal(td.taxAmount, 1, 'POINT', 0, 'COMMA')} : '-'">Rp 0</p>
                         </div>
                         <div th:if="${td.taxObjectCode != null}">
                             <p class="text-xs text-gray-500">Kode Objek Pajak</p>

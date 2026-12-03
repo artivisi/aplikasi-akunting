@@ -52,19 +52,19 @@
                 </div>
                 <div>
                     <p class="text-gray-500">Total</p>
-                    <p class="font-medium text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 0, 'COMMA', 0, 'POINT')}">Rp 0</p>
+                    <p class="font-medium text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
                 </div>
                 <div th:if="${invoice.paidAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
                     <p class="text-gray-500">Sudah Dibayar</p>
-                    <p class="font-medium text-green-600" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.paidAmount, 0, 'COMMA', 0, 'POINT')}">Rp 0</p>
+                    <p class="font-medium text-green-600" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.paidAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
                 </div>
                 <div th:if="${invoice.status.name() != 'DRAFT' and invoice.status.name() != 'CANCELLED' and invoice.status.name() != 'PAID'}">
                     <p class="text-gray-500">Sisa Tagihan</p>
-                    <p class="font-medium text-lg text-red-600" data-testid="balance-due" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.balanceDue, 0, 'COMMA', 0, 'POINT')}">Rp 0</p>
+                    <p class="font-medium text-lg text-red-600" data-testid="balance-due" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.balanceDue, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
                 </div>
                 <div th:if="${invoice.taxAmount != null && invoice.taxAmount > 0}">
                     <p class="text-gray-500">PPN</p>
-                    <p class="font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 0, 'COMMA', 0, 'POINT')}">Rp 0</p>
+                    <p class="font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
                 </div>
                 <div th:if="${invoice.sentAt}">
                     <p class="text-gray-500">Dikirim</p>
@@ -113,24 +113,24 @@
                     <tr th:each="line, iter : ${invoice.lines}">
                         <td class="px-4 py-2 text-sm" th:text="${iter.count}">1</td>
                         <td class="px-4 py-2 text-sm" th:text="${line.description}">Description</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="${#numbers.formatDecimal(line.quantity, 0, 'COMMA', 2, 'POINT')}">1</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="'Rp ' + ${#numbers.formatDecimal(line.unitPrice, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="${line.taxRate != null ? #numbers.formatDecimal(line.taxRate, 0, 'COMMA', 2, 'POINT') + '%' : '-'}">0%</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(line.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-4 py-2 text-sm text-right" th:text="${#numbers.formatDecimal(line.quantity, 1, 'COMMA', 2, 'POINT')}">1</td>
+                        <td class="px-4 py-2 text-sm text-right" th:text="'Rp ' + ${#numbers.formatDecimal(line.unitPrice, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-4 py-2 text-sm text-right" th:text="${line.taxRate != null ? #numbers.formatDecimal(line.taxRate, 1, 'COMMA', 2, 'POINT') + '%' : '-'}">0%</td>
+                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(line.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                 </tbody>
                 <tfoot class="bg-gray-50">
                     <tr>
                         <td colspan="5" class="px-4 py-2 text-sm text-right font-medium">Subtotal</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                     <tr th:if="${invoice.taxAmount != null && invoice.taxAmount > 0}">
                         <td colspan="5" class="px-4 py-2 text-sm text-right font-medium">PPN</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                     <tr>
                         <td colspan="5" class="px-4 py-2 text-right font-bold">Total</td>
-                        <td class="px-4 py-2 text-right font-bold text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-4 py-2 text-right font-bold text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                 </tfoot>
             </table>
@@ -154,8 +154,8 @@
                         <td class="px-4 py-2 text-sm" th:text="${#temporals.format(pmt.paymentDate, 'dd MMM yyyy')}">01 Jan 2025</td>
                         <td class="px-4 py-2 text-sm" th:text="${pmt.paymentMethod.indonesianName}">Transfer</td>
                         <td class="px-4 py-2 text-sm" th:text="${pmt.referenceNumber ?: '-'}">-</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(pmt.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="'Rp ' + ${#numbers.formatDecimal(pmt.pph23Withheld, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(pmt.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-4 py-2 text-sm text-right" th:text="'Rp ' + ${#numbers.formatDecimal(pmt.pph23Withheld, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                 </tbody>
             </table>

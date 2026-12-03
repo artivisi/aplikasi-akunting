@@ -192,7 +192,7 @@ Period-scoped data (transactions, payroll runs, fiscal periods, schedules) goes 
 | 2081 / 2082 / 2083 / 2084 | CampusBilling / CampusPayment / CampusScholarship / CampusReports |
 | 2085 / 2086 / 2087 / 2088 / 2089 (2090 read) / 2091 | Bill controller / Bill API / PaymentTracking / Aging / Statement / InvoiceLifecycle |
 | 2092–2093 / 2094 / 2095 | TaxReportDetailTest / TaxExportFunctionalTest / SptChecklistFunctionalTest |
-| 2096-02/03 / 2097 | ServiceAccountingTest dashboard / ServicePayrollLifecycleTest |
+| 2096-02/03, 2096-05/06 (empty) / 2097 | ServiceAccountingTest dashboard / ServicePayrollLifecycleTest |
 | 2100-01 | BankReconciliationTest (own context) |
 | 2101 / 2102 / 2103 | FiscalYearClosingPersistenceTest (closed / reversed / empty) |
 | 2104-01, 2104-03 | Tag CRUD/assignment, TagReportTest |

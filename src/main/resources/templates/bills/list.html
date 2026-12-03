@@ -110,7 +110,7 @@
                         <td class="px-6 py-4 text-sm" th:text="${bill.vendorInvoiceNumber != null ? bill.vendorInvoiceNumber : '-'}">-</td>
                         <td class="px-6 py-4 text-sm" th:text="${#temporals.format(bill.billDate, 'dd MMM yyyy')}">01 Jan 2025</td>
                         <td class="px-6 py-4 text-sm" th:classappend="${bill.overdue} ? 'text-red-600 font-medium' : ''" th:text="${#temporals.format(bill.dueDate, 'dd MMM yyyy')}">15 Jan 2025</td>
-                        <td class="px-6 py-4 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(bill.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-6 py-4 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(bill.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                         <td class="px-6 py-4 text-center">
                             <span th:if="${bill.status.name() == 'DRAFT'}" class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-600">Draf</span>
                             <span th:if="${bill.status.name() == 'APPROVED'}" class="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">Disetujui</span>

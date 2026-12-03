@@ -58,12 +58,12 @@
                                 <div class="text-sm font-medium text-gray-900" th:text="${row.name}">Client</div>
                                 <div class="text-xs text-gray-500" th:text="${row.code}">CLI-001</div>
                             </td>
-                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.current, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.days1to30, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.days31to60, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.days61to90, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.over90, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                            <td class="px-4 py-3 text-right text-sm font-mono font-bold" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.total, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.current, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.days1to30, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.days31to60, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.days61to90, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-3 text-right text-sm font-mono" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.over90, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-4 py-3 text-right text-sm font-mono font-bold" th:text="'Rp ' + ${#numbers.formatDecimal(row.bucket.total, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                         </tr>
                     </tbody>
                     <tfoot th:replace="~{reports/fragments/aging-common :: table-footer(${report})}"></tfoot>

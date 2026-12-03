@@ -119,17 +119,17 @@
             <div class="bg-green-50 rounded-lg p-4">
                 <p class="text-sm text-green-600 font-medium">Total Bruto</p>
                 <p class="text-2xl font-bold text-green-900" data-testid="total-gross"
-                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalGross, 0, 'COMMA', 0, 'POINT')}">Rp 50,000,000</p>
+                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalGross, 1, 'COMMA', 0, 'POINT')}">Rp 50,000,000</p>
             </div>
             <div class="bg-orange-50 rounded-lg p-4">
                 <p class="text-sm text-orange-600 font-medium">Total Potongan</p>
                 <p class="text-2xl font-bold text-orange-900" data-testid="total-deductions"
-                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalDeductions, 0, 'COMMA', 0, 'POINT')}">Rp 5,000,000</p>
+                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalDeductions, 1, 'COMMA', 0, 'POINT')}">Rp 5,000,000</p>
             </div>
             <div class="bg-primary-50 rounded-lg p-4">
                 <p class="text-sm text-primary-600 font-medium">Total Neto</p>
                 <p class="text-2xl font-bold text-primary-900" data-testid="total-net"
-                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalNetPay, 0, 'COMMA', 0, 'POINT')}">Rp 45,000,000</p>
+                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalNetPay, 1, 'COMMA', 0, 'POINT')}">Rp 45,000,000</p>
             </div>
         </div>
 
@@ -138,12 +138,12 @@
             <div class="bg-white rounded-lg shadow p-4">
                 <h4 class="text-sm font-medium text-gray-900 mb-2">BPJS (Ditanggung Perusahaan)</h4>
                 <p class="text-xl font-bold text-gray-900"
-                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalCompanyBpjs, 0, 'COMMA', 0, 'POINT')}">Rp 5,000,000</p>
+                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalCompanyBpjs, 1, 'COMMA', 0, 'POINT')}">Rp 5,000,000</p>
             </div>
             <div class="bg-white rounded-lg shadow p-4">
                 <h4 class="text-sm font-medium text-gray-900 mb-2">Total PPh 21</h4>
                 <p class="text-xl font-bold text-gray-900"
-                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalPph21, 0, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
+                   th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalPph21, 1, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
             </div>
         </div>
 
@@ -180,15 +180,15 @@
                             <td class="px-4 py-4 whitespace-nowrap text-right text-sm text-gray-700" data-testid="detail-natura"
                                 th:text="${'Rp ' + #numbers.formatDecimal(detail.benefitInKind, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                             <td class="px-4 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(detail.grossSalary, 0, 'COMMA', 0, 'POINT')}">Rp 10,000,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(detail.grossSalary, 1, 'COMMA', 0, 'POINT')}">Rp 10,000,000</td>
                             <td class="px-4 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(detail.getTotalEmployeeBpjs(), 0, 'COMMA', 0, 'POINT')}">Rp 300,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(detail.getTotalEmployeeBpjs(), 1, 'COMMA', 0, 'POINT')}">Rp 300,000</td>
                             <td class="px-4 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(detail.pph21, 0, 'COMMA', 0, 'POINT')}">Rp 235,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(detail.pph21, 1, 'COMMA', 0, 'POINT')}">Rp 235,000</td>
                             <td class="px-4 py-4 whitespace-nowrap text-right text-sm text-red-600"
-                                th:text="${'(Rp ' + #numbers.formatDecimal(detail.totalDeductions, 0, 'COMMA', 0, 'POINT') + ')'}">Rp 535,000</td>
+                                th:text="${'(Rp ' + #numbers.formatDecimal(detail.totalDeductions, 1, 'COMMA', 0, 'POINT') + ')'}">Rp 535,000</td>
                             <td class="px-4 py-4 whitespace-nowrap text-right text-sm font-medium text-green-600"
-                                th:text="${'Rp ' + #numbers.formatDecimal(detail.netPay, 0, 'COMMA', 0, 'POINT')}">Rp 9,465,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(detail.netPay, 1, 'COMMA', 0, 'POINT')}">Rp 9,465,000</td>
                             <td class="px-4 py-4 whitespace-nowrap text-center">
                                 <a th:href="@{/payroll/{id}/payslip/{empId}/pdf(id=${payrollRun.id}, empId=${detail.employee.id})}"
                                    class="text-blue-600 hover:text-blue-800" title="Download Slip Gaji">
@@ -209,14 +209,14 @@
                             <td class="px-4 py-4 text-right text-sm text-gray-900"
                                 th:text="${'Rp ' + #numbers.formatDecimal(#aggregates.sum(details.![benefitInKind]), 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                             <td class="px-4 py-4 text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalGross, 0, 'COMMA', 0, 'POINT')}">Rp 50,000,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalGross, 1, 'COMMA', 0, 'POINT')}">Rp 50,000,000</td>
                             <td class="px-4 py-4 text-right text-sm text-gray-900">-</td>
                             <td class="px-4 py-4 text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalPph21, 0, 'COMMA', 0, 'POINT')}">Rp 1,175,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalPph21, 1, 'COMMA', 0, 'POINT')}">Rp 1,175,000</td>
                             <td class="px-4 py-4 text-right text-sm text-red-600"
-                                th:text="${'(Rp ' + #numbers.formatDecimal(payrollRun.totalDeductions, 0, 'COMMA', 0, 'POINT') + ')'}">Rp 2,675,000</td>
+                                th:text="${'(Rp ' + #numbers.formatDecimal(payrollRun.totalDeductions, 1, 'COMMA', 0, 'POINT') + ')'}">Rp 2,675,000</td>
                             <td class="px-4 py-4 text-right text-sm font-medium text-green-600"
-                                th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalNetPay, 0, 'COMMA', 0, 'POINT')}">Rp 47,325,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(payrollRun.totalNetPay, 1, 'COMMA', 0, 'POINT')}">Rp 47,325,000</td>
                             <td></td>
                         </tr>
                     </tfoot>

@@ -47,7 +47,7 @@
                             <svg th:unless="${kpi.revenueChange >= 0}" class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
                             </svg>
-                            <span th:text="${kpi.revenueChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.revenueChange, 0, 'POINT', 1, 'COMMA')} + '%'">+0%</span>
+                            <span th:text="${kpi.revenueChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.revenueChange, 1, 'POINT', 1, 'COMMA')} + '%'">+0%</span>
                         </p>
                     </div>
                     <div class="w-10 h-10 bg-accent-100 rounded-lg flex items-center justify-center">
@@ -73,7 +73,7 @@
                             <svg th:unless="${kpi.expenseChange > 0}" class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
                             </svg>
-                            <span th:text="${kpi.expenseChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.expenseChange, 0, 'POINT', 1, 'COMMA')} + '%'">+0%</span>
+                            <span th:text="${kpi.expenseChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.expenseChange, 1, 'POINT', 1, 'COMMA')} + '%'">+0%</span>
                         </p>
                     </div>
                     <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
@@ -100,7 +100,7 @@
                             <svg th:unless="${kpi.profitChange >= 0}" class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
                             </svg>
-                            <span th:text="${kpi.profitChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.profitChange, 0, 'POINT', 1, 'COMMA')} + '%'">+0%</span>
+                            <span th:text="${kpi.profitChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.profitChange, 1, 'POINT', 1, 'COMMA')} + '%'">+0%</span>
                         </p>
                     </div>
                     <div class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
@@ -137,7 +137,7 @@
                         <p class="text-xs font-medium text-gray-500">Margin Laba</p>
                         <p th:classappend="${kpi.profitMargin >= 0} ? 'text-gray-900' : 'text-red-600'"
                            class="text-lg font-bold"
-                           th:text="${#numbers.formatDecimal(kpi.profitMargin, 0, 'POINT', 1, 'COMMA')} + '%'">0%</p>
+                           th:text="${#numbers.formatDecimal(kpi.profitMargin, 1, 'POINT', 1, 'COMMA')} + '%'">0%</p>
                         <p th:classappend="${kpi.marginChange >= 0} ? 'text-accent-600' : 'text-red-600'"
                            class="text-xs flex items-center">
                             <svg th:if="${kpi.marginChange >= 0}" class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,7 +146,7 @@
                             <svg th:unless="${kpi.marginChange >= 0}" class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
                             </svg>
-                            <span th:text="${kpi.marginChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.marginChange, 0, 'POINT', 1, 'COMMA')} + 'pts'">+0pts</span>
+                            <span th:text="${kpi.marginChange >= 0 ? '+' : ''} + ${#numbers.formatDecimal(kpi.marginChange, 1, 'POINT', 1, 'COMMA')} + 'pts'">+0pts</span>
                         </p>
                     </div>
                     <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">

@@ -76,7 +76,7 @@
                         </td>
                         <td class="px-6 py-4 text-sm" th:text="${r.journalTemplate.templateName}">Template</td>
                         <td class="px-6 py-4 text-sm" th:text="${r.frequency.indonesianName}">Bulanan</td>
-                        <td class="px-6 py-4 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(r.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="px-6 py-4 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(r.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                         <td class="px-6 py-4 text-sm" th:text="${r.nextRunDate != null ? #temporals.format(r.nextRunDate, 'dd MMM yyyy') : '-'}">-</td>
                         <td class="px-6 py-4 text-sm text-center" th:text="${r.totalRuns}">0</td>
                         <td class="px-6 py-4 text-center">

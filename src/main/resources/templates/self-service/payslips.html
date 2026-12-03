@@ -61,11 +61,11 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
                                 th:text="${payslip.payrollRun.getPeriodDisplayName()}">Januari 2025</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-700"
-                                th:text="${#numbers.formatDecimal(payslip.grossSalary, 0, 'COMMA', 0, 'POINT')}">10,000,000</td>
+                                th:text="${#numbers.formatDecimal(payslip.grossSalary, 1, 'COMMA', 0, 'POINT')}">10,000,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-red-600"
-                                th:text="${#numbers.formatDecimal(payslip.totalDeductions, 0, 'COMMA', 0, 'POINT')}">1,000,000</td>
+                                th:text="${#numbers.formatDecimal(payslip.totalDeductions, 1, 'COMMA', 0, 'POINT')}">1,000,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-green-600"
-                                th:text="${#numbers.formatDecimal(payslip.netPay, 0, 'COMMA', 0, 'POINT')}">9,000,000</td>
+                                th:text="${#numbers.formatDecimal(payslip.netPay, 1, 'COMMA', 0, 'POINT')}">9,000,000</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-center">
                                 <a th:href="@{/self-service/payslips/{id}/pdf(id=${payslip.id})}"
                                    class="text-blue-600 hover:text-blue-800 font-medium">

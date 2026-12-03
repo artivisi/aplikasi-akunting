@@ -52,23 +52,23 @@
                     <td colspan="3">Saldo Awal</td>
                     <td class="text-right">-</td>
                     <td class="text-right">-</td>
-                    <td class="text-right mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.openingBalance(), 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                    <td class="text-right mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.openingBalance(), 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                 </tr>
                 <tr th:each="entry : ${statement.entries()}" th:classappend="${entry.type() == 'PAYMENT'} ? 'payment-row' : ''">
                     <td th:text="${#temporals.format(entry.date(), 'dd MMM yyyy')}">01 Jan</td>
                     <td th:text="${entry.type() == documentType} ? ${documentLabel} : 'Pembayaran'">Type</td>
                     <td class="mono" th:text="${entry.referenceNumber()}">REF</td>
                     <td th:text="${entry.description()}">Desc</td>
-                    <td class="text-right mono" th:text="${entry.invoiceAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.invoiceAmount(), 0, 'COMMA', 0, 'POINT')} : '-'">-</td>
-                    <td class="text-right mono" th:text="${entry.paymentAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.paymentAmount(), 0, 'COMMA', 0, 'POINT')} : '-'">-</td>
-                    <td class="text-right mono" th:text="'Rp ' + ${#numbers.formatDecimal(entry.runningBalance(), 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                    <td class="text-right mono" th:text="${entry.invoiceAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.invoiceAmount(), 1, 'COMMA', 0, 'POINT')} : '-'">-</td>
+                    <td class="text-right mono" th:text="${entry.paymentAmount().compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'Rp ' + ${#numbers.formatDecimal(entry.paymentAmount(), 1, 'COMMA', 0, 'POINT')} : '-'">-</td>
+                    <td class="text-right mono" th:text="'Rp ' + ${#numbers.formatDecimal(entry.runningBalance(), 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                 </tr>
                 <tr class="closing-row">
                     <td th:text="${#temporals.format(statement.dateTo(), 'dd MMM yyyy')}">31 Jan</td>
                     <td colspan="3">Saldo Akhir</td>
                     <td class="text-right">-</td>
                     <td class="text-right">-</td>
-                    <td class="text-right mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.closingBalance(), 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                    <td class="text-right mono" th:text="'Rp ' + ${#numbers.formatDecimal(statement.closingBalance(), 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                 </tr>
             </tbody>
         </table>

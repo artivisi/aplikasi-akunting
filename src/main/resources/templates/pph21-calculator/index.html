@@ -50,7 +50,7 @@
                 <div class="bg-blue-50 rounded-lg p-4">
                     <p class="text-sm text-blue-600 font-medium">Gaji Bruto</p>
                     <p class="text-2xl font-bold text-blue-900" data-testid="gross-income"
-                       th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyGrossIncome(), 0, 'COMMA', 0, 'POINT')}">Rp 10,000,000</p>
+                       th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyGrossIncome(), 1, 'COMMA', 0, 'POINT')}">Rp 10,000,000</p>
                 </div>
                 <div class="bg-purple-50 rounded-lg p-4">
                     <p class="text-sm text-purple-600 font-medium">Kategori TER</p>
@@ -65,7 +65,7 @@
                 <div class="bg-orange-50 rounded-lg p-4">
                     <p class="text-sm text-orange-600 font-medium">PPh 21 Bulanan</p>
                     <p class="text-2xl font-bold text-orange-900" data-testid="monthly-pph21"
-                       th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyPph21(), 0, 'COMMA', 0, 'POINT')}">Rp 281,325</p>
+                       th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyPph21(), 1, 'COMMA', 0, 'POINT')}">Rp 281,325</p>
                 </div>
             </div>
 
@@ -85,7 +85,7 @@
                         <tr>
                             <td class="px-6 py-4 text-sm text-gray-900">Gaji Bruto Bulanan</td>
                             <td class="px-6 py-4 text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyGrossIncome(), 0, 'COMMA', 0, 'POINT')}">Rp 11,253,000</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyGrossIncome(), 1, 'COMMA', 0, 'POINT')}">Rp 11,253,000</td>
                         </tr>
                         <tr>
                             <td class="px-6 py-4 text-sm text-gray-900">
@@ -105,7 +105,7 @@
                         <tr class="font-semibold">
                             <td class="px-6 py-4 text-sm text-primary-900">PPh 21 Bulanan = Bruto x TER</td>
                             <td class="px-6 py-4 text-right text-lg text-primary-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyPph21(), 0, 'COMMA', 0, 'POINT')}">Rp 281,325</td>
+                                th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyPph21(), 1, 'COMMA', 0, 'POINT')}">Rp 281,325</td>
                         </tr>
                     </tfoot>
                 </table>

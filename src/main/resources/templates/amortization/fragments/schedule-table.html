@@ -30,10 +30,10 @@
                             <span class="text-sm text-gray-600" th:text="${schedule.scheduleType.indonesianName}">Beban Dibayar Dimuka</span>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-right">
-                            <span class="text-sm font-medium text-gray-900" th:text="${#numbers.formatDecimal(schedule.totalAmount, 0, 'COMMA', 0, 'POINT')}">12,000,000</span>
+                            <span class="text-sm font-medium text-gray-900" th:text="${#numbers.formatDecimal(schedule.totalAmount, 1, 'COMMA', 0, 'POINT')}">12,000,000</span>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-right">
-                            <span class="text-sm text-gray-600" th:text="${#numbers.formatDecimal(schedule.remainingAmount, 0, 'COMMA', 0, 'POINT')}">6,000,000</span>
+                            <span class="text-sm text-gray-600" th:text="${#numbers.formatDecimal(schedule.remainingAmount, 1, 'COMMA', 0, 'POINT')}">6,000,000</span>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-center">
                             <div class="flex items-center justify-center gap-2">

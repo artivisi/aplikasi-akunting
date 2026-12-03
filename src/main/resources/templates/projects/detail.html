@@ -39,11 +39,11 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                 <div>
                     <p class="text-gray-500">Nilai Kontrak</p>
-                    <p class="font-medium" th:text="${project.contractValue != null ? 'Rp ' + #numbers.formatDecimal(project.contractValue, 0, 'COMMA', 0, 'POINT') : '-'}">Rp 0</p>
+                    <p class="font-medium" th:text="${project.contractValue != null ? 'Rp ' + #numbers.formatDecimal(project.contractValue, 1, 'COMMA', 0, 'POINT') : '-'}">Rp 0</p>
                 </div>
                 <div>
                     <p class="text-gray-500">Budget</p>
-                    <p class="font-medium" th:text="${project.budgetAmount != null ? 'Rp ' + #numbers.formatDecimal(project.budgetAmount, 0, 'COMMA', 0, 'POINT') : '-'}">Rp 0</p>
+                    <p class="font-medium" th:text="${project.budgetAmount != null ? 'Rp ' + #numbers.formatDecimal(project.budgetAmount, 1, 'COMMA', 0, 'POINT') : '-'}">Rp 0</p>
                 </div>
                 <div>
                     <p class="text-gray-500">Progress</p>
@@ -189,7 +189,7 @@
                                 <p class="font-medium" th:text="${term.name}">DP 30%</p>
                                 <div class="flex items-center gap-2 text-sm text-gray-500">
                                     <span th:if="${term.percentage != null}" th:text="${term.percentage + '% dari kontrak'}">30%</span>
-                                    <span th:if="${term.amount != null && term.percentage == null}" th:text="'Rp ' + ${#numbers.formatDecimal(term.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</span>
+                                    <span th:if="${term.amount != null && term.percentage == null}" th:text="'Rp ' + ${#numbers.formatDecimal(term.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</span>
                                     <span>&bull;</span>
                                     <span th:text="${term.dueTrigger.indonesianName}">Saat Penandatanganan</span>
                                     <span th:if="${term.milestone != null}">

@@ -114,7 +114,7 @@
                         </div>
                         <div>
                             <dt class="text-sm text-gray-500">Nilai Perolehan</dt>
-                            <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.purchaseCost, 0, 'COMMA', 0, 'POINT')}">Rp 10,000,000</dd>
+                            <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.purchaseCost, 1, 'COMMA', 0, 'POINT')}">Rp 10,000,000</dd>
                         </div>
                         <div th:if="${asset.supplier}">
                             <dt class="text-sm text-gray-500">Supplier</dt>
@@ -151,9 +151,9 @@
                                 <tr th:each="entry : ${depreciationHistory}" th:data-period="${entry.periodNumber}" class="hover:bg-gray-50">
                                     <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-500" th:text="${entry.periodNumber}">1</td>
                                     <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900" th:text="${entry.periodDisplayName}">Jan 2025</td>
-                                    <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(entry.depreciationAmount, 0, 'COMMA', 0, 'POINT')}">208,333</td>
-                                    <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(entry.accumulatedDepreciation, 0, 'COMMA', 0, 'POINT')}">208,333</td>
-                                    <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(entry.bookValue, 0, 'COMMA', 0, 'POINT')}">9,791,667</td>
+                                    <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(entry.depreciationAmount, 1, 'COMMA', 0, 'POINT')}">208,333</td>
+                                    <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(entry.accumulatedDepreciation, 1, 'COMMA', 0, 'POINT')}">208,333</td>
+                                    <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(entry.bookValue, 1, 'COMMA', 0, 'POINT')}">9,791,667</td>
                                     <td class="px-6 py-3 whitespace-nowrap text-center">
                                         <span th:switch="${entry.status.name()}">
                                             <span th:case="'PENDING'" class="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800">Pending</span>
@@ -227,13 +227,13 @@
                         </div>
                         <div th:if="${asset.disposalProceeds != null}">
                             <dt class="text-sm text-gray-500">Hasil Penjualan</dt>
-                            <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.disposalProceeds, 0, 'COMMA', 0, 'POINT')}">Rp 5,000,000</dd>
+                            <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.disposalProceeds, 1, 'COMMA', 0, 'POINT')}">Rp 5,000,000</dd>
                         </div>
                         <div>
                             <dt class="text-sm text-gray-500">Laba/Rugi</dt>
                             <dd class="text-sm font-medium"
                                 th:classappend="${asset.gainLossOnDisposal != null && asset.gainLossOnDisposal.signum() >= 0} ? 'text-green-600' : 'text-red-600'"
-                                th:text="'Rp ' + ${#numbers.formatDecimal(asset.gainLossOnDisposal ?: 0, 0, 'COMMA', 0, 'POINT')}">Rp 0</dd>
+                                th:text="'Rp ' + ${#numbers.formatDecimal(asset.gainLossOnDisposal ?: 0, 1, 'COMMA', 0, 'POINT')}">Rp 0</dd>
                         </div>
                         <div th:if="${asset.disposalNotes}" class="col-span-2">
                             <dt class="text-sm text-gray-500">Catatan</dt>
@@ -268,19 +268,19 @@
                     <dl class="space-y-4">
                         <div class="flex justify-between">
                             <dt class="text-sm text-gray-500">Nilai Perolehan</dt>
-                            <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.purchaseCost, 0, 'COMMA', 0, 'POINT')}">Rp 10,000,000</dd>
+                            <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.purchaseCost, 1, 'COMMA', 0, 'POINT')}">Rp 10,000,000</dd>
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-sm text-gray-500">Akum. Penyusutan</dt>
-                            <dd class="text-sm font-medium text-red-600" th:text="'(Rp ' + ${#numbers.formatDecimal(asset.accumulatedDepreciation, 0, 'COMMA', 0, 'POINT')} + ')'">Rp 2,000,000</dd>
+                            <dd class="text-sm font-medium text-red-600" th:text="'(Rp ' + ${#numbers.formatDecimal(asset.accumulatedDepreciation, 1, 'COMMA', 0, 'POINT')} + ')'">Rp 2,000,000</dd>
                         </div>
                         <div class="flex justify-between border-t pt-4">
                             <dt class="text-sm font-medium text-gray-900">Nilai Buku</dt>
-                            <dd class="text-lg font-bold text-primary-600" th:text="'Rp ' + ${#numbers.formatDecimal(asset.bookValue, 0, 'COMMA', 0, 'POINT')}">Rp 8,000,000</dd>
+                            <dd class="text-lg font-bold text-primary-600" th:text="'Rp ' + ${#numbers.formatDecimal(asset.bookValue, 1, 'COMMA', 0, 'POINT')}">Rp 8,000,000</dd>
                         </div>
                         <div class="flex justify-between text-xs">
                             <dt class="text-gray-500">Nilai Residu</dt>
-                            <dd class="text-gray-500" th:text="'Rp ' + ${#numbers.formatDecimal(asset.residualValue, 0, 'COMMA', 0, 'POINT')}">Rp 0</dd>
+                            <dd class="text-gray-500" th:text="'Rp ' + ${#numbers.formatDecimal(asset.residualValue, 1, 'COMMA', 0, 'POINT')}">Rp 0</dd>
                         </div>
                     </dl>
                 </div>
@@ -322,7 +322,7 @@
                         </div>
                         <div class="flex justify-between border-t pt-3">
                             <dt class="text-sm text-gray-500">Penyusutan/Bulan</dt>
-                            <dd id="monthly-depreciation" class="text-sm font-bold text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(monthlyDepreciation, 0, 'COMMA', 0, 'POINT')}">Rp 208,333</dd>
+                            <dd id="monthly-depreciation" class="text-sm font-bold text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(monthlyDepreciation, 1, 'COMMA', 0, 'POINT')}">Rp 208,333</dd>
                         </div>
                     </dl>
                 </div>

@@ -68,17 +68,17 @@
             <div id="summary-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 <div id="card-revenue" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <div class="text-sm text-gray-500">Total Pendapatan</div>
-                    <div class="text-xl font-bold text-green-600" th:text="${#numbers.formatDecimal(preview.totalRevenue(), 0, 'COMMA', 0, 'POINT')}">0</div>
+                    <div class="text-xl font-bold text-green-600" th:text="${#numbers.formatDecimal(preview.totalRevenue(), 1, 'COMMA', 0, 'POINT')}">0</div>
                 </div>
                 <div id="card-expense" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <div class="text-sm text-gray-500">Total Beban</div>
-                    <div class="text-xl font-bold text-red-600" th:text="${#numbers.formatDecimal(preview.totalExpense(), 0, 'COMMA', 0, 'POINT')}">0</div>
+                    <div class="text-xl font-bold text-red-600" th:text="${#numbers.formatDecimal(preview.totalExpense(), 1, 'COMMA', 0, 'POINT')}">0</div>
                 </div>
                 <div id="card-net-income" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <div class="text-sm text-gray-500" th:text="${preview.netIncome().compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? 'Laba Bersih' : 'Rugi Bersih'}">Laba/Rugi Bersih</div>
                     <div class="text-xl font-bold"
                          th:classappend="${preview.netIncome().compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? 'text-blue-600' : 'text-red-600'}"
-                         th:text="${#numbers.formatDecimal(preview.netIncome(), 0, 'COMMA', 0, 'POINT')}">0</div>
+                         th:text="${#numbers.formatDecimal(preview.netIncome(), 1, 'COMMA', 0, 'POINT')}">0</div>
                 </div>
             </div>
 
@@ -117,9 +117,9 @@
                                 <td class="px-6 py-2 text-sm text-gray-500 w-20" th:text="${line.accountCode()}">4.1.01</td>
                                 <td class="px-6 py-2 text-sm text-gray-900" th:text="${line.accountName()}">Pendapatan Jasa</td>
                                 <td class="px-6 py-2 text-sm text-right w-36"
-                                    th:text="${line.debit().compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(line.debit(), 0, 'COMMA', 0, 'POINT') : ''}">0</td>
+                                    th:text="${line.debit().compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(line.debit(), 1, 'COMMA', 0, 'POINT') : ''}">0</td>
                                 <td class="px-6 py-2 text-sm text-right w-36"
-                                    th:text="${line.credit().compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(line.credit(), 0, 'COMMA', 0, 'POINT') : ''}">0</td>
+                                    th:text="${line.credit().compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(line.credit(), 1, 'COMMA', 0, 'POINT') : ''}">0</td>
                             </tr>
                         </tbody>
                     </table>

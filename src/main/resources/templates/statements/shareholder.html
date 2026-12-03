@@ -77,7 +77,7 @@
                                 <td class="px-4 py-2 text-sm" th:text="${#temporals.format(statement.dateFrom(), 'dd MMM yyyy')}">01 Jan</td>
                                 <td class="px-4 py-2 text-sm" colspan="4">Saldo Awal</td>
                                 <td class="px-4 py-2 text-sm text-right font-mono" data-testid="opening-amount"
-                                    th:text="${#numbers.formatDecimal(statement.openingBalance(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                    th:text="${#numbers.formatDecimal(statement.openingBalance(), 1, 'COMMA', 0, 'POINT')}">0</td>
                             </tr>
                             <tr th:each="line : ${statement.lines()}" data-testid="statement-line">
                                 <td class="px-4 py-2 text-sm" th:text="${#temporals.format(line.date(), 'dd MMM yyyy')}">01 Jan</td>
@@ -87,19 +87,19 @@
                                 </td>
                                 <td class="px-4 py-2 text-sm" th:text="${line.description()}">Keterangan</td>
                                 <td class="px-4 py-2 text-sm text-right font-mono" data-testid="line-debit"
-                                    th:text="${line.debit().signum() > 0} ? ${#numbers.formatDecimal(line.debit(), 0, 'COMMA', 0, 'POINT')} : '-'">-</td>
+                                    th:text="${line.debit().signum() > 0} ? ${#numbers.formatDecimal(line.debit(), 1, 'COMMA', 0, 'POINT')} : '-'">-</td>
                                 <td class="px-4 py-2 text-sm text-right font-mono" data-testid="line-credit"
-                                    th:text="${line.credit().signum() > 0} ? ${#numbers.formatDecimal(line.credit(), 0, 'COMMA', 0, 'POINT')} : '-'">-</td>
+                                    th:text="${line.credit().signum() > 0} ? ${#numbers.formatDecimal(line.credit(), 1, 'COMMA', 0, 'POINT')} : '-'">-</td>
                                 <td class="px-4 py-2 text-sm text-right font-mono" data-testid="line-balance"
-                                    th:text="${#numbers.formatDecimal(line.balance(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                    th:text="${#numbers.formatDecimal(line.balance(), 1, 'COMMA', 0, 'POINT')}">0</td>
                             </tr>
                             <tr class="bg-gray-50 font-medium" data-testid="closing-balance">
                                 <td class="px-4 py-2 text-sm" th:text="${#temporals.format(statement.dateTo(), 'dd MMM yyyy')}">31 Jan</td>
                                 <td class="px-4 py-2 text-sm" colspan="2">Saldo Akhir</td>
-                                <td class="px-4 py-2 text-sm text-right font-mono" th:text="${#numbers.formatDecimal(statement.totalDebit(), 0, 'COMMA', 0, 'POINT')}">0</td>
-                                <td class="px-4 py-2 text-sm text-right font-mono" th:text="${#numbers.formatDecimal(statement.totalCredit(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-2 text-sm text-right font-mono" th:text="${#numbers.formatDecimal(statement.totalDebit(), 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="px-4 py-2 text-sm text-right font-mono" th:text="${#numbers.formatDecimal(statement.totalCredit(), 1, 'COMMA', 0, 'POINT')}">0</td>
                                 <td class="px-4 py-2 text-sm text-right font-mono" data-testid="closing-amount"
-                                    th:text="${#numbers.formatDecimal(statement.closingBalance(), 0, 'COMMA', 0, 'POINT')}">0</td>
+                                    th:text="${#numbers.formatDecimal(statement.closingBalance(), 1, 'COMMA', 0, 'POINT')}">0</td>
                             </tr>
                         </tbody>
                     </table>

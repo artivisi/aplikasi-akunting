@@ -36,7 +36,7 @@
                     </div>
                     <div class="text-right">
                         <p class="text-xs text-blue-600">Saldo Akhir</p>
-                        <p id="closing-balance-header" class="text-xl font-bold text-blue-800" th:text="${#numbers.formatDecimal(ledgerData.closingBalance, 0, 'COMMA', 0, 'POINT')}">0</p>
+                        <p id="closing-balance-header" class="text-xl font-bold text-blue-800" th:text="${#numbers.formatDecimal(ledgerData.closingBalance, 1, 'COMMA', 0, 'POINT')}">0</p>
                     </div>
                 </div>
             </div>
@@ -45,22 +45,22 @@
             <div id="summary-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4 flex-shrink-0">
                 <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo Awal</p>
-                    <p id="opening-balance" class="text-xl font-bold text-gray-900 mt-1" th:text="${#numbers.formatDecimal(ledgerData.openingBalance, 0, 'COMMA', 0, 'POINT')}">0</p>
+                    <p id="opening-balance" class="text-xl font-bold text-gray-900 mt-1" th:text="${#numbers.formatDecimal(ledgerData.openingBalance, 1, 'COMMA', 0, 'POINT')}">0</p>
                     <p class="text-xs text-gray-400 mt-1" th:text="${#temporals.format(startDate, 'd MMM yyyy')}">Date</p>
                 </div>
                 <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Debit</p>
-                    <p id="total-debit" class="text-xl font-bold text-green-600 mt-1" th:text="${#numbers.formatDecimal(ledgerData.totalDebit, 0, 'COMMA', 0, 'POINT')}">0</p>
+                    <p id="total-debit" class="text-xl font-bold text-green-600 mt-1" th:text="${#numbers.formatDecimal(ledgerData.totalDebit, 1, 'COMMA', 0, 'POINT')}">0</p>
                     <p id="entry-count-debit" class="text-xs text-gray-400 mt-1" th:text="${ledgerData.totalElements + ' entri'}">0 entri</p>
                 </div>
                 <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Kredit</p>
-                    <p id="total-credit" class="text-xl font-bold text-red-600 mt-1" th:text="${#numbers.formatDecimal(ledgerData.totalCredit, 0, 'COMMA', 0, 'POINT')}">0</p>
+                    <p id="total-credit" class="text-xl font-bold text-red-600 mt-1" th:text="${#numbers.formatDecimal(ledgerData.totalCredit, 1, 'COMMA', 0, 'POINT')}">0</p>
                     <p id="entry-count-credit" class="text-xs text-gray-400 mt-1" th:text="${ledgerData.totalElements + ' entri'}">0 entri</p>
                 </div>
                 <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo Akhir</p>
-                    <p id="closing-balance" class="text-xl font-bold text-primary-600 mt-1" th:text="${#numbers.formatDecimal(ledgerData.closingBalance, 0, 'COMMA', 0, 'POINT')}">0</p>
+                    <p id="closing-balance" class="text-xl font-bold text-primary-600 mt-1" th:text="${#numbers.formatDecimal(ledgerData.closingBalance, 1, 'COMMA', 0, 'POINT')}">0</p>
                     <p class="text-xs text-gray-400 mt-1" th:text="${#temporals.format(endDate, 'd MMM yyyy')}">Date</p>
                 </div>
             </div>
@@ -86,7 +86,7 @@
                         <div class="col-span-4 text-sm text-gray-700 font-medium">Saldo Awal</div>
                         <div class="col-span-2 text-right text-sm font-mono text-gray-400">-</div>
                         <div class="col-span-2 text-right text-sm font-mono text-gray-400">-</div>
-                        <div id="opening-balance-value" class="col-span-1 text-right text-sm font-mono font-semibold text-gray-900" th:text="${#numbers.formatDecimal(ledgerData.openingBalance, 0, 'COMMA', 0, 'POINT')}">0</div>
+                        <div id="opening-balance-value" class="col-span-1 text-right text-sm font-mono font-semibold text-gray-900" th:text="${#numbers.formatDecimal(ledgerData.openingBalance, 1, 'COMMA', 0, 'POINT')}">0</div>
                     </div>
 
                     <!-- Journal Entries -->
@@ -111,13 +111,13 @@
                         </div>
                         <div class="col-span-2 text-right text-sm font-mono"
                              th:classappend="${item.entry.void} ? 'text-gray-300 line-through' : (${item.entry.debitAmount > 0} ? 'text-green-600' : 'text-gray-400')"
-                             th:text="${item.entry.debitAmount > 0} ? ${#numbers.formatDecimal(item.entry.debitAmount, 0, 'COMMA', 0, 'POINT')} : '-'">-</div>
+                             th:text="${item.entry.debitAmount > 0} ? ${#numbers.formatDecimal(item.entry.debitAmount, 1, 'COMMA', 0, 'POINT')} : '-'">-</div>
                         <div class="col-span-2 text-right text-sm font-mono"
                              th:classappend="${item.entry.void} ? 'text-gray-300 line-through' : (${item.entry.creditAmount > 0} ? 'text-red-600' : 'text-gray-400')"
-                             th:text="${item.entry.creditAmount > 0} ? ${#numbers.formatDecimal(item.entry.creditAmount, 0, 'COMMA', 0, 'POINT')} : '-'">-</div>
+                             th:text="${item.entry.creditAmount > 0} ? ${#numbers.formatDecimal(item.entry.creditAmount, 1, 'COMMA', 0, 'POINT')} : '-'">-</div>
                         <div class="col-span-1 text-right text-sm font-mono font-medium"
                              th:classappend="${item.entry.void} ? 'text-gray-400' : 'text-gray-900'"
-                             th:text="${item.entry.void} ? '-' : ${#numbers.formatDecimal(item.runningBalance, 0, 'COMMA', 0, 'POINT')}">0</div>
+                             th:text="${item.entry.void} ? '-' : ${#numbers.formatDecimal(item.runningBalance, 1, 'COMMA', 0, 'POINT')}">0</div>
                     </a>
 
                     <!-- Empty State -->
@@ -132,8 +132,8 @@
                         <div class="col-span-1"></div>
                         <div class="col-span-2"></div>
                         <div class="col-span-4 text-sm font-semibold text-gray-700">Total Periode</div>
-                        <div class="col-span-2 text-right text-sm font-mono font-bold text-green-700" th:text="${#numbers.formatDecimal(ledgerData.totalDebit, 0, 'COMMA', 0, 'POINT')}">0</div>
-                        <div class="col-span-2 text-right text-sm font-mono font-bold text-red-700" th:text="${#numbers.formatDecimal(ledgerData.totalCredit, 0, 'COMMA', 0, 'POINT')}">0</div>
+                        <div class="col-span-2 text-right text-sm font-mono font-bold text-green-700" th:text="${#numbers.formatDecimal(ledgerData.totalDebit, 1, 'COMMA', 0, 'POINT')}">0</div>
+                        <div class="col-span-2 text-right text-sm font-mono font-bold text-red-700" th:text="${#numbers.formatDecimal(ledgerData.totalCredit, 1, 'COMMA', 0, 'POINT')}">0</div>
                         <div class="col-span-1"></div>
                     </div>
                     <div class="grid grid-cols-12 gap-4 px-4 py-3 bg-primary-50">
@@ -141,7 +141,7 @@
                         <div class="col-span-2"></div>
                         <div class="col-span-4 text-sm font-semibold text-primary-800">Saldo Akhir</div>
                         <div class="col-span-4"></div>
-                        <div class="col-span-1 text-right text-sm font-mono font-bold text-primary-800" th:text="${#numbers.formatDecimal(ledgerData.closingBalance, 0, 'COMMA', 0, 'POINT')}">0</div>
+                        <div class="col-span-1 text-right text-sm font-mono font-bold text-primary-800" th:text="${#numbers.formatDecimal(ledgerData.closingBalance, 1, 'COMMA', 0, 'POINT')}">0</div>
                     </div>
                 </div>
 

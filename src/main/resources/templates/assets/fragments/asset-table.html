@@ -30,8 +30,8 @@
                         <div th:if="${asset.location}" class="text-xs text-gray-500" th:text="${asset.location}">Kantor Pusat</div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${asset.category?.name}">Komputer</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(asset.purchaseCost, 0, 'COMMA', 0, 'POINT')}">10,000,000</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(asset.bookValue, 0, 'COMMA', 0, 'POINT')}">8,000,000</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(asset.purchaseCost, 1, 'COMMA', 0, 'POINT')}">10,000,000</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-mono" th:text="${#numbers.formatDecimal(asset.bookValue, 1, 'COMMA', 0, 'POINT')}">8,000,000</td>
                     <td class="px-6 py-4 whitespace-nowrap text-center">
                         <span th:switch="${asset.status.name()}">
                             <span th:case="'ACTIVE'" class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Aktif</span>

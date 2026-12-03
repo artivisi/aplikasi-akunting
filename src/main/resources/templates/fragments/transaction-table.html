@@ -150,7 +150,7 @@
                        class="text-sm font-medium">
                         <span th:if="${trx.journalTemplate?.category?.name() == 'INCOME' or trx.journalTemplate?.category?.name() == 'RECEIPT'}">+ </span>
                         <span th:if="${trx.journalTemplate?.category?.name() == 'EXPENSE' or trx.journalTemplate?.category?.name() == 'PAYMENT'}">- </span>
-                        <span th:text="'Rp ' + ${#numbers.formatDecimal(trx.amount, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+                        <span th:text="'Rp ' + ${#numbers.formatDecimal(trx.amount, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
                     </p>
                 </div>
             </div>
@@ -251,7 +251,7 @@
                    class="text-sm font-medium">
                     <span th:if="${trx.journalTemplate?.category?.name() == 'INCOME' or trx.journalTemplate?.category?.name() == 'RECEIPT'}">+ </span>
                     <span th:if="${trx.journalTemplate?.category?.name() == 'EXPENSE' or trx.journalTemplate?.category?.name() == 'PAYMENT'}">- </span>
-                    <span th:text="'Rp ' + ${#numbers.formatDecimal(trx.amount, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+                    <span th:text="'Rp ' + ${#numbers.formatDecimal(trx.amount, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
                 </p>
             </div>
             <div class="col-span-1 text-center">

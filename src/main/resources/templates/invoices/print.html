@@ -545,24 +545,24 @@
                     <tr th:each="line, iter : ${invoice.lines}">
                         <td th:text="${iter.count}">1</td>
                         <td th:text="${line.description}">Description</td>
-                        <td class="text-right" th:text="${#numbers.formatDecimal(line.quantity, 0, 'COMMA', 2, 'POINT')}">1</td>
-                        <td class="text-right" th:text="'Rp ' + ${#numbers.formatDecimal(line.unitPrice, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                        <td class="text-right" th:text="${line.taxRate != null ? #numbers.formatDecimal(line.taxRate, 0, 'COMMA', 2, 'POINT') + '%' : '-'}">-</td>
-                        <td class="text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(line.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="text-right" th:text="${#numbers.formatDecimal(line.quantity, 1, 'COMMA', 2, 'POINT')}">1</td>
+                        <td class="text-right" th:text="'Rp ' + ${#numbers.formatDecimal(line.unitPrice, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="text-right" th:text="${line.taxRate != null ? #numbers.formatDecimal(line.taxRate, 1, 'COMMA', 2, 'POINT') + '%' : '-'}">-</td>
+                        <td class="text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(line.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                 </tbody>
                 <tfoot>
                     <tr>
                         <td colspan="5" class="text-right font-medium">Subtotal</td>
-                        <td class="text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                     <tr th:if="${invoice.taxAmount != null && invoice.taxAmount > 0}">
                         <td colspan="5" class="text-right font-medium">PPN</td>
-                        <td class="text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                     <tr>
                         <td colspan="5" class="text-right">Total</td>
-                        <td class="text-right" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount + invoice.taxAmount, 0, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        <td class="text-right" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount + invoice.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
                     </tr>
                 </tfoot>
             </table>
@@ -572,7 +572,7 @@
         <div class="amount-section">
             <div class="amount-header">
                 <span class="amount-label">Total Tagihan</span>
-                <span class="amount-value" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 0, 'COMMA', 0, 'POINT')}">Rp 10.000.000</span>
+                <span class="amount-value" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 10.000.000</span>
             </div>
             <div class="amount-words" th:text="${amountInWords}">Sepuluh juta rupiah</div>
         </div>

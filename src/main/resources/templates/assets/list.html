@@ -21,15 +21,15 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Total Nilai Perolehan</p>
-                <p class="text-xl font-semibold text-gray-900" th:text="${#numbers.formatDecimal(totalPurchaseCost, 0, 'COMMA', 0, 'POINT')}">0</p>
+                <p class="text-xl font-semibold text-gray-900" th:text="${#numbers.formatDecimal(totalPurchaseCost, 1, 'COMMA', 0, 'POINT')}">0</p>
             </div>
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Total Akum. Penyusutan</p>
-                <p class="text-xl font-semibold text-gray-900" th:text="${#numbers.formatDecimal(totalAccumulatedDepreciation, 0, 'COMMA', 0, 'POINT')}">0</p>
+                <p class="text-xl font-semibold text-gray-900" th:text="${#numbers.formatDecimal(totalAccumulatedDepreciation, 1, 'COMMA', 0, 'POINT')}">0</p>
             </div>
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Total Nilai Buku</p>
-                <p class="text-xl font-semibold text-primary-600" th:text="${#numbers.formatDecimal(totalBookValue, 0, 'COMMA', 0, 'POINT')}">0</p>
+                <p class="text-xl font-semibold text-primary-600" th:text="${#numbers.formatDecimal(totalBookValue, 1, 'COMMA', 0, 'POINT')}">0</p>
             </div>
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-sm text-gray-500">Penyusutan Tertunda</p>

@@ -27,15 +27,15 @@
                 </div>
                 <div>
                     <dt class="text-sm text-gray-500">Nilai Perolehan</dt>
-                    <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.purchaseCost, 0, 'COMMA', 0, 'POINT')}">Rp 10,000,000</dd>
+                    <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.purchaseCost, 1, 'COMMA', 0, 'POINT')}">Rp 10,000,000</dd>
                 </div>
                 <div>
                     <dt class="text-sm text-gray-500">Akum. Penyusutan</dt>
-                    <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.accumulatedDepreciation, 0, 'COMMA', 0, 'POINT')}">Rp 2,000,000</dd>
+                    <dd class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(asset.accumulatedDepreciation, 1, 'COMMA', 0, 'POINT')}">Rp 2,000,000</dd>
                 </div>
                 <div class="col-span-2 border-t pt-4">
                     <dt class="text-sm text-gray-500">Nilai Buku Saat Ini</dt>
-                    <dd class="text-xl font-bold text-primary-600" th:text="'Rp ' + ${#numbers.formatDecimal(asset.bookValue, 0, 'COMMA', 0, 'POINT')}">Rp 8,000,000</dd>
+                    <dd class="text-xl font-bold text-primary-600" th:text="'Rp ' + ${#numbers.formatDecimal(asset.bookValue, 1, 'COMMA', 0, 'POINT')}">Rp 8,000,000</dd>
                 </div>
             </dl>
         </div>

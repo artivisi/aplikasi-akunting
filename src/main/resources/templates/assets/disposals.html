@@ -46,9 +46,9 @@
                             <span th:case="'WRITTEN_OFF'">Dihapuskan</span>
                             <span th:case="'TRANSFERRED'">Dipindahkan</span>
                         </td>
-                        <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(d.proceeds, 0, 'COMMA', 0, 'POINT')}">0</td>
-                        <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(d.bookValue, 0, 'COMMA', 0, 'POINT')}">0</td>
-                        <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(d.gainLoss, 0, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(d.proceeds, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(d.bookValue, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(d.gainLoss, 1, 'COMMA', 0, 'POINT')}">0</td>
                         <td class="px-4 py-3" th:switch="${d.status.name()}">
                             <span th:case="'DRAFT'">Draf</span>
                             <span th:case="'POSTED'">Diposting</span>

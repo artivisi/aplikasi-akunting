@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ServiceAccountingTest extends PlaywrightTestBase {
 
     private static final YearMonth KPI_MONTH = YearMonth.of(2096, 3);
+    private static final YearMonth EMPTY_KPI_MONTH = YearMonth.of(2096, 6);
 
     @Autowired private TransactionRepository transactionRepository;
     @Autowired private JournalEntryRepository journalEntryRepository;
@@ -105,6 +106,26 @@ class ServiceAccountingTest extends PlaywrightTestBase {
         assertKpi("Margin Laba", "81,6%", "-18,4pts");
         assertThat(kpiValue("Transaksi")).hasText("2");
         takeManualScreenshot("service/dashboard");
+    }
+
+    @Test
+    @DisplayName("Issue #64: a zero margin renders with its leading zero (0,0%, +0,0pts)")
+    void shouldRenderZeroMarginWithLeadingZero() {
+        LocalDate start = EMPTY_KPI_MONTH.minusMonths(1).atDay(1);
+        LocalDate end = EMPTY_KPI_MONTH.atEndOfMonth();
+        assertEquals(0, transactionRepository.findPostedTransactionsBetweenDates(start, end).size(),
+                "Another test posted into reserved dashboard period " + start + " - " + end);
+
+        loginAsAdmin();
+        assertThat(page.locator("#kpi-period")).isVisible();
+        assertThat(page.locator("#dashboard-kpis-container")).not().hasClass(Pattern.compile(".*\\bhtmx-settling\\b.*"));
+        page.waitForResponse(response -> response.url().endsWith("/dashboard/kpis?month=" + EMPTY_KPI_MONTH), () -> {
+            page.locator("#month-selector").fill(EMPTY_KPI_MONTH.toString());
+            page.locator("#month-selector").dispatchEvent("change");
+        });
+
+        assertThat(page.locator("#kpi-period")).hasText("Juni 2096");
+        assertKpi("Margin Laba", "0,0%", "+0,0pts");
     }
 
     @Test

@@ -28,7 +28,7 @@
                         <span class="text-sm text-gray-600" th:text="${#temporals.format(entry.periodStart, 'dd MMM')} + ' - ' + ${#temporals.format(entry.periodEnd, 'dd MMM yyyy')}">01 Jan - 31 Jan 2025</span>
                     </td>
                     <td class="px-4 py-3 whitespace-nowrap text-right">
-                        <span class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(entry.amount, 0, 'COMMA', 0, 'POINT')}">Rp 1,000,000</span>
+                        <span class="text-sm font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(entry.amount, 1, 'COMMA', 0, 'POINT')}">Rp 1,000,000</span>
                     </td>
                     <td class="px-4 py-3 whitespace-nowrap text-center">
                         <span th:class="'px-2 py-1 text-xs font-medium rounded-full ' + (${entry.status.name() == 'POSTED'} ? 'bg-green-100 text-green-800' : (${entry.status.name() == 'SKIPPED'} ? 'bg-gray-100 text-gray-600' : 'bg-yellow-100 text-yellow-800'))"
