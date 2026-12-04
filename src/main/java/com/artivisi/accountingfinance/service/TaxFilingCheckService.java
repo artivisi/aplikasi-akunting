@@ -461,6 +461,11 @@ public class TaxFilingCheckService {
      * PREPAID_RENT_PPH42 and credits only cash/bank or liability accounts: a payment, or an accrual. The amortisation
      * of prepaid rent (credit to the prepaid asset) and opening balances (credit to equity) are not rent journals.
      */
+    private static boolean cashBankOrLiability(JournalEntry j) {
+        return Boolean.TRUE.equals(j.getAccount().getIsCashBank())
+                || j.getAccount().getAccountType() == com.artivisi.accountingfinance.enums.AccountType.LIABILITY;
+    }
+
     private Line pph4a2Sewa(YearMonth period, Map<String, String> explanations) {
         List<ChartOfAccount> rentAccounts = new ArrayList<>(
                 chartOfAccountRepository.findBySelfTestRoleOrderByAccountCodeAsc(SelfTestRole.RENT_PPH42));
@@ -485,22 +490,30 @@ public class TaxFilingCheckService {
 
         Map<UUID, com.artivisi.accountingfinance.entity.Transaction> journals = new java.util.LinkedHashMap<>();
         journalEntryRepository.findPostedLinesByAccountsExcludingClosing(rentIds, period.atDay(1), period.atEndOfMonth())
-                .stream().filter(j -> j.getDebitAmount().signum() > 0)
                 .forEach(j -> journals.putIfAbsent(j.getTransaction().getId(), j.getTransaction()));
 
         List<Item> items = new ArrayList<>();
         BigDecimal grossTotal = BigDecimal.ZERO;
         for (com.artivisi.accountingfinance.entity.Transaction t : journals.values()) {
-            boolean paidOrAccrued = t.getJournalEntries().stream()
-                    .filter(j -> j.getCreditAmount().signum() > 0)
-                    .allMatch(j -> Boolean.TRUE.equals(j.getAccount().getIsCashBank())
-                            || j.getAccount().getAccountType() == com.artivisi.accountingfinance.enums.AccountType.LIABILITY);
-            if (!paidOrAccrued) {
-                continue;
-            }
             BigDecimal gross = t.getJournalEntries().stream().filter(j -> rentIds.contains(j.getAccount().getId()))
                     .map(j -> j.getDebitAmount().subtract(j.getCreditAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (gross.signum() <= 0) {
+            if (gross.signum() < 0) {
+                // Reclass out of the rent accounts (debit side has no cash/bank or liability) reduces the masa base
+                boolean reclass = t.getJournalEntries().stream().filter(j -> j.getDebitAmount().signum() > 0)
+                        .noneMatch(TaxFilingCheckService::cashBankOrLiability);
+                if (reclass) {
+                    BigDecimal expected = gross.multiply(PPH4A2_SEWA_RATE).setScale(0, RoundingMode.HALF_UP);
+                    grossTotal = grossTotal.add(gross);
+                    items.add(new Item(t.getTransactionNumber(), t.getDescription(), expected, BigDecimal.ZERO,
+                            expected.negate(), "Reklasifikasi keluar dari akun sewa " + gross.negate().toPlainString()
+                                    + "; mengurangi bruto masa ini, PPh " + expected.toPlainString()));
+                }
+                continue;
+            }
+            boolean paidOrAccrued = t.getJournalEntries().stream()
+                    .filter(j -> j.getCreditAmount().signum() > 0)
+                    .allMatch(TaxFilingCheckService::cashBankOrLiability);
+            if (!paidOrAccrued || gross.signum() == 0) {
                 continue;
             }
             BigDecimal withheld = t.getJournalEntries().stream().filter(j -> j.getAccount().getId().equals(payable.getId()))
@@ -522,14 +535,15 @@ public class TaxFilingCheckService {
 
         String basis = "Buku: sewa tanah/bangunan yang dibayar atau diakru masa ini (debit akun "
                 + rentAccounts.stream().map(ChartOfAccount::getAccountCode).collect(Collectors.joining(", "))
-                + " dengan kredit kas/bank atau kewajiban; amortisasi sewa dibayar di muka tidak dihitung), PPh = 10% x "
+                + " dengan kredit kas/bank atau kewajiban; amortisasi sewa dibayar di muka tidak dihitung; reklasifikasi keluar dari akun sewa masa ini mengurangi bruto), PPh = 10% x "
                 + "bruto " + grossTotal.toPlainString() + ". Per transaksi: PPh yang dipotong = kredit akun "
                 + payable.getAccountCode() + ". Dilaporkan: pph4a2 SPT Masa PPh Unifikasi. DJP: pembayaran KAP "
                 + KAP_PPH4A2 + " KJS " + KJS_SEWA + " buku besar Coretax untuk masa ini.";
-        boolean anyRent = !items.isEmpty() || (reported != null && reported.signum() != 0)
-                || (djp != null && djp.signum() != 0);
+        BigDecimal withheldTotal = items.stream().map(Item::djpAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        boolean anyRent = book.signum() != 0 || withheldTotal.signum() != 0
+                || (reported != null && reported.signum() != 0) || (djp != null && djp.signum() != 0);
         Status status;
-        boolean itemDiff = items.stream().anyMatch(i -> i.difference().abs().compareTo(tolerance) > 0);
+        boolean itemDiff = withheldTotal.subtract(book).abs().compareTo(tolerance) > 0;
         if (!anyRent) {
             status = Status.MATCHED;
         } else if (!djpLedger.imported()) {

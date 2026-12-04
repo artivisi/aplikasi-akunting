@@ -334,6 +334,22 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(gudangItem.get("bookAmount").decimalValue()).isEqualByComparingTo("100000");
         assertThat(gudangItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
         assertThat(gudangItem.get("note").asText()).contains("Sewa bruto 1000000");
+
+        // The warehouse cost turns out not to be rent: a reclass out of the rent account in the same masa removes it
+        // from the base. The original journal stays (bank-reconciled).
+        UUID reclass = journal("2019-04-15", "Reklas sewa gudang ke beban telekomunikasi", Map.of("5.1.06", "1000000"),
+                Map.of("5.1.05", "1000000"));
+        JsonNode afterReclass = line(check("2019-04"), "PPH4A2_SEWA");
+        assertThat(afterReclass.get("status").asText()).as(afterReclass.toString()).isEqualTo("MATCHED");
+        assertThat(afterReclass.get("bookAmount").decimalValue()).isEqualByComparingTo("2400000");
+        assertThat(afterReclass.get("items")).hasSize(3);
+        Map<String, JsonNode> reclassItems = new HashMap<>();
+        afterReclass.get("items").forEach(i -> reclassItems.put(i.get("invoiceNumber").asText(), i));
+        JsonNode reclassItem = reclassItems.get(transactionNumber(reclass));
+        assertThat(reclassItem.get("bookAmount").decimalValue()).isEqualByComparingTo("-100000");
+        assertThat(reclassItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
+        assertThat(reclassItem.get("difference").decimalValue()).isEqualByComparingTo("100000");
+        assertThat(reclassItem.get("note").asText()).startsWith("Reklasifikasi keluar dari akun sewa 1000000");
     }
 
     private String prepaidRentAccount() {

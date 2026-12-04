@@ -293,7 +293,7 @@ Buku besar wajib pajak dibaca dari impor bulan berikutnya, karena DJP mencatat S
 
 Baris PPh 25 memerlukan satu akun aset dengan Peran Uji Mandiri **Uang muka PPh 25** di bagan akun.
 
-Baris PPh 4(2) sewa membaca akun beban dengan Peran Uji Mandiri **Sewa tanah/bangunan (PPh 4(2))** dan akun aset dengan peran **Sewa tanah/bangunan dibayar di muka (PPh 4(2))**. Sewa tahunan yang dibayar di muka dihitung pada masa pembayarannya. Jurnal sewa dikenali dari sisi kreditnya: kas/bank atau kewajiban (pembayaran atau akrual). Jurnal amortisasi yang mengkredit akun sewa dibayar di muka tidak dihitung. Peran diberikan per akun, sehingga biaya yang bukan sewa tanah/bangunan perlu dicatat di akun lain.
+Baris PPh 4(2) sewa membaca akun beban dengan Peran Uji Mandiri **Sewa tanah/bangunan (PPh 4(2))** dan akun aset dengan peran **Sewa tanah/bangunan dibayar di muka (PPh 4(2))**. Sewa tahunan yang dibayar di muka dihitung pada masa pembayarannya. Jurnal sewa dikenali dari sisi kreditnya: kas/bank atau kewajiban (pembayaran atau akrual). Jurnal amortisasi yang mengkredit akun sewa dibayar di muka tidak dihitung. Jurnal reklasifikasi yang memindahkan biaya keluar dari akun sewa ke akun lain (tanpa kas/bank atau kewajiban di sisi debit) mengurangi bruto masa reklasifikasi itu dan tampil sebagai baris dengan PPh negatif. Reklasifikasi di masa berikutnya mengurangi bruto masa berikutnya, bukan masa jurnal asal. Peran diberikan per akun, sehingga biaya yang bukan sewa tanah/bangunan perlu dicatat di akun lain.
 
 ### Menjelaskan Selisih
 
