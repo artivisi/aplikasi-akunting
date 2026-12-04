@@ -21,6 +21,9 @@ import com.artivisi.accountingfinance.repository.JournalEntryRepository;
 import com.artivisi.accountingfinance.repository.TaxCheckExplanationRepository;
 import com.artivisi.accountingfinance.repository.TaxFilingRepository;
 import com.artivisi.accountingfinance.repository.TaxReferenceImportRepository;
+import com.artivisi.accountingfinance.repository.TaxTransactionDetailRepository;
+import com.artivisi.accountingfinance.entity.TaxTransactionDetail;
+import com.artivisi.accountingfinance.enums.TaxType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +60,14 @@ public class TaxFilingCheckService {
     static final String KAP_PPH25 = "411126";
     static final String KJS_MASA = "100";
     private static final BigDecimal PPH23_RATE = new BigDecimal("0.02");
+    /** Faktur rows: AMENDED/diganti is the replaced faktur, not valid. */
     private static final Pattern VOID_STATUS = Pattern.compile("(?i).*(cancel|batal|amend|ganti|reject|tolak).*");
+    /**
+     * Bupot rows: Coretax uses NORMAL and AMENDMENT, where AMENDMENT is the pembetulan that replaces the earlier bupot
+     * and is the valid one. Only cancelled/rejected/replaced statuses are dropped.
+     */
+    private static final Pattern BUPOT_VOID_STATUS = Pattern.compile("(?i).*(cancel|batal|reject|tolak|amended|diganti).*");
+    private static final Pattern BUPOT_AMENDMENT = Pattern.compile("(?i)amendment|pembetulan");
     private static final List<String> PPN_DPP_KEYS = List.of("dppFp01", "dppFp02", "dppFp03", "dppFp04", "dppFp07",
             "dppFp08", "dppEksporJasa", "dppTidakDipungut");
     private static final List<String> PPN_FAKTUR_DPP_KEYS = List.of("dppFp01", "dppFp02", "dppFp03", "dppFp04",
@@ -132,6 +142,7 @@ public class TaxFilingCheckService {
     private final JournalEntryRepository journalEntryRepository;
     private final ChartOfAccountRepository chartOfAccountRepository;
     private final InvoiceRepository invoiceRepository;
+    private final TaxTransactionDetailRepository taxDetailRepository;
     private final CompanyConfigService companyConfigService;
     private final SalesTaxChainService salesTaxChainService;
     private final WithholdingAccountResolver withholdingAccountResolver;
@@ -144,6 +155,7 @@ public class TaxFilingCheckService {
                                  JournalEntryRepository journalEntryRepository,
                                  ChartOfAccountRepository chartOfAccountRepository,
                                  InvoiceRepository invoiceRepository,
+                                 TaxTransactionDetailRepository taxDetailRepository,
                                  CompanyConfigService companyConfigService,
                                  SalesTaxChainService salesTaxChainService,
                                  WithholdingAccountResolver withholdingAccountResolver,
@@ -155,6 +167,7 @@ public class TaxFilingCheckService {
         this.journalEntryRepository = journalEntryRepository;
         this.chartOfAccountRepository = chartOfAccountRepository;
         this.invoiceRepository = invoiceRepository;
+        this.taxDetailRepository = taxDetailRepository;
         this.companyConfigService = companyConfigService;
         this.salesTaxChainService = salesTaxChainService;
         this.withholdingAccountResolver = withholdingAccountResolver;
@@ -243,7 +256,13 @@ public class TaxFilingCheckService {
     private Line ppnFp03(YearMonth period, Map<String, String> explanations) {
         List<SalesTaxChainService.FakturLink> ours = salesTaxChainService.sptFakturs(period.getYear(), period.getMonthValue())
                 .stream().filter(f -> "03".equals(f.transactionCode())).toList();
-        BigDecimal book = ours.stream().map(SalesTaxChainService.FakturLink::dpp).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Harga jual on every side: the faktur detail holds DPP nilai lain (11/12), Coretax dpp and SPT dppFp03 hold
+        // harga jual. The book harga jual of a faktur is the posted revenue of its transaction.
+        Map<UUID, BigDecimal> revenue = journalEntryRepository.findPostedRevenueByTransaction().stream()
+                .collect(Collectors.toMap(JournalEntryRepository.TransactionAmount::transactionId,
+                        JournalEntryRepository.TransactionAmount::amount, BigDecimal::add));
+        Map<UUID, Long> fakturCount = ours.stream()
+                .collect(Collectors.groupingBy(SalesTaxChainService.FakturLink::transactionId, Collectors.counting()));
         Optional<TaxFiling> filing = filing(TaxFilingType.PPN, period);
         BigDecimal reported = filing.map(f -> f.reported("dppFp03")).orElse(null);
         Optional<TaxReferenceImport> fakturs = imported(TaxReferenceType.FAKTUR_KELUARAN, period);
@@ -258,10 +277,15 @@ public class TaxFilingCheckService {
                     .filter(r -> digits(text(r, "nomorFaktur")).equals(digits(faktur.fakturNumber()))).findFirst();
             row.ifPresent(r -> matched.add(digits(text(r, "nomorFaktur"))));
             BigDecimal djpDpp = row.map(r -> amount(r, "dpp")).orElse(null);
-            items.add(new Item(faktur.transactionNumber(), faktur.fakturNumber(), faktur.dpp(), djpDpp,
-                    djpDpp == null ? null : djpDpp.subtract(faktur.dpp()),
-                    row.isPresent() ? null : fakturs.isPresent() ? "Tidak ada di faktur keluaran Coretax" : null));
+            boolean shared = fakturCount.get(faktur.transactionId()) > 1;
+            BigDecimal hargaJual = shared ? null : revenue.getOrDefault(faktur.transactionId(), BigDecimal.ZERO);
+            String note = shared
+                    ? "Transaksi memuat lebih dari satu faktur kode 03; harga jual per faktur tidak bisa dipisahkan dari pendapatan"
+                    : row.isPresent() ? null : fakturs.isPresent() ? "Tidak ada di faktur keluaran Coretax" : null;
+            items.add(new Item(faktur.transactionNumber(), faktur.fakturNumber(), hargaJual, djpDpp,
+                    djpDpp == null || hargaJual == null ? null : djpDpp.subtract(hargaJual), note));
         }
+        BigDecimal book = items.stream().map(Item::bookAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         for (Map<String, Object> r : djpRows) {
             if (!matched.contains(digits(text(r, "nomorFaktur")))) {
                 String reference = text(r, "referensi");
@@ -270,8 +294,9 @@ public class TaxFilingCheckService {
                                 + (reference == null ? "" : " (referensi " + reference + ")")));
             }
         }
-        String basis = "Per faktur: nomor faktur kode 03 di Rantai Pajak Penjualan (tanggal faktur masa ini) dicocokkan "
-                + "dengan faktur keluaran Coretax kode 03. Dilaporkan: dppFp03 SPT Masa PPN.";
+        String basis = "Harga jual di semua sisi. Per faktur: nomor faktur kode 03 di Rantai Pajak Penjualan (tanggal faktur "
+                + "masa ini) dicocokkan dengan faktur keluaran Coretax kode 03; buku = pendapatan posted transaksinya, DJP = "
+                + "harga jual (dpp) Coretax. Dilaporkan: dppFp03 SPT Masa PPN.";
         Status status;
         boolean anyFp03 = !ours.isEmpty() || !djpRows.isEmpty() || (reported != null && reported.signum() != 0);
         if (!anyFp03 && fakturs.isPresent()) {
@@ -366,14 +391,27 @@ public class TaxFilingCheckService {
         }
         BigDecimal book = new Ledger(period).debits(account);
         Optional<TaxReferenceImport> bupots = imported(TaxReferenceType.BUPOT_DITERIMA, period);
-        List<Map<String, Object>> rows = bupots.map(i -> validRows(i).stream()
+        List<Map<String, Object>> rows = bupots.map(i -> validBupotRows(i).stream()
                 .filter(r -> "PPH23".equalsIgnoreCase(text(r, "jenisPajak").replace(" ", ""))).toList()).orElse(List.of());
         BigDecimal djp = bupots.map(i -> sum(rows, "pph")).orElse(null);
-        List<Item> items = rows.stream().map(this::bupotItem).toList();
+        Map<UUID, JournalEntryRepository.TransactionAmount> revenue = journalEntryRepository.findPostedRevenueByTransaction()
+                .stream().collect(Collectors.toMap(JournalEntryRepository.TransactionAmount::transactionId, r -> r));
+        List<TaxTransactionDetail> counterpartyDetails = rows.isEmpty() ? List.of()
+                : java.util.stream.Stream.of(TaxType.PPN_KELUARAN, TaxType.PPH_23)
+                        .flatMap(t -> taxDetailRepository.findAllByTaxTypeWithTransaction(t).stream())
+                        .filter(d -> d.getCounterpartyNpwp() != null)
+                        .toList();
+        // Recurring invoices of equal value: each transaction backs at most one bupot of the masa, earliest bupot first.
+        Set<UUID> used = new HashSet<>();
+        List<Item> items = rows.stream()
+                .sorted(Comparator.comparing((Map<String, Object> r) -> text(r, "tanggalBupot"))
+                        .thenComparing(r -> text(r, "nomorBupot")))
+                .map(r -> bupotItem(r, revenue, counterpartyDetails, used)).toList();
 
         String basis = "Buku: debit akun " + account.getAccountCode() + " masa ini. DJP: PPh bukti potong PPh 23 diterima "
-                + "(Coretax) dengan tanggal bupot masa ini. Per bupot: invoice dicari dari referensiNomor, lalu dari "
-                + "NPWP pemotong + DPP; PPh seharusnya = 2% x nilai invoice.";
+                + "(Coretax) dengan tanggal bupot masa ini; AMENDMENT menggantikan bupot bernomor sama. Per bupot: invoice "
+                + "dicari dari referensiNomor, lalu dari NPWP pemotong + DPP di invoice, lalu di transaksi pendapatan posted "
+                + "dengan NPWP lawan transaksi yang sama dan pendapatan = DPP; PPh seharusnya = 2% x nilai tersebut.";
         Status status;
         if (bupots.isEmpty()) {
             status = Status.NOT_IMPORTED;
@@ -414,30 +452,82 @@ public class TaxFilingCheckService {
 
     // ==================== Helpers ====================
 
-    private Item bupotItem(Map<String, Object> row) {
+    private Item bupotItem(Map<String, Object> row, Map<UUID, JournalEntryRepository.TransactionAmount> revenue,
+                           List<TaxTransactionDetail> counterpartyDetails, Set<UUID> used) {
         BigDecimal dpp = amount(row, "dpp");
         BigDecimal pph = amount(row, "pph");
         String reference = text(row, "referensiNomor");
+        String bupotNumber = text(row, "nomorBupot");
         Optional<Invoice> invoice = Optional.empty();
-        String note = null;
         if (reference != null) {
             invoice = invoiceRepository.findByInvoiceNumber(reference.trim());
         }
-        if (invoice.isEmpty()) {
-            String npwp = digits(text(row, "npwpPemotong"));
-            LocalDate date = LocalDate.parse(text(row, "tanggalBupot"));
-            invoice = invoiceRepository.findIssuedWithPayments().stream()
-                    .filter(i -> i.getClient() != null && digits(i.getClient().getNpwp()).equals(npwp) && !npwp.isEmpty())
-                    .filter(i -> i.getAmount().subtract(dpp).abs().compareTo(tolerance) <= 0)
-                    .filter(i -> !i.getInvoiceDate().isAfter(date))
-                    .max(Comparator.comparing(Invoice::getInvoiceDate));
-            note = invoice.isPresent() ? "Dicocokkan dari NPWP pemotong dan DPP" : "Invoice tidak ditemukan";
+        if (invoice.isPresent()) {
+            return bupotItem(invoice.get().getInvoiceNumber(), bupotNumber, invoice.get().getAmount(), pph, null);
         }
-        if (invoice.isEmpty()) {
-            return new Item(reference, text(row, "nomorBupot"), null, pph, null, note);
+        String npwp = npwp16(text(row, "npwpPemotong"));
+        if (npwp.isEmpty()) {
+            return new Item(reference, bupotNumber, null, pph, null, "Bupot tanpa NPWP pemotong");
         }
-        BigDecimal expected = invoice.get().getAmount().multiply(PPH23_RATE).setScale(0, RoundingMode.HALF_UP);
-        return new Item(invoice.get().getInvoiceNumber(), text(row, "nomorBupot"), expected, pph, pph.subtract(expected), note);
+        LocalDate date = LocalDate.parse(text(row, "tanggalBupot"));
+        invoice = invoiceRepository.findIssuedWithPayments().stream()
+                .filter(i -> i.getClient() != null && npwp16(i.getClient().getNpwp()).equals(npwp))
+                .filter(i -> withinTolerance(i.getAmount(), dpp))
+                .filter(i -> !i.getInvoiceDate().isAfter(date))
+                .max(Comparator.comparing(Invoice::getInvoiceDate));
+        if (invoice.isPresent()) {
+            return bupotItem(invoice.get().getInvoiceNumber(), bupotNumber, invoice.get().getAmount(), pph,
+                    "Dicocokkan dari NPWP pemotong dan DPP invoice");
+        }
+        Optional<JournalEntryRepository.TransactionAmount> transaction = counterpartyDetails.stream()
+                .filter(d -> npwp16(d.getCounterpartyNpwp()).equals(npwp))
+                .map(d -> revenue.get(d.getTransaction().getId()))
+                .filter(Objects::nonNull)
+                .distinct()
+                .filter(r -> !used.contains(r.transactionId()))
+                .filter(r -> withinTolerance(r.amount(), dpp))
+                .filter(r -> !r.transactionDate().isAfter(date))
+                .max(Comparator.comparing(JournalEntryRepository.TransactionAmount::transactionDate));
+        if (transaction.isPresent()) {
+            used.add(transaction.get().transactionId());
+            return bupotItem(transaction.get().transactionNumber(), bupotNumber, transaction.get().amount(), pph,
+                    "Dicocokkan dari NPWP lawan transaksi dan pendapatan = DPP");
+        }
+        return new Item(reference, bupotNumber, null, pph, null,
+                "Tidak ada invoice atau transaksi pendapatan dengan NPWP " + npwp + " dan nilai " + dpp);
+    }
+
+    private static Item bupotItem(String source, String bupotNumber, BigDecimal base, BigDecimal pph, String note) {
+        BigDecimal expected = base.multiply(PPH23_RATE).setScale(0, RoundingMode.HALF_UP);
+        return new Item(source, bupotNumber, expected, pph, pph.subtract(expected), note);
+    }
+
+    private boolean withinTolerance(BigDecimal a, BigDecimal b) {
+        return a.subtract(b).abs().compareTo(tolerance) <= 0;
+    }
+
+    /** NPWP as 16 digits: a 15-digit NPWP gets the leading 0 of the 16-digit form. Empty when absent. */
+    static String npwp16(String value) {
+        String d = digits(value);
+        return d.length() == 15 ? "0" + d : d;
+    }
+
+    /**
+     * Bupot rows that count: cancelled/rejected/replaced dropped; then one row per nomorBupot + NPWP pemotong. The
+     * AMENDMENT (pembetulan) wins over the NORMAL row it replaces, which Coretax keeps in the list with the same
+     * number; identical duplicates (migrated legacy bupot listed several times) count once.
+     */
+    private static List<Map<String, Object>> validBupotRows(TaxReferenceImport batch) {
+        Map<String, Map<String, Object>> byNumber = new java.util.LinkedHashMap<>();
+        batch.getRows().stream().map(TaxReferenceRow::getData)
+                .filter(r -> r.get("status") == null || !BUPOT_VOID_STATUS.matcher(String.valueOf(r.get("status"))).matches())
+                .forEach(r -> byNumber.merge(text(r, "nomorBupot") + "|" + npwp16(text(r, "npwpPemotong")), r,
+                        (kept, next) -> !isAmendment(kept) && isAmendment(next) ? next : kept));
+        return List.copyOf(byNumber.values());
+    }
+
+    private static boolean isAmendment(Map<String, Object> row) {
+        return row.get("status") != null && BUPOT_AMENDMENT.matcher(String.valueOf(row.get("status")).trim()).matches();
     }
 
     private Line line(LineCode code, Status status, BigDecimal book, BigDecimal reported, BigDecimal djp, String basis,

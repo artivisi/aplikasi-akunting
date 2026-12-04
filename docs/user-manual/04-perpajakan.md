@@ -272,10 +272,10 @@ Data Coretax dan angka baris SPT dikirim lewat API (lihat [Bantuan AI](13-bantua
 | Baris | Buku | Dilaporkan | DJP (Coretax) |
 |-------|------|------------|---------------|
 | PPN: harga jual vs pendapatan | Pendapatan terposting masa ini | Jumlah baris DPP SPT Masa PPN | DPP faktur keluaran yang tidak batal atau diganti |
-| PPN: faktur kode 03 | DPP faktur kode 03 di Rantai Pajak Penjualan | DPP kode 03 | Faktur keluaran kode 03, dicocokkan per nomor faktur |
+| PPN: faktur kode 03 | Harga jual faktur kode 03 di Rantai Pajak Penjualan, yaitu pendapatan posted transaksinya | DPP kode 03 (harga jual) | Harga jual faktur keluaran kode 03, dicocokkan per nomor faktur |
 | PPN: kurang bayar | Kredit akun PPN keluaran dikurangi debit akun PPN masukan | PPN keluaran dikurangi PPN masukan dikreditkan | Baris SPT KAP 411211 di buku besar wajib pajak; setoran KJS 100 harus menutup kurang bayar |
 | PPh 21 | Kredit akun hutang PPh 21 template payroll | PPh 21 pegawai + bukan pegawai | Baris SPT KAP 411121 |
-| Kredit PPh 23 | Debit akun Kredit Pajak PPh 23 | - | PPh bukti potong PPh 23 yang diterima; per bukti potong invoice dicari dari nomor referensi, lalu dari NPWP pemotong dan DPP |
+| Kredit PPh 23 | Debit akun Kredit Pajak PPh 23 | - | PPh bukti potong PPh 23 yang diterima; satu nomor bukti potong dari pemotong yang sama dihitung sekali, dan baris berstatus AMENDMENT menggantikan baris NORMAL bernomor sama. Per bukti potong, invoice dicari dari nomor referensi, lalu dari NPWP pemotong dan DPP; bila tidak ada invoice, dicari transaksi pendapatan posted dengan NPWP lawan transaksi yang sama dan pendapatan sama dengan DPP |
 | Angsuran PPh 25 | Debit akun berperan **Uang muka PPh 25** | Angsuran di register (jenis Angsuran PPh 25) | Setoran KAP 411126 KJS 100 untuk masa ini |
 
 Buku besar wajib pajak dibaca dari impor bulan berikutnya, karena DJP mencatat SPT dan setoran suatu masa pada bulan setelahnya. Sampai impor itu ada, baris PPN kurang bayar, PPh 21, dan PPh 25 berstatus **Belum diimpor**.

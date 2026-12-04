@@ -51,7 +51,7 @@ PUT /api/tax-reference/faktur-keluaran?period=2026-03
 - The date field must fall in `period`; otherwise `400` naming the row. A `buku-besar` masa is the month of `TransactionDate`, not of `PeriodCode`.
 - `rows: []` records that Coretax holds nothing for the masa, distinct from not imported.
 - `raw` is stored as sent and returned by `GET`; the other fields are stored as `data`.
-- Rows whose `status` contains cancel/batal/amend/ganti/reject/tolak are ignored by the check. `buku-besar` rows with `isCancelled: true` are ignored.
+- Faktur rows whose `status` contains cancel/batal/amend/ganti/reject/tolak are ignored by the check. Bupot rows: `status` containing cancel/batal/reject/tolak/amended/diganti is ignored; then one row counts per `nomorBupot` + `npwpPemotong`: `AMENDMENT` (pembetulan) wins over the `NORMAL` row it replaces, and identical duplicates count once. `buku-besar` rows with `isCancelled: true` are ignored.
 - Original file: send `multipart/form-data` with part `data` (the JSON above, `application/json`) and part `file`, or pass `documentId` of an uploaded document. Not both. File types: `app.tax-reference.allowed-types` (CSV, XLSX, XLS, JSON, PDF). `fileSha256` is recorded.
 
 Response: `type`, `period`, `rowCount`, `replacedRowCount`, `importedAt`, `documentId`, `fileSha256`. `GET` returns the import with `source`, `exportedAt`, `importedBy` and `rows[]` (`rowNo`, `data`, `raw`); `404` when nothing is imported.
@@ -75,10 +75,10 @@ Each line: `code`, `label`, `status`, `bookAmount`, `reportedAmount`, `djpAmount
 | Code | Book | Reported | DJP |
 |------|------|----------|-----|
 | `PPN_DPP` | Posted revenue of the masa (as Sales Tax Chain) | Sum of DPP lines incl. `dppEksporJasa`, `dppTidakDipungut` | `dpp` of valid faktur keluaran, compared with reported DPP codes 01-08 |
-| `PPN_FP03` | DPP of code-03 fakturs in Balaka dated in the masa | `dppFp03` | Code-03 faktur keluaran; items matched by faktur number, `referensi` shown for unmatched DJP rows |
+| `PPN_FP03` | Harga jual of code-03 fakturs in Balaka dated in the masa: posted revenue of the faktur's transaction (the faktur detail holds DPP nilai lain, 11/12). A transaction with more than one code-03 faktur gives no per-faktur amount | `dppFp03` (harga jual) | `dpp` (harga jual) of code-03 faktur keluaran; items matched by faktur number, `referensi` shown for unmatched DJP rows |
 | `PPN_PAYABLE` | Credits to the output tax account − debits to the input tax account | `ppnKeluaran` − `ppnMasukanDikreditkan`, else `kurangBayar` − `lebihBayar` | −(TaxReturn rows, KAP 411211) of the masa in `buku-besar`; payments KAP 411211 KJS 100 must cover `kurangBayar` |
 | `PPH21` | Credits to the payroll template's `pph21` liability − debits from payroll journals | `pph21Pegawai` + `pph21BukanPegawai` | −(TaxReturn rows, KAP 411121) |
-| `PPH23_CREDIT` | Debits to "Kredit Pajak PPh 23" | — | `pph` of PPh 23 bupot received; per bupot the invoice is found by `referensiNomor`, else by NPWP pemotong + DPP; expected PPh = 2% of the invoice amount |
+| `PPH23_CREDIT` | Debits to "Kredit Pajak PPh 23" | — | `pph` of PPh 23 bupot received; per bupot the invoice is found by `referensiNomor`, else by NPWP pemotong + DPP among invoices, else among posted revenue transactions whose tax detail (PPN keluaran or PPh 23) has the same counterparty NPWP and whose revenue equals the DPP; NPWP compared as 16 digits (a 15-digit NPWP gets a leading 0); each transaction backs at most one bupot of the masa; expected PPh = 2% of the matched amount |
 | `PPH25` | Debits to accounts with `selfTestRole` `PREPAID_PPH25` | `angsuran` of the `PPH25` filing | Payments KAP 411126 KJS 100 of the masa; an installment with no payment is `DIFFERENCE` |
 
 `buku-besar` lines read the rows whose `periodCode` is exactly the masa from every import of that month onwards, and stay `NOT_IMPORTED` until a month after the masa is imported: DJP books the return and the setoran in later months.

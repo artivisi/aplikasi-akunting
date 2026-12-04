@@ -4,6 +4,7 @@ import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.User;
 import com.artivisi.accountingfinance.enums.SelfTestRole;
 import com.artivisi.accountingfinance.functional.service.ServiceTestDataInitializer;
+import com.artivisi.accountingfinance.repository.TransactionRepository;
 import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
 import com.artivisi.accountingfinance.repository.UserRepository;
 import com.artivisi.accountingfinance.service.ChartOfAccountService;
@@ -50,6 +51,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    @Autowired private TransactionRepository transactionRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private DeviceAuthService deviceAuthService;
     @Autowired private ChartOfAccountRepository accountRepository;
@@ -210,7 +212,8 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(credit.get("status").asText()).isEqualTo("DIFFERENCE");
         assertThat(credit.get("bookAmount").decimalValue()).isEqualByComparingTo("200000");
         assertThat(credit.get("djpAmount").decimalValue()).isEqualByComparingTo("200000");
-        assertThat(credit.get("items").get(0).get("note").asText()).isEqualTo("Invoice tidak ditemukan");
+        assertThat(credit.get("items").get(0).get("note").asText())
+                .isEqualTo("Tidak ada invoice atau transaksi pendapatan dengan NPWP 0123456789012345 dan nilai 10000000");
 
         // An explanation closes the line without changing its status
         long openBefore = withBupot.get("openCount").asLong();
@@ -227,6 +230,90 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         JsonNode year = read(get("/api/close-checks/tax-filings?year=2019"));
         assertThat(year.get("periods")).hasSize(12);
         assertThat(year.get("tolerance").decimalValue()).isEqualByComparingTo("0");
+
+        // April: FP-03 faktur booked with DPP nilai lain 11/12; SPT and Coretax carry harga jual
+        UUID sale = journal("2019-04-05", "Jasa ke pemungut April", Map.of("1.1.10", "13320000"),
+                Map.of("4.1.02", "12000000", "2.1.03", "1320000"));
+        Map<String, Object> detail = new HashMap<>();
+        detail.put("taxType", "PPN_KELUARAN");
+        detail.put("counterpartyName", "Pemungut Contoh");
+        detail.put("counterpartyIdType", "TIN");
+        detail.put("counterpartyNpwp", "01.234.567.8-901.234");
+        detail.put("fakturNumber", "030.000-19.00000031");
+        detail.put("fakturDate", "2019-04-05");
+        detail.put("transactionCode", "03");
+        detail.put("dpp", 11000000);
+        detail.put("ppn", 1320000);
+        APIResponse detailCreated = post("/api/transactions/" + sale + "/tax-details", detail);
+        assertThat(detailCreated.status()).as(detailCreated.text()).isEqualTo(201);
+        journal("2019-04-20", "Pelunasan pemungut dipotong PPh 23", Map.of("1.1.26", "240000"), Map.of("1.1.10", "240000"));
+
+        Map<String, Object> ppnApril = filing("PPN", "2019-04");
+        ppnApril.put("reportedLines", Map.of("dppFp03", 12000000));
+        APIResponse ppnAprilCreated = post("/api/tax-filings", ppnApril);
+        assertThat(ppnAprilCreated.status()).as(ppnAprilCreated.text()).isEqualTo(201);
+        APIResponse aprilFakturs = put("/api/tax-reference/faktur-keluaran?period=2019-04",
+                reference(List.of(faktur("030.000-19.00000031", "2019-04-05", "03", 12000000, 1320000))));
+        assertThat(aprilFakturs.status()).as(aprilFakturs.text()).isEqualTo(200);
+
+        // Bupot without dokumen dasar, NPWP in 16 digits against the 15-digit NPWP on the faktur detail; the
+        // AMENDMENT replaces the NORMAL bupot of the same number.
+        Map<String, Object> original = bupot("BP23-2019-0004", "2019-04-20", "0012345678901234", 12000000, 999);
+        Map<String, Object> amendment = bupot("BP23-2019-0004", "2019-04-20", "0012345678901234", 12000000, 240000);
+        amendment.put("status", "AMENDMENT");
+        APIResponse aprilBupots = put("/api/tax-reference/bupot-diterima?period=2019-04",
+                reference(List.of(original, amendment)));
+        assertThat(aprilBupots.status()).as(aprilBupots.text()).isEqualTo(200);
+
+        JsonNode april = check("2019-04");
+        JsonNode aprilFp03 = line(april, "PPN_FP03");
+        assertThat(aprilFp03.get("status").asText()).as(aprilFp03.toString()).isEqualTo("MATCHED");
+        assertThat(aprilFp03.get("bookAmount").decimalValue()).isEqualByComparingTo("12000000");
+        assertThat(aprilFp03.get("reportedAmount").decimalValue()).isEqualByComparingTo("12000000");
+        assertThat(aprilFp03.get("djpAmount").decimalValue()).isEqualByComparingTo("12000000");
+        assertThat(aprilFp03.get("items").get(0).get("bookAmount").decimalValue()).isEqualByComparingTo("12000000");
+        JsonNode aprilCredit = line(april, "PPH23_CREDIT");
+        assertThat(aprilCredit.get("status").asText()).as(aprilCredit.toString()).isEqualTo("MATCHED");
+        assertThat(aprilCredit.get("djpAmount").decimalValue()).isEqualByComparingTo("240000");
+        assertThat(aprilCredit.get("items")).hasSize(1);
+        JsonNode aprilItem = aprilCredit.get("items").get(0);
+        assertThat(aprilItem.get("note").asText()).isEqualTo("Dicocokkan dari NPWP lawan transaksi dan pendapatan = DPP");
+        assertThat(aprilItem.get("bookAmount").decimalValue()).isEqualByComparingTo("240000");
+        assertThat(aprilItem.get("difference").decimalValue()).isEqualByComparingTo("0");
+        assertThat(aprilItem.get("invoiceNumber").asText()).isEqualTo(transactionNumber(sale));
+
+        // A second bupot of the same value: the one transaction backs only the first bupot
+        Map<String, Object> second = bupot("BP23-2019-0005", "2019-04-25", "0012345678901234", 12000000, 240000);
+        // Legacy duplicates: the same bupot listed twice counts once
+        APIResponse twoBupots = put("/api/tax-reference/bupot-diterima?period=2019-04",
+                reference(List.of(original, amendment, second, new LinkedHashMap<>(second))));
+        assertThat(twoBupots.status()).as(twoBupots.text()).isEqualTo(200);
+        JsonNode twoLine = line(check("2019-04"), "PPH23_CREDIT");
+        assertThat(twoLine.get("djpAmount").decimalValue()).isEqualByComparingTo("480000");
+        JsonNode twoItems = twoLine.get("items");
+        assertThat(twoItems).hasSize(2);
+        assertThat(twoItems.get(0).get("documentNumber").asText()).isEqualTo("BP23-2019-0004");
+        assertThat(twoItems.get(0).get("invoiceNumber").asText()).isEqualTo(transactionNumber(sale));
+        assertThat(twoItems.get(1).get("documentNumber").asText()).isEqualTo("BP23-2019-0005");
+        assertThat(twoItems.get(1).get("bookAmount").isNull()).isTrue();
+        assertThat(twoItems.get(1).get("note").asText()).startsWith("Tidak ada invoice atau transaksi pendapatan");
+    }
+
+    private String transactionNumber(UUID transactionId) {
+        return transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new IllegalStateException("Transaction missing: " + transactionId)).getTransactionNumber();
+    }
+
+    private static Map<String, Object> bupot(String number, String date, String npwp, long dpp, long pph) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("nomorBupot", number);
+        row.put("tanggalBupot", date);
+        row.put("npwpPemotong", npwp);
+        row.put("jenisPajak", "PPh 23");
+        row.put("dpp", dpp);
+        row.put("pph", pph);
+        row.put("status", "NORMAL");
+        return row;
     }
 
     @Test
@@ -283,7 +370,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         return accountService.create(account).getAccountCode();
     }
 
-    private void journal(String date, String description, Map<String, String> debits, Map<String, String> credits)
+    private UUID journal(String date, String description, Map<String, String> debits, Map<String, String> credits)
             throws Exception {
         List<Map<String, Object>> lines = new ArrayList<>();
         debits.forEach((code, amount) -> lines.add(Map.of("accountId", accountId(code).toString(),
@@ -296,8 +383,10 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         request.put("lines", lines);
         APIResponse created = post("/api/transactions/journal-entry", request);
         assertThat(created.status()).as(created.text()).isEqualTo(201);
-        APIResponse posted = post("/api/transactions/" + read(created).get("transactionId").asText() + "/post", Map.of());
+        String transactionId = read(created).get("transactionId").asText();
+        APIResponse posted = post("/api/transactions/" + transactionId + "/post", Map.of());
         assertThat(posted.status()).as(posted.text()).isEqualTo(200);
+        return UUID.fromString(transactionId);
     }
 
     private static Map<String, Object> filing(String type, String period) {
