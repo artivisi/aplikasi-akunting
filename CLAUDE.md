@@ -57,7 +57,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 - **User credentials (issue #61):** ✅ Complete (`/account/password` for every role, `password_change_required` forced change after an administrator sets a password with web redirect and API 403, sessions ended via `credentials_changed_at` + `StaleSessionFilter`, device tokens revoked on every change, email reset with hashed single-use tokens via `spring-boot-starter-mail` (off by default, `app.password-reset.*`), V022)
 - **Test Suite Audit 2026-09:** ✅ Complete (~80 classes rewritten to verify real behavior; web + API authorization hardening; V006/V007), released in 2026.11-RELEASE. Open-decisions backlog: `docs/test-suite-audit-2026-09.md`. Test rules + reserved test years: `docs/developer-guide/extending/05-testing.md`
 - **Production guards (PR #55):** ✅ Complete (startup fails under the `production` profile without an encryption key, with the seeded admin, or with an empty users table and setup disabled; `deploy.yml` migrates in bootstrap mode and rolls back to the previous release on a failed step)
-- **Monthly tax check (issue #67):** ✅ Complete (`reportedLines` per SPT line on `/api/tax-filings`, `PPH25` filing type, Coretax lists via `/api/tax-reference/{type}` with raw rows and optional export file, `/api/close-checks/tax-filings` + `/reports/tax-check` with per-masa explanations, `PREPAID_PPH25` account role, `app.tax-check.tolerance`, V027)
+- **Monthly tax check (issue #67):** ✅ Complete (`reportedLines` per SPT line on `/api/tax-filings`, `PPH25` filing type, Coretax lists via `/api/tax-reference/{type}` with raw rows and optional export file, `/api/close-checks/tax-filings` + `/reports/tax-check` with per-masa explanations, `PREPAID_PPH25` account role, `app.tax-check.tolerance`, V027; 2026.12.1: `PPH4A2_SEWA` line with roles `RENT_PPH42`/`PREPAID_RENT_PPH42`, FP03 on harga jual, PPh 23 bupot matched by counterparty NPWP + DPP, bupot AMENDMENT/duplicate collapse, V028)
 - **Access cleanup 2026-11-20:** ✅ Complete (OpenAPI spec and Swagger UI require a Bearer token or login; EMPLOYEE lands on `/self-service/payslips` with a Layanan Mandiri menu; client/vendor search require `CLIENT_VIEW`/`VENDOR_VIEW`)
 - See `docs/06-implementation-plan.md` for full plan
 
@@ -78,7 +78,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 | Services | `src/main/java/.../service/` |
 | Controllers | `src/main/java/.../controller/` |
 | Templates | `src/main/resources/templates/` |
-| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V027) |
+| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V028) |
 | Test Migrations (Integration) | `src/test/resources/db/test/integration/` (V800, V900-V917) |
 | Industry Seed Packs | `industry-seed/{it-service,online-seller,coffee-shop,campus}/` (loaded via DataImportService) |
 | API Reference (developer) | `docs/developer-guide/api/*.md` |
@@ -92,7 +92,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 2. **No fallback/default values:** Throw errors instead of silently handling missing data
 3. **Technical language:** No marketing speak, strictly technical documentation
 4. **Test-driven:** Write functional tests for new features
-5. **Migration strategy:** every migration up to V027 is applied on production; do not edit them. New schema goes in a new migration (V028 onwards). Editing an applied file fails Flyway checksum validation everywhere it already ran.
+5. **Migration strategy:** every migration up to V028 is applied on production; do not edit them. New schema goes in a new migration (V029 onwards). Editing an applied file fails Flyway checksum validation everywhere it already ran.
 6. **Code quality:** Maintain SpotBugs 0-issue status. Any new exclusions in `spotbugs-exclude.xml` must have comprehensive justifications with mitigation details
 
 ## Running the App
@@ -167,7 +167,7 @@ failures indistinguishable from real ones; `run-tests.sh` flags it, and
 ## Database
 
 - PostgreSQL via Testcontainers (tests)
-- Production migrations: V001-V018, V021-V027 (V001 security, V002 core schema, V003 feature schema, V004 seed data, V005 tax filing register, V006 API scope columns widened + new scopes for existing device tokens, V007 journal_entries.line_order, V008 fiscal treatment + benefit-in-kind, V009 withholding, V010 sales tax chain, V011 payroll bonus/THR, V012 fixed-asset register, V013 evidence completeness, V014 period close checks, V015 tax self-test, V016 tax audit workspace, V017 Coretax tax object code remap, V018 company_bank_accounts.account_number widened for encryption, V021 TOTP MFA (#60), V022 user credentials: forced change flag, credentials_changed_at, case-insensitive unique email, password_reset_tokens; V023 `chart_of_accounts.is_cash_bank` + `cash_bank_source` (#56), V024 alert events one open per rule (#65), V025 fiscal adjustment links + transaction fiscal flags (#66), V026 payroll payments (#63), V027 monthly tax check (#67); V019-V020 unused; the next migration is V028)
+- Production migrations: V001-V018, V021-V028 (V001 security, V002 core schema, V003 feature schema, V004 seed data, V005 tax filing register, V006 API scope columns widened + new scopes for existing device tokens, V007 journal_entries.line_order, V008 fiscal treatment + benefit-in-kind, V009 withholding, V010 sales tax chain, V011 payroll bonus/THR, V012 fixed-asset register, V013 evidence completeness, V014 period close checks, V015 tax self-test, V016 tax audit workspace, V017 Coretax tax object code remap, V018 company_bank_accounts.account_number widened for encryption, V021 TOTP MFA (#60), V022 user credentials: forced change flag, credentials_changed_at, case-insensitive unique email, password_reset_tokens; V023 `chart_of_accounts.is_cash_bank` + `cash_bank_source` (#56), V024 alert events one open per rule (#65), V025 fiscal adjustment links + transaction fiscal flags (#66), V026 payroll payments (#63), V027 monthly tax check (#67), V028 `PREPAID_RENT_PPH42` self-test role (#67); V019-V020 unused; the next migration is V029)
 - **Migration caveat:** Modifying already-applied migrations requires manual schema fix on production + checksum update in `flyway_schema_history`. See `docs/03-operations-guide.md` Troubleshooting section.
 - Test data:
   - Functional tests: NO migrations - all data loaded via `@TestConfiguration` initializers from industry-seed/ packs
@@ -208,7 +208,7 @@ Frontend assets (Tailwind, Alpine) are built automatically during Maven `generat
 
 ## Current Release
 
-**2026.12-RELEASE** (monthly tax check #67, payroll payments #63, fiscal adjustment links #66, payroll API #62, alert dedup #65; schema V027). See `docs/releases/2026.12-RELEASE.md`; previous: `2026.11.1-RELEASE.md`.
+**2026.12.1-RELEASE** (#67 tax check: PPh 4(2) rent line, FP03 and PPh 23 bupot fixes; journal numbers on fiscal adjustment links; schema V028). See `docs/releases/2026.12.1-RELEASE.md`; previous: `2026.12-RELEASE.md`.
 
 ## Current Focus
 
