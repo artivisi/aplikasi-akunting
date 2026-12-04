@@ -59,6 +59,10 @@ public class TaxFilingCheckService {
     static final String KAP_PPH21 = "411121";
     static final String KAP_PPH25 = "411126";
     static final String KJS_MASA = "100";
+    static final String KAP_PPH4A2 = "411128";
+    static final String KJS_SEWA = "403";
+    private static final BigDecimal PPH4A2_SEWA_RATE = new BigDecimal("0.10");
+    private static final String PPH4A2_PAYABLE = "Hutang PPh 4(2)";
     private static final BigDecimal PPH23_RATE = new BigDecimal("0.02");
     /** Faktur rows: AMENDED/diganti is the replaced faktur, not valid. */
     private static final Pattern VOID_STATUS = Pattern.compile("(?i).*(cancel|batal|amend|ganti|reject|tolak).*");
@@ -79,7 +83,8 @@ public class TaxFilingCheckService {
         PPN_PAYABLE("PPN: kurang bayar"),
         PPH21("PPh 21"),
         PPH23_CREDIT("Kredit PPh 23 (bukti potong diterima)"),
-        PPH25("Angsuran PPh 25");
+        PPH25("Angsuran PPh 25"),
+        PPH4A2_SEWA("PPh Final 4(2): sewa tanah/bangunan");
 
         private final String label;
 
@@ -205,7 +210,8 @@ public class TaxFilingCheckService {
                 ppnPayable(period, ledger, explanations),
                 pph21(period, ledger, explanations),
                 pph23Credit(period, explanations),
-                pph25(period, ledger, explanations));
+                pph25(period, ledger, explanations),
+                pph4a2Sewa(period, explanations));
         return new PeriodCheck(period, lines);
     }
 
@@ -448,6 +454,95 @@ public class TaxFilingCheckService {
             status = missingPayment || differs(djp, expected) || differs(book, expected) ? Status.DIFFERENCE : Status.MATCHED;
         }
         return line(LineCode.PPH25, status, book, expected, djp, basis, explanations, List.of());
+    }
+
+    /**
+     * PPh Final 4(2) on rent of land/buildings. A rent journal debits an account with role RENT_PPH42 or
+     * PREPAID_RENT_PPH42 and credits only cash/bank or liability accounts: a payment, or an accrual. The amortisation
+     * of prepaid rent (credit to the prepaid asset) and opening balances (credit to equity) are not rent journals.
+     */
+    private Line pph4a2Sewa(YearMonth period, Map<String, String> explanations) {
+        List<ChartOfAccount> rentAccounts = new ArrayList<>(
+                chartOfAccountRepository.findBySelfTestRoleOrderByAccountCodeAsc(SelfTestRole.RENT_PPH42));
+        rentAccounts.addAll(chartOfAccountRepository.findBySelfTestRoleOrderByAccountCodeAsc(SelfTestRole.PREPAID_RENT_PPH42));
+        if (rentAccounts.isEmpty()) {
+            return line(LineCode.PPH4A2_SEWA, Status.NOT_CONFIGURED, null, null, null,
+                    "Belum ada akun dengan peran \"" + SelfTestRole.RENT_PPH42.getIndonesianName() + "\" atau \""
+                            + SelfTestRole.PREPAID_RENT_PPH42.getIndonesianName() + "\" di bagan akun.",
+                    explanations, List.of());
+        }
+        List<ChartOfAccount> payables = chartOfAccountRepository.findByAccountName(PPH4A2_PAYABLE).stream()
+                .filter(a -> a.getAccountType() == com.artivisi.accountingfinance.enums.AccountType.LIABILITY
+                        && !Boolean.TRUE.equals(a.getIsHeader()))
+                .toList();
+        if (payables.size() != 1) {
+            return line(LineCode.PPH4A2_SEWA, Status.NOT_CONFIGURED, null, null, null,
+                    "Bagan akun harus memuat tepat satu akun kewajiban bernama '" + PPH4A2_PAYABLE + "', ditemukan "
+                            + payables.size(), explanations, List.of());
+        }
+        ChartOfAccount payable = payables.get(0);
+        Set<UUID> rentIds = rentAccounts.stream().map(ChartOfAccount::getId).collect(Collectors.toSet());
+
+        Map<UUID, com.artivisi.accountingfinance.entity.Transaction> journals = new java.util.LinkedHashMap<>();
+        journalEntryRepository.findPostedLinesByAccountsExcludingClosing(rentIds, period.atDay(1), period.atEndOfMonth())
+                .stream().filter(j -> j.getDebitAmount().signum() > 0)
+                .forEach(j -> journals.putIfAbsent(j.getTransaction().getId(), j.getTransaction()));
+
+        List<Item> items = new ArrayList<>();
+        BigDecimal grossTotal = BigDecimal.ZERO;
+        for (com.artivisi.accountingfinance.entity.Transaction t : journals.values()) {
+            boolean paidOrAccrued = t.getJournalEntries().stream()
+                    .filter(j -> j.getCreditAmount().signum() > 0)
+                    .allMatch(j -> Boolean.TRUE.equals(j.getAccount().getIsCashBank())
+                            || j.getAccount().getAccountType() == com.artivisi.accountingfinance.enums.AccountType.LIABILITY);
+            if (!paidOrAccrued) {
+                continue;
+            }
+            BigDecimal gross = t.getJournalEntries().stream().filter(j -> rentIds.contains(j.getAccount().getId()))
+                    .map(j -> j.getDebitAmount().subtract(j.getCreditAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (gross.signum() <= 0) {
+                continue;
+            }
+            BigDecimal withheld = t.getJournalEntries().stream().filter(j -> j.getAccount().getId().equals(payable.getId()))
+                    .map(j -> j.getCreditAmount().subtract(j.getDebitAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal expected = gross.multiply(PPH4A2_SEWA_RATE).setScale(0, RoundingMode.HALF_UP);
+            String counterparty = taxDetailRepository.findAllByTransactionIdOrderByTaxTypeAsc(t.getId()).stream()
+                    .filter(d -> d.getTaxType() == TaxType.PPH_42 && d.getCounterpartyName() != null)
+                    .map(TaxTransactionDetail::getCounterpartyName).findFirst().orElse(t.getDescription());
+            grossTotal = grossTotal.add(gross);
+            items.add(new Item(t.getTransactionNumber(), counterparty, expected, withheld, withheld.subtract(expected),
+                    "Sewa bruto " + gross.toPlainString() + "; PPh 10% = " + expected.toPlainString()
+                            + "; dipotong (kredit " + payable.getAccountCode() + ") " + withheld.toPlainString()));
+        }
+        BigDecimal book = items.stream().map(Item::bookAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        Optional<TaxFiling> filing = filing(TaxFilingType.PPH23_UNIFIKASI, period);
+        BigDecimal reported = filing.map(f -> f.reported("pph4a2")).orElse(null);
+        LedgerRows djpLedger = ledgerRows(period);
+        BigDecimal djp = djpLedger.imported() ? djpLedger.payments(KAP_PPH4A2, KJS_SEWA) : null;
+
+        String basis = "Buku: sewa tanah/bangunan yang dibayar atau diakru masa ini (debit akun "
+                + rentAccounts.stream().map(ChartOfAccount::getAccountCode).collect(Collectors.joining(", "))
+                + " dengan kredit kas/bank atau kewajiban; amortisasi sewa dibayar di muka tidak dihitung), PPh = 10% x "
+                + "bruto " + grossTotal.toPlainString() + ". Per transaksi: PPh yang dipotong = kredit akun "
+                + payable.getAccountCode() + ". Dilaporkan: pph4a2 SPT Masa PPh Unifikasi. DJP: pembayaran KAP "
+                + KAP_PPH4A2 + " KJS " + KJS_SEWA + " buku besar Coretax untuk masa ini.";
+        boolean anyRent = !items.isEmpty() || (reported != null && reported.signum() != 0)
+                || (djp != null && djp.signum() != 0);
+        Status status;
+        boolean itemDiff = items.stream().anyMatch(i -> i.difference().abs().compareTo(tolerance) > 0);
+        if (!anyRent) {
+            status = Status.MATCHED;
+        } else if (!djpLedger.imported()) {
+            status = Status.NOT_IMPORTED;
+        } else if (filing.isEmpty()) {
+            // Rent without withholding and without setoran is a difference, not only a missing filing
+            status = itemDiff || differs(djp, book) ? Status.DIFFERENCE : Status.NOT_FILED;
+        } else {
+            // The filing exists; a missing pph4a2 line means nothing was reported
+            BigDecimal reportedPph = reported == null ? BigDecimal.ZERO : reported;
+            status = itemDiff || differs(reportedPph, book) || differs(djp, book) ? Status.DIFFERENCE : Status.MATCHED;
+        }
+        return line(LineCode.PPH4A2_SEWA, status, book, reported, djp, basis, explanations, items);
     }
 
     // ==================== Helpers ====================

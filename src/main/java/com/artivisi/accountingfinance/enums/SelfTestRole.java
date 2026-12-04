@@ -14,7 +14,12 @@ public enum SelfTestRole {
     /** Asset not used in operations: investment, loan to a related party, asset held for a shareholder. */
     NON_OPERATING_ASSET("Aset non-operasional", AccountType.ASSET),
     /** Prepaid PPh 25 installments: book side of the monthly PPh 25 check (issue #67). */
-    PREPAID_PPH25("Uang muka PPh 25", AccountType.ASSET);
+    PREPAID_PPH25("Uang muka PPh 25", AccountType.ASSET),
+    /**
+     * Rent of land or buildings paid in advance: the monthly PPh 4(2) check reads rent when it is paid onto this
+     * account, and skips the amortisation from it into the rent expense (issue #67).
+     */
+    PREPAID_RENT_PPH42("Sewa tanah/bangunan dibayar di muka (PPh 4(2))", AccountType.ASSET);
 
     private final String indonesianName;
     private final AccountType allowedType;

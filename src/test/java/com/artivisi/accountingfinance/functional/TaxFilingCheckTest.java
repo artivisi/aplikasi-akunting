@@ -297,6 +297,55 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(twoItems.get(1).get("documentNumber").asText()).isEqualTo("BP23-2019-0005");
         assertThat(twoItems.get(1).get("bookAmount").isNull()).isTrue();
         assertThat(twoItems.get(1).get("note").asText()).startsWith("Tidak ada invoice atau transaksi pendapatan");
+
+        // PPh Final 4(2) on rent, April: yearly rent paid in advance with 10% withheld, its monthly amortisation (not a
+        // rent journal), and a rent paid without withholding.
+        String prepaidRent = prepaidRentAccount();
+        UUID yearly = journal("2019-04-02", "Sewa kantor setahun dibayar di muka", Map.of(prepaidRent, "24000000"),
+                Map.of("1.1.02", "21600000", "2.1.22", "2400000"));
+        journal("2019-04-30", "Amortisasi sewa April", Map.of("5.1.05", "2000000"), Map.of(prepaidRent, "2000000"));
+        UUID gudang = journal("2019-04-15", "Sewa gudang April", Map.of("5.1.05", "1000000"), Map.of("1.1.02", "1000000"));
+        JsonNode beforeFiling = check("2019-04");
+        assertThat(status(beforeFiling, "PPH4A2_SEWA")).isEqualTo("NOT_IMPORTED");
+
+        Map<String, Object> unifikasi = filing("PPH23_UNIFIKASI", "2019-04");
+        unifikasi.put("reportedLines", Map.of("dppPph4a2", 24000000, "pph4a2", 2400000));
+        APIResponse unifikasiCreated = post("/api/tax-filings", unifikasi);
+        assertThat(unifikasiCreated.status()).as(unifikasiCreated.text()).isEqualTo(201);
+        Map<String, Object> setoran = ledgerRow("2019-05-10", "Payment", 2400000, "411128", "403");
+        setoran.put("periodCode", "04042019");
+        APIResponse mayLedger = put("/api/tax-reference/buku-besar?period=2019-05", reference(List.of(setoran)));
+        assertThat(mayLedger.status()).as(mayLedger.text()).isEqualTo(200);
+
+        JsonNode rent = line(check("2019-04"), "PPH4A2_SEWA");
+        assertThat(rent.get("status").asText()).as(rent.toString()).isEqualTo("DIFFERENCE");
+        assertThat(rent.get("bookAmount").decimalValue()).isEqualByComparingTo("2500000");
+        assertThat(rent.get("reportedAmount").decimalValue()).isEqualByComparingTo("2400000");
+        assertThat(rent.get("djpAmount").decimalValue()).isEqualByComparingTo("2400000");
+        assertThat(rent.get("items")).hasSize(2);
+        Map<String, JsonNode> rentItems = new HashMap<>();
+        rent.get("items").forEach(i -> rentItems.put(i.get("invoiceNumber").asText(), i));
+        assertThat(rentItems).containsOnlyKeys(transactionNumber(yearly), transactionNumber(gudang));
+        JsonNode yearlyItem = rentItems.get(transactionNumber(yearly));
+        assertThat(yearlyItem.get("bookAmount").decimalValue()).isEqualByComparingTo("2400000");
+        assertThat(yearlyItem.get("djpAmount").decimalValue()).isEqualByComparingTo("2400000");
+        assertThat(yearlyItem.get("difference").decimalValue()).isEqualByComparingTo("0");
+        JsonNode gudangItem = rentItems.get(transactionNumber(gudang));
+        assertThat(gudangItem.get("bookAmount").decimalValue()).isEqualByComparingTo("100000");
+        assertThat(gudangItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
+        assertThat(gudangItem.get("note").asText()).contains("Sewa bruto 1000000");
+    }
+
+    private String prepaidRentAccount() {
+        ChartOfAccount parent = accountRepository.findByAccountCode("1.1")
+                .orElseThrow(() -> new IllegalStateException("Seeded account 1.1 missing"));
+        ChartOfAccount account = new ChartOfAccount();
+        String suffix = shortId();
+        account.setAccountCode("1.1.S" + suffix);
+        account.setAccountName("Sewa Dibayar di Muka " + suffix);
+        account.setParent(parent);
+        account.setSelfTestRole(SelfTestRole.PREPAID_RENT_PPH42);
+        return accountService.create(account).getAccountCode();
     }
 
     private String transactionNumber(UUID transactionId) {

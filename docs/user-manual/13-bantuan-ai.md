@@ -978,6 +978,11 @@ POST /api/tax-filings
 # Angsuran PPh 25 per masa
 POST /api/tax-filings
 {"taxType": "PPH25", "period": "2026-03", "status": "FILED", "reportedLines": {"angsuran": 500000}}
+
+# SPT Masa PPh Unifikasi, termasuk PPh Final 4(2) atas sewa tanah/bangunan
+POST /api/tax-filings
+{"taxType": "PPH23_UNIFIKASI", "period": "2026-03", "status": "FILED",
+ "reportedLines": {"dppPph4a2": 24000000, "pph4a2": 2400000}}
 ```
 
 2. Kirim ekspor Coretax per masa. Kirim ulang menggantikan seluruh baris jenis dan masa yang sama. `rows: []` berarti Coretax tidak memuat data pada masa itu. Objek `raw` disimpan apa adanya:
@@ -1571,6 +1576,11 @@ POST /api/tax-filings
 # Angsuran PPh 25 per masa
 POST /api/tax-filings
 {"taxType": "PPH25", "period": "2026-03", "status": "FILED", "reportedLines": {"angsuran": 500000}}
+
+# SPT Masa PPh Unifikasi, termasuk PPh Final 4(2) atas sewa tanah/bangunan
+POST /api/tax-filings
+{"taxType": "PPH23_UNIFIKASI", "period": "2026-03", "status": "FILED",
+ "reportedLines": {"dppPph4a2": 24000000, "pph4a2": 2400000}}
 ```
 
 2. Kirim ekspor Coretax per masa. Kirim ulang menggantikan seluruh baris jenis dan masa yang sama. `rows: []` berarti Coretax tidak memuat data pada masa itu. Objek `raw` disimpan apa adanya:

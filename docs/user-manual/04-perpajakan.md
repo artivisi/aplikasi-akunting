@@ -277,6 +277,7 @@ Data Coretax dan angka baris SPT dikirim lewat API (lihat [Bantuan AI](13-bantua
 | PPh 21 | Kredit akun hutang PPh 21 template payroll | PPh 21 pegawai + bukan pegawai | Baris SPT KAP 411121 |
 | Kredit PPh 23 | Debit akun Kredit Pajak PPh 23 | - | PPh bukti potong PPh 23 yang diterima; satu nomor bukti potong dari pemotong yang sama dihitung sekali, dan baris berstatus AMENDMENT menggantikan baris NORMAL bernomor sama. Per bukti potong, invoice dicari dari nomor referensi, lalu dari NPWP pemotong dan DPP; bila tidak ada invoice, dicari transaksi pendapatan posted dengan NPWP lawan transaksi yang sama dan pendapatan sama dengan DPP |
 | Angsuran PPh 25 | Debit akun berperan **Uang muka PPh 25** | Angsuran di register (jenis Angsuran PPh 25) | Setoran KAP 411126 KJS 100 untuk masa ini |
+| PPh Final 4(2): sewa tanah/bangunan | 10% dari sewa yang dibayar atau diakru masa ini, dibaca dari jurnal pembayaran atau akrual sewa, bukan dari amortisasi sewa dibayar di muka. Per transaksi ditampilkan PPh seharusnya dan PPh yang dipotong (kredit akun Hutang PPh 4(2)) | PPh 4(2) di SPT Masa PPh Unifikasi | Setoran KAP 411128 KJS 403 untuk masa ini |
 
 Buku besar wajib pajak dibaca dari impor bulan berikutnya, karena DJP mencatat SPT dan setoran suatu masa pada bulan setelahnya. Sampai impor itu ada, baris PPN kurang bayar, PPh 21, dan PPh 25 berstatus **Belum diimpor**.
 
@@ -291,6 +292,8 @@ Buku besar wajib pajak dibaca dari impor bulan berikutnya, karena DJP mencatat S
 | Belum dikonfigurasi | Akun atau template belum ada; keterangan baris menyebut yang kurang |
 
 Baris PPh 25 memerlukan satu akun aset dengan Peran Uji Mandiri **Uang muka PPh 25** di bagan akun.
+
+Baris PPh 4(2) sewa membaca akun beban dengan Peran Uji Mandiri **Sewa tanah/bangunan (PPh 4(2))** dan akun aset dengan peran **Sewa tanah/bangunan dibayar di muka (PPh 4(2))**. Sewa tahunan yang dibayar di muka dihitung pada masa pembayarannya. Jurnal sewa dikenali dari sisi kreditnya: kas/bank atau kewajiban (pembayaran atau akrual). Jurnal amortisasi yang mengkredit akun sewa dibayar di muka tidak dihitung. Peran diberikan per akun, sehingga biaya yang bukan sewa tanah/bangunan perlu dicatat di akun lain.
 
 ### Menjelaskan Selisih
 

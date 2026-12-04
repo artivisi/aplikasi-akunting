@@ -80,6 +80,7 @@ Each line: `code`, `label`, `status`, `bookAmount`, `reportedAmount`, `djpAmount
 | `PPH21` | Credits to the payroll template's `pph21` liability − debits from payroll journals | `pph21Pegawai` + `pph21BukanPegawai` | −(TaxReturn rows, KAP 411121) |
 | `PPH23_CREDIT` | Debits to "Kredit Pajak PPh 23" | — | `pph` of PPh 23 bupot received; per bupot the invoice is found by `referensiNomor`, else by NPWP pemotong + DPP among invoices, else among posted revenue transactions whose tax detail (PPN keluaran or PPh 23) has the same counterparty NPWP and whose revenue equals the DPP; NPWP compared as 16 digits (a 15-digit NPWP gets a leading 0); each transaction backs at most one bupot of the masa; expected PPh = 2% of the matched amount |
 | `PPH25` | Debits to accounts with `selfTestRole` `PREPAID_PPH25` | `angsuran` of the `PPH25` filing | Payments KAP 411126 KJS 100 of the masa; an installment with no payment is `DIFFERENCE` |
+| `PPH4A2_SEWA` | 10% of rent of land/buildings paid or accrued in the masa: transactions debiting an account with `selfTestRole` `RENT_PPH42` (expense) or `PREPAID_RENT_PPH42` (asset, rent paid in advance) whose credits are all on cash/bank or liability accounts. The amortisation of prepaid rent (credit to the prepaid asset) and opening balances (credit to equity) are skipped. Items per transaction: expected PPh, PPh withheld (credits to "Hutang PPh 4(2)"), counterparty from the PPh 4(2) tax detail or the description | `pph4a2` of the `PPH23_UNIFIKASI` filing; a filing without the key counts as 0 | Payments KAP 411128 KJS 403 of the masa; rent with no withholding and no setoran is `DIFFERENCE` |
 
 `buku-besar` lines read the rows whose `periodCode` is exactly the masa from every import of that month onwards, and stay `NOT_IMPORTED` until a month after the masa is imported: DJP books the return and the setoran in later months.
 
@@ -92,4 +93,4 @@ Each line: `code`, `label`, `status`, `bookAmount`, `reportedAmount`, `djpAmount
 | `app.tax-check.tolerance` | Largest difference, in rupiah, still counted as matched. Required; negative fails startup |
 | `app.tax-reference.allowed-types` | Content types accepted for the original export file. Required |
 
-Schema: V027 (`tax_filing_lines`, `tax_reference_imports`, `tax_reference_rows`, `tax_check_explanations`, `PPH25` filing type, `PREPAID_PPH25` account role).
+Schema: V027 (`tax_filing_lines`, `tax_reference_imports`, `tax_reference_rows`, `tax_check_explanations`, `PPH25` filing type, `PREPAID_PPH25` account role); V028 (`PREPAID_RENT_PPH42` account role).

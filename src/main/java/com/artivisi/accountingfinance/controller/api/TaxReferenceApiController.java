@@ -104,7 +104,7 @@ public class TaxReferenceApiController {
     @PreAuthorize("hasAuthority('SCOPE_close-checks:read')")
     @Operation(summary = "Monthly tax check",
             description = "period=YYYY-MM for one masa or year=YYYY for twelve. Lines PPN_DPP, PPN_FP03, PPN_PAYABLE, "
-                    + "PPH21, PPH23_CREDIT, PPH25 with status MATCHED, DIFFERENCE, NOT_FILED, NOT_IMPORTED or "
+                    + "PPH21, PPH23_CREDIT, PPH25, PPH4A2_SEWA with status MATCHED, DIFFERENCE, NOT_FILED, NOT_IMPORTED or "
                     + "NOT_CONFIGURED; bookAmount, reportedAmount, djpAmount, difference, basis, explanation, items. "
                     + "A line is open when not MATCHED and without explanation. Differences within "
                     + "app.tax-check.tolerance count as matched.")
