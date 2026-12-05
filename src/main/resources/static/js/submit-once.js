@@ -2,8 +2,8 @@
 // otherwise post twice; for one-time codes the second post is refused, and when the first one
 // rotated the session id it arrives without a session.
 document.addEventListener('submit', function (event) {
-    var form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-submit-once')) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !('submitOnce' in form.dataset)) {
         return;
     }
     if (form.dataset.submitted === 'true') {

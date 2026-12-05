@@ -24,7 +24,7 @@
         (function () {
             const originalFetch = globalThis.fetch;
             globalThis.fetch = function (input, init) {
-                const options = Object.assign({}, init);
+                const options = { ...init };
                 const method = (options.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
                 const url = new URL(input instanceof Request ? input.url : input, globalThis.location.href);
                 if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && url.origin === globalThis.location.origin) {

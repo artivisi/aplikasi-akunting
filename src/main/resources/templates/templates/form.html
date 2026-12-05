@@ -626,7 +626,7 @@
 
                 formatPreviewAmount() {
                     let value = this.previewAmount.replaceAll(/\D/g, '');
-                    this.previewAmount = value.replaceAll(/\B(?=(\d{3})+(?!\d))/g, '.');
+                    this.previewAmount = value ? BigInt(value).toLocaleString('id-ID') : '';
                 },
 
                 onPreviewAmountInput() {

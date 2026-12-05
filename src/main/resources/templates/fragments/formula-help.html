@@ -372,7 +372,7 @@
                     // Remove non-digits
                     let value = this.tryAmount.replaceAll(/\D/g, '');
                     // Format with dots
-                    this.tryAmount = value.replaceAll(/\B(?=(\d{3})+(?!\d))/g, '.');
+                    this.tryAmount = value ? BigInt(value).toLocaleString('id-ID') : '';
                 },
 
                 parseAmount() {
