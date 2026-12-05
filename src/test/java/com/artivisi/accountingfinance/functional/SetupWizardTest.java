@@ -174,11 +174,11 @@ class SetupWizardTest extends PlaywrightTestBase {
                 LEFT JOIN chart_of_accounts ap ON ap.id = c.id_payable_account
                 LEFT JOIN chart_of_accounts ot ON ot.id = c.id_output_tax_account
                 LEFT JOIN chart_of_accounts it ON it.id = c.id_input_tax_account""");
-        assertThat(config.get("industry")).isEqualTo(pack);
-        assertThat(config.get("receivable")).isEqualTo(receivable);
-        assertThat(config.get("payable")).isEqualTo(payable);
-        assertThat(config.get("output_tax")).isEqualTo(outputTax);
-        assertThat(config.get("input_tax")).isEqualTo(inputTax);
+        assertThat(config).containsEntry("industry", pack);
+        assertThat(config).containsEntry("receivable", receivable);
+        assertThat(config).containsEntry("payable", payable);
+        assertThat(config).containsEntry("output_tax", outputTax);
+        assertThat(config).containsEntry("input_tax", inputTax);
 
         login("admin-" + pack, "wizardpass123");
         assertThat(kpiValue("Piutang Usaha")).hasText("Rp 0,0jt");

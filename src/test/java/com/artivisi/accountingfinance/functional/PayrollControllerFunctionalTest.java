@@ -626,7 +626,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         APIResponse response = page.request().get(baseUrl() + "/payroll/" + id + "/payslip/" + UUID.randomUUID() + "/pdf");
 
         assertThat(response.status()).isEqualTo(400);
-        assertThat(response.headers().get("content-type")).isEqualTo("application/json");
+        assertThat(response.headers()).containsEntry("content-type", "application/json");
         assertThat(response.headers()).doesNotContainKey("content-disposition");
     }
 
@@ -770,8 +770,8 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
 
     private static void assertAttachment(APIResponse response, String contentType, String filename) {
         assertThat(response.status()).as(response.url()).isEqualTo(200);
-        assertThat(response.headers().get("content-type")).isEqualTo(contentType);
-        assertThat(response.headers().get("content-disposition")).isEqualTo("attachment; filename=\"" + filename + "\"");
+        assertThat(response.headers()).containsEntry("content-type", contentType);
+        assertThat(response.headers()).containsEntry("content-disposition", "attachment; filename=\"" + filename + "\"");
     }
 
     private static String pdfText(byte[] pdf) {

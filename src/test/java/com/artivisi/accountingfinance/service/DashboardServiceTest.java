@@ -233,7 +233,7 @@ class DashboardServiceTest {
             List<DashboardService.RecentTransaction> transactions = dashboardService.getRecentTransactions(5);
 
             assertThat(transactions).isNotNull();
-            assertThat(transactions.size()).isLessThanOrEqualTo(5);
+            assertThat(transactions).hasSizeLessThanOrEqualTo(5);
         }
 
         @Test
@@ -242,7 +242,7 @@ class DashboardServiceTest {
             List<DashboardService.RecentTransaction> transactions = dashboardService.getRecentTransactions(1);
 
             assertThat(transactions).isNotNull();
-            assertThat(transactions.size()).isLessThanOrEqualTo(1);
+            assertThat(transactions).hasSizeLessThanOrEqualTo(1);
         }
 
         @Test
@@ -269,7 +269,7 @@ class DashboardServiceTest {
             List<DashboardService.QuickTemplate> templates = dashboardService.getFrequentTemplates(5);
 
             assertThat(templates).isNotNull();
-            assertThat(templates.size()).isLessThanOrEqualTo(5);
+            assertThat(templates).hasSizeLessThanOrEqualTo(5);
         }
 
         @Test
@@ -288,7 +288,7 @@ class DashboardServiceTest {
             List<DashboardService.QuickTemplate> templates = dashboardService.getRecentTemplates(5);
 
             assertThat(templates).isNotNull();
-            assertThat(templates.size()).isLessThanOrEqualTo(5);
+            assertThat(templates).hasSizeLessThanOrEqualTo(5);
         }
 
         @Test

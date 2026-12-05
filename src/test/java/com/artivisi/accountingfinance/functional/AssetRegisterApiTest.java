@@ -157,7 +157,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
         assertThat(detail.get("lastVerifiedDate").isNull()).isTrue();
 
         JsonNode before = row(read(get(PATH + "/verification/exceptions?year=2185"), 200), id);
-        assertThat(before.get("exceptions").toString()).isEqualTo("[\"NOT_VERIFIED\",\"MISSING_PHOTO\"]");
+        assertThat(before.get("exceptions")).hasToString("[\"NOT_VERIFIED\",\"MISSING_PHOTO\"]");
 
         Map<String, Object> incomplete = Map.of("year", 2185, "date", "2185-12-01", "result", "FOUND");
         assertThat(post(PATH + "/" + id + "/verification", incomplete).status()).isEqualTo(400);
@@ -175,7 +175,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
 
         JsonNode checklistRow = row(read(get(PATH + "/verification?year=2185"), 200), id);
         assertThat(checklistRow.get("verification").get("result").asText()).isEqualTo("FOUND");
-        assertThat(checklistRow.get("exceptions").toString()).isEqualTo("[\"MISSING_PHOTO\"]");
+        assertThat(checklistRow.get("exceptions")).hasToString("[\"MISSING_PHOTO\"]");
 
         JsonNode movements = read(get(PATH + "/register-movements?year=2185"), 200);
         JsonNode movement = row(movements, id);

@@ -67,6 +67,7 @@ class SellerMarketplaceTest extends SellerTestBase {
         saleId = postAndVerify("Penjualan Shopee", LocalDate.of(YEAR, 4, 10), "SHOPEE-" + YEAR + "-" + runId, GROSS,
                 List.of(journal("DEBIT", "1.1.05", NET), journal("DEBIT", "5.2.02", ADMIN_FEE),
                         journal("CREDIT", "4.1.02", GROSS)));
+        org.junit.jupiter.api.Assertions.assertNotNull(saleId);
     }
 
     @Test

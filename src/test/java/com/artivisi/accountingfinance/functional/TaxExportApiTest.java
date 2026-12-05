@@ -540,9 +540,8 @@ class TaxExportApiTest extends PlaywrightTestBase {
     }
 
     private static void assertXlsxAttachment(APIResponse response, String filename) {
-        assertThat(response.headers().get("content-type")).isEqualTo(
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        assertThat(response.headers().get("content-disposition")).isEqualTo("attachment; filename=" + filename);
+        assertThat(response.headers()).containsEntry("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        assertThat(response.headers()).containsEntry("content-disposition", "attachment; filename=" + filename);
     }
 
     private static Workbook workbook(APIResponse response) throws Exception {

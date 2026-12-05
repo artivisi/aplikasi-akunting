@@ -127,7 +127,7 @@ class WithholdingApiTest extends PlaywrightTestBase {
 
     @Test
     @DisplayName("Validation and not-found map to 400/404; over-deposit is 400")
-    void errors() throws Exception {
+    void errors() {
         assertThat(api.post("/api/withholding/payees", withBody(Map.of("code", "X"))).status()).isEqualTo(400);
         assertThat(api.post("/api/withholding/payments", withBody(paymentBody(UUID.randomUUID().toString(), 5, 1000))).status()).isEqualTo(404);
         assertThat(api.post("/api/withholding/payments/" + UUID.randomUUID() + "/post", auth()).status()).isEqualTo(404);

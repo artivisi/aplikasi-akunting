@@ -115,7 +115,7 @@ class RestExceptionHandlerTest {
             assertThat(response.getBody().error()).isEqualTo("Validation Failed");
             assertThat(response.getBody().fieldErrors()).containsKey("name");
             assertThat(response.getBody().fieldErrors()).containsKey("amount");
-            assertThat(response.getBody().fieldErrors().get("name")).isEqualTo("must not be blank");
+            assertThat(response.getBody().fieldErrors()).containsEntry("name", "must not be blank");
         }
     }
 

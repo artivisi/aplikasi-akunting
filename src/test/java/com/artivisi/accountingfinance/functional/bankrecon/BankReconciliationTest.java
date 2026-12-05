@@ -290,9 +290,11 @@ class BankReconciliationTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#page-title")).hasText("Import Mutasi Bank");
         fillImportForm(bank, filename, "1000000", "1735000",
-                "02/01/2100,\"Transfer Masuk Klien Alpha\",0316,,1250000.00,2250000.00\n"
-                        + "15/01/2100,\"Transfer Keluar Sewa\",0316,500000.00,,1750000.00\n"
-                        + "31/01/2100,\"Biaya Admin Bank\",0316,15000.00,,1735000.00\n");
+                """
+                        02/01/2100,"Transfer Masuk Klien Alpha",0316,,1250000.00,2250000.00
+                        15/01/2100,"Transfer Keluar Sewa",0316,500000.00,,1750000.00
+                        31/01/2100,"Biaya Admin Bank",0316,15000.00,,1735000.00
+                        """);
         takeManualScreenshot("bank-recon/import-form");
         page.locator("[data-testid='btn-import']").click();
         waitForPageLoad();
@@ -361,9 +363,11 @@ class BankReconciliationTest extends PlaywrightTestBase {
         UUID deposit = postBook(bank, INCOME_TEMPLATE, "2100-01-04", "3000000", "Pendapatan training Gamma");
         UUID rent = postBook(bank, RENT_TEMPLATE, "2100-01-12", "800000", "Sewa kantor Januari");
         UUID statementId = importStatement(bank, "create.csv", "0", "2185000",
-                "04/01/2100,\"Transfer Masuk Gamma\",0316,,3000000.00,3000000.00\n"
-                        + "12/01/2100,\"Sewa kantor\",0316,800000.00,,2200000.00\n"
-                        + "31/01/2100,\"Biaya Admin Bank\",0316,15000.00,,2185000.00\n");
+                """
+                        04/01/2100,"Transfer Masuk Gamma",0316,,3000000.00,3000000.00
+                        12/01/2100,"Sewa kantor",0316,800000.00,,2200000.00
+                        31/01/2100,"Biaya Admin Bank",0316,15000.00,,2185000.00
+                        """);
 
         navigateTo("/bank-reconciliation/reconciliations/new");
         waitForPageLoad();
@@ -415,10 +419,12 @@ class BankReconciliationTest extends PlaywrightTestBase {
         UUID power = postBook(bank, POWER_TEMPLATE, "2100-01-20", "375000", "Pembayaran listrik PLN Januari");
         UUID beta = postBook(bank, INCOME_TEMPLATE, "2100-01-25", "500000", "Pendapatan training Beta");
         UUID statementId = importStatement(bank, "auto.csv", "0", "360000",
-                "05/01/2100,\"Transfer Masuk Klien Alpha\",0316,,1000000.00,1000000.00\n"
-                        + "11/01/2100,\"Transfer Keluar Hosting\",0316,250000.00,,750000.00\n"
-                        + "22/01/2100,\"Tagihan PLN listrik kantor\",0316,375000.00,,375000.00\n"
-                        + "31/01/2100,\"Biaya Admin Bank\",0316,15000.00,,360000.00\n");
+                """
+                        05/01/2100,"Transfer Masuk Klien Alpha",0316,,1000000.00,1000000.00
+                        11/01/2100,"Transfer Keluar Hosting",0316,250000.00,,750000.00
+                        22/01/2100,"Tagihan PLN listrik kantor",0316,375000.00,,375000.00
+                        31/01/2100,"Biaya Admin Bank",0316,15000.00,,360000.00
+                        """);
         UUID reconId = createReconciliation(statementId);
 
         page.locator("[data-testid='btn-auto-match']").click();
@@ -497,9 +503,11 @@ class BankReconciliationTest extends PlaywrightTestBase {
         UUID rentCheque = postBook(bank, RENT_TEMPLATE, "2100-01-30", "2000000", "Cek sewa gudang");
         UUID cashDeposit = postBook(bank, INCOME_TEMPLATE, "2100-01-31", "700000", "Setoran tunai akhir bulan");
         UUID statementId = importStatement(bank, "complete.csv", "0", "9990000",
-                "02/01/2100,\"Setoran awal\",0316,,10000000.00,10000000.00\n"
-                        + "31/01/2100,\"Biaya Admin Bank\",0316,15000.00,,9985000.00\n"
-                        + "31/01/2100,\"Bunga Jasa Giro\",0316,,5000.00,9990000.00\n");
+                """
+                        02/01/2100,"Setoran awal",0316,,10000000.00,10000000.00
+                        31/01/2100,"Biaya Admin Bank",0316,15000.00,,9985000.00
+                        31/01/2100,"Bunga Jasa Giro",0316,,5000.00,9990000.00
+                        """);
         UUID reconId = createReconciliation(statementId);
         List<BankStatementItem> items = statementItemRepository.findByBankStatementIdOrderByLineNumberAsc(statementId);
         page.onDialog(dialog -> dialog.accept()); // "Yakin menyelesaikan rekonsiliasi ini?"

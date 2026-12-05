@@ -132,7 +132,7 @@ class SalesTaxChainApiTest extends PlaywrightTestBase {
 
     @Test
     @DisplayName("Validation and lookups: a missing field is 400, an unknown invoice is 404, an invalid type filter is rejected")
-    void validation() throws Exception {
+    void validation() {
         assertThat(api.post("/api/sales-tax-chain/invoices/" + UUID.randomUUID() + "/faktur",
                 body(Map.of("fakturDate", YEAR + "-01-01"))).status()).isEqualTo(400);
         assertThat(api.get("/api/sales-tax-chain/invoices/" + UUID.randomUUID(), auth()).status()).isEqualTo(404);

@@ -50,7 +50,7 @@ class DemoCampusDataLoader extends DemoDataLoaderBase {
     @Test @Order(2) void importMaster() throws Exception { var masterResult = importMasterData(); org.assertj.core.api.Assertions.assertThat(masterResult.totalRecords()).isGreaterThan(0); }
     @Test @Order(3) void createUsers() { createDemoUsers(); org.assertj.core.api.Assertions.assertThat(userRepository.findByUsername("admin")).isPresent(); }
     @Test @Order(4) void executeTransactions() {
-        executeDemoTransactions("demo-data/campus/demo-transactions.csv");
+        org.assertj.core.api.Assertions.assertThat(executeDemoTransactions("demo-data/campus/demo-transactions.csv")).as("posted transactions").isPositive();
     }
     @Test @Order(5) void validateBalance() {
         validateTrialBalance(LocalDate.of(2025, 12, 31));

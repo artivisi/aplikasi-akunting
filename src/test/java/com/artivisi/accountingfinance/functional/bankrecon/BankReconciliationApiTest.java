@@ -160,10 +160,12 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         assertThat(saved.getActive()).isTrue();
 
         Bank bank = newBank();
-        String csv = "Rekening Koran Februari 2035\n"
-                + "Tanggal;Uraian;Debet;Kredit;Saldo\n"
-                + "2035-02-03;Setoran klien Gamma;;1.500.000,50;1.500.000,50\n"
-                + "2035-02-14;Bayar vendor Delta;250.000,25;;1.250.000,25\n";
+        String csv = """
+                Rekening Koran Februari 2035
+                Tanggal;Uraian;Debet;Kredit;Saldo
+                2035-02-03;Setoran klien Gamma;;1.500.000,50;1.500.000,50
+                2035-02-14;Bayar vendor Delta;250.000,25;;1.250.000,25
+                """;
         APIResponse imported = importStatement(bank, configId, "2035-02-01", "2035-02-28",
                 "0", "1250000.25", "custom.csv", csv);
         assertThat(imported.status()).as(imported.text()).isEqualTo(201);

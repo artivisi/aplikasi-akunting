@@ -609,7 +609,11 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
     }
 
     private static String decimal(BigDecimal value, int scale) {
-        return String.format(Locale.US, "%,." + scale + "f", value);
+        java.text.DecimalFormat format = new java.text.DecimalFormat("#,##0", java.text.DecimalFormatSymbols.getInstance(Locale.US));
+        format.setMinimumFractionDigits(scale);
+        format.setMaximumFractionDigits(scale);
+        format.setRoundingMode(java.math.RoundingMode.HALF_UP);
+        return format.format(value);
     }
 
     private static String scaled(BigDecimal value, int scale) {

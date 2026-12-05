@@ -59,7 +59,7 @@ class DemoOnlineSellerDataLoader extends DemoDataLoaderBase {
     @Test @Order(4)
     @DisplayName("4. Execute demo transactions via UI")
     void executeTransactions() {
-        executeDemoTransactions("demo-data/online-seller/demo-transactions.csv");
+        org.assertj.core.api.Assertions.assertThat(executeDemoTransactions("demo-data/online-seller/demo-transactions.csv")).as("posted transactions").isPositive();
     }
 
     @Test @Order(5)

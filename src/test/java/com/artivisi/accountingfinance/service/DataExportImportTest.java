@@ -381,8 +381,10 @@ class DataExportImportTest {
         @DisplayName("Should import account with is_permanent field")
         @Transactional
         void shouldImportAccountWithIsPermanentField() throws IOException {
-            String csv = "account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank\n"
-                    + "9100,Retained Earnings,EQUITY,,CREDIT,true,true,,,,,false\n";
+            String csv = """
+                    account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank
+                    9100,Retained Earnings,EQUITY,,CREDIT,true,true,,,,,false
+                    """;
 
             byte[] zipData = buildZipWithFiles("02_chart_of_accounts.csv", csv);
             dataImportService.importAllData(zipData);
@@ -526,9 +528,11 @@ class DataExportImportTest {
         @DisplayName("Imports bank accounts with the GL account they post to; an empty code means no link")
         @Transactional
         void shouldImportCompanyBankAccounts() throws IOException {
-            String csv = "bank_name,account_number,account_name,bank_branch,is_default,active,gl_account_code\n"
-                    + "BCA,1234567890,PT Test Company,KCU Jakarta,true,true,1.1.02\n"
-                    + "Mandiri,0987654321,PT Test Company,KCP Bandung,false,true,\n";
+            String csv = """
+                    bank_name,account_number,account_name,bank_branch,is_default,active,gl_account_code
+                    BCA,1234567890,PT Test Company,KCU Jakarta,true,true,1.1.02
+                    Mandiri,0987654321,PT Test Company,KCP Bandung,false,true,
+                    """;
 
             byte[] zipData = buildZipWithFiles("13_company_bank_accounts.csv", csv);
             DataImportService.ImportResult result = dataImportService.importAllData(zipData);
@@ -557,8 +561,10 @@ class DataExportImportTest {
         @DisplayName("An unknown GL account code fails the import and names the bank account")
         @Transactional
         void shouldRejectUnknownGlAccountCode() {
-            String csv = "bank_name,account_number,account_name,bank_branch,is_default,active,gl_account_code\n"
-                    + "BSI,7770001112,PT Test Company,KC Bogor,false,true,9.9.99\n";
+            String csv = """
+                    bank_name,account_number,account_name,bank_branch,is_default,active,gl_account_code
+                    BSI,7770001112,PT Test Company,KC Bogor,false,true,9.9.99
+                    """;
             byte[] zip = buildZip(csv);
 
             assertThatThrownBy(() -> dataImportService.importAllData(zip))
@@ -569,8 +575,10 @@ class DataExportImportTest {
         @DisplayName("Export writes the GL account code, so export then import keeps the link")
         @Transactional
         void exportCarriesGlAccountCode() throws IOException {
-            String csv = "bank_name,account_number,account_name,bank_branch,is_default,active,gl_account_code\n"
-                    + "BCA,4440001112,PT Round Trip,KCU Jakarta,false,true,1.1.02\n";
+            String csv = """
+                    bank_name,account_number,account_name,bank_branch,is_default,active,gl_account_code
+                    BCA,4440001112,PT Round Trip,KCU Jakarta,false,true,1.1.02
+                    """;
             dataImportService.importAllData(buildZipWithFiles("13_company_bank_accounts.csv", csv));
 
             String exported = extractFileFromZip(dataExportService.exportAllData(), "13_company_bank_accounts.csv");
@@ -674,10 +682,12 @@ class DataExportImportTest {
         @Transactional
         void shouldImportAssetCategoriesWithAccountReferences() throws IOException {
             // Need accounts first
-            String coaCsv = "account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank\n"
-                    + "9200,Asset Account,ASSET,,DEBIT,true,false,,,,,false\n"
-                    + "9201,Accumulated Depr,ASSET,,CREDIT,true,false,,,,,false\n"
-                    + "9202,Depr Expense,EXPENSE,,DEBIT,true,false,,,,,false\n";
+            String coaCsv = """
+                    account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank
+                    9200,Asset Account,ASSET,,DEBIT,true,false,,,,,false
+                    9201,Accumulated Depr,ASSET,,CREDIT,true,false,,,,,false
+                    9202,Depr Expense,EXPENSE,,DEBIT,true,false,,,,,false
+                    """;
             String assetCsv = "code,name,description,depreciation_method,useful_life_months,depreciation_rate,asset_account_code,accumulated_depreciation_account_code,depreciation_expense_account_code,active\n"
                     + "AC-TEST,Test Category,Test asset category,STRAIGHT_LINE,60,20.00,9200,9201,9202,true\n";
 
@@ -733,10 +743,12 @@ class DataExportImportTest {
         @DisplayName("Should import products with category and account references")
         @Transactional
         void shouldImportProductsWithCategoryAndAccountReferences() throws IOException {
-            String coaCsv = "account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank\n"
-                    + "9300,Inventory,ASSET,,DEBIT,true,false,,,,,false\n"
-                    + "9301,COGS,EXPENSE,,DEBIT,true,false,,,,,false\n"
-                    + "9302,Sales,REVENUE,,CREDIT,true,false,,,,,false\n";
+            String coaCsv = """
+                    account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank
+                    9300,Inventory,ASSET,,DEBIT,true,false,,,,,false
+                    9301,COGS,EXPENSE,,DEBIT,true,false,,,,,false
+                    9302,Sales,REVENUE,,CREDIT,true,false,,,,,false
+                    """;
             String catCsv = "code,name,description,parent_code,active\n"
                     + "PCAT-PROD,Product Category,,,true\n";
             String prodCsv = "code,name,description,unit,category_code,costing_method,track_inventory,minimum_stock,selling_price,inventory_account_code,cogs_account_code,sales_account_code,active\n"
@@ -823,8 +835,8 @@ class DataExportImportTest {
             }
 
             DataImportService.ImportResult result = dataImportService.importAllData(baos.toByteArray());
-            assertThat(result.totalRecords()).isEqualTo(0);
-            assertThat(result.documentCount()).isEqualTo(0);
+            assertThat(result.totalRecords()).isZero();
+            assertThat(result.documentCount()).isZero();
         }
 
         @Test
@@ -837,7 +849,7 @@ class DataExportImportTest {
             DataImportService.ImportResult result = dataImportService.importAllData(zipData);
 
             // No data rows, so nothing imported
-            assertThat(result.totalRecords()).isEqualTo(0);
+            assertThat(result.totalRecords()).isZero();
         }
 
         @Test
@@ -848,7 +860,7 @@ class DataExportImportTest {
             byte[] zipData = buildZipWithFiles("MANIFEST.md", manifest);
             DataImportService.ImportResult result = dataImportService.importAllData(zipData);
 
-            assertThat(result.totalRecords()).isEqualTo(0);
+            assertThat(result.totalRecords()).isZero();
         }
 
         @Test
@@ -861,7 +873,7 @@ class DataExportImportTest {
             byte[] zipData = buildZipWithFiles("documents/index.csv", indexCsv);
             DataImportService.ImportResult result = dataImportService.importAllData(zipData);
 
-            assertThat(result.totalRecords()).isEqualTo(0);
+            assertThat(result.totalRecords()).isZero();
         }
 
         @Test
@@ -878,7 +890,7 @@ class DataExportImportTest {
 
             DataImportService.ImportResult result = dataImportService.importAllData(baos.toByteArray());
             // Path traversal entry is rejected, nothing imported
-            assertThat(result.totalRecords()).isEqualTo(0);
+            assertThat(result.totalRecords()).isZero();
         }
 
         @Test
@@ -893,7 +905,7 @@ class DataExportImportTest {
             }
 
             DataImportService.ImportResult result = dataImportService.importAllData(baos.toByteArray());
-            assertThat(result.totalRecords()).isEqualTo(0);
+            assertThat(result.totalRecords()).isZero();
         }
 
         @Test
@@ -907,7 +919,7 @@ class DataExportImportTest {
             }
 
             DataImportService.ImportResult result = dataImportService.importAllData(baos.toByteArray());
-            assertThat(result.totalRecords()).isEqualTo(0);
+            assertThat(result.totalRecords()).isZero();
         }
 
         @Test
@@ -990,8 +1002,10 @@ class DataExportImportTest {
         @DisplayName("Should throw on invalid enum value in CSV")
         @Transactional
         void shouldThrowOnInvalidEnumValue() throws IOException {
-            String csv = "account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank\n"
-                    + "9999,Bad Account,INVALID_TYPE,,DEBIT,true,false,,,,,false\n";
+            String csv = """
+                    account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank
+                    9999,Bad Account,INVALID_TYPE,,DEBIT,true,false,,,,,false
+                    """;
 
             byte[] zipData = buildZipWithFiles("02_chart_of_accounts.csv", csv);
             assertThatThrownBy(() -> dataImportService.importAllData(zipData))
@@ -1023,9 +1037,11 @@ class DataExportImportTest {
         void shouldImportMultipleEntityTypesInCorrectOrder() throws IOException {
             String companyCsv = "company_name,company_address,company_phone,company_email,tax_id,npwp,nitku,fiscal_year_start_month,currency_code,signing_officer_name,signing_officer_title,company_logo_path,established_date,is_pkp,pkp_since,industry\n"
                     + "PT Multi Import,,,,,,,1,IDR,,,,,,\n";
-            String coaCsv = "account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank\n"
-                    + "9400,Cash,ASSET,,DEBIT,true,false,,,,,true\n"
-                    + "9401,Revenue,REVENUE,,CREDIT,true,false,,,,,false\n";
+            String coaCsv = """
+                    account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank
+                    9400,Cash,ASSET,,DEBIT,true,false,,,,,true
+                    9401,Revenue,REVENUE,,CREDIT,true,false,,,,,false
+                    """;
             String clientCsv = "code,name,contact_person,email,phone,address,npwp,nik,nitku,active,created_at\n"
                     + "CLI-MULTI,Multi Client,,,,,,,,true,\n";
             String empCsv = "employee_id,name,email,nik_ktp,npwp,ptkp_status,job_title,department,employment_type,hire_date,resign_date,bank_name,bank_account_number,bpjs_kesehatan_number,bpjs_ketenagakerjaan_number,employment_status,username\n"

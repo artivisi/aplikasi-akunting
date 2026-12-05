@@ -175,7 +175,7 @@ class TaxFilingApiTest extends PlaywrightTestBase {
 
     @Test
     @DisplayName("Malformed period returns 400")
-    void malformedPeriodRejected() throws Exception {
+    void malformedPeriodRejected() {
         APIResponse response = post("/api/tax-filings",
                 filingRequest("PPN", TEST_YEAR + "-13", "FILED"));
         assertThat(response.status()).isEqualTo(400);

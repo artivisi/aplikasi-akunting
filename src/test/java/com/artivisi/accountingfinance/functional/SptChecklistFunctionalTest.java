@@ -387,9 +387,9 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
         assertThat(href).isEqualTo(expectedHref(linkSelector));
         APIResponse response = page.request().get(baseUrl() + href);
         assertThat(response.status()).as(href).isEqualTo(200);
-        assertThat(response.headers().get("content-type")).isEqualTo(XLSX);
-        assertThat(response.headers().get("content-disposition"))
-                .isEqualTo("attachment; filename=\"" + filename + "\"; filename*=UTF-8''" + filename);
+        assertThat(response.headers()).containsEntry("content-type", XLSX);
+        assertThat(response.headers())
+                .containsEntry("content-disposition", "attachment; filename=\"" + filename + "\"; filename*=UTF-8''" + filename);
         return new XSSFWorkbook(new ByteArrayInputStream(response.body()));
     }
 
@@ -411,7 +411,12 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
                     cells.add(cell.getStringCellValue());
                 }
             }
-            String joined = String.join("|", cells).replaceAll("\\|+$", "");
+            String joined = String.join("|", cells);
+            int end = joined.length();
+            while (end > 0 && joined.charAt(end - 1) == '|') {
+                end--;
+            }
+            joined = joined.substring(0, end);
             if (!joined.isEmpty()) {
                 rows.add(joined);
             }

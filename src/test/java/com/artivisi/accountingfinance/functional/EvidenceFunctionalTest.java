@@ -321,7 +321,7 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#year")).hasValue("2192");
         APIResponse response = page.request().get(baseUrl() + "/evidence/audit-pack/download?year=2192&includeFiles=true");
         assertThat(response.status()).isEqualTo(200);
-        assertThat(response.headers().get("content-disposition")).isEqualTo("attachment; filename=paket-audit-2192.zip");
+        assertThat(response.headers()).containsEntry("content-disposition", "attachment; filename=paket-audit-2192.zip");
         Map<String, byte[]> zip = unzip(response.body());
 
         String file = "dokumen/transaksi/" + number + "/" + docId + "-bukti-bayar.pdf";

@@ -214,7 +214,7 @@ class FileEncryptionServiceTest {
         @Test
         @DisplayName("Should return false for data too short")
         void shouldReturnFalseForShortData() {
-            byte[] shortData = new byte[] {0x45, 0x4E, 0x43}; // Too short
+            byte[] shortData = {0x45, 0x4E, 0x43}; // Too short
             assertThat(service.isEncrypted(shortData)).isFalse();
         }
 
@@ -403,7 +403,7 @@ class FileEncryptionServiceTest {
         @Test
         @DisplayName("Should encrypt single byte via input stream")
         void shouldEncryptSingleByteViaStream() throws IOException {
-            byte[] original = new byte[]{42};
+            byte[] original = {42};
             InputStream inputStream = new ByteArrayInputStream(original);
 
             byte[] encrypted = service.encrypt(inputStream);

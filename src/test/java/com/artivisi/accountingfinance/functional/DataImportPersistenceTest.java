@@ -200,8 +200,8 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
     @DisplayName("A company_config row without company_name keeps the company identity and sets industry and the given posting accounts by COA code")
     void settingsOnlyCompanyConfigRowUpdatesPostingAccounts() throws IOException {
         Map<String, Object> before = companyConfigRow();
-        assertThat(before.get("company_name")).isEqualTo("PT ArtiVisi Intermedia");
-        assertThat(before.get("output_tax")).isEqualTo("2.1.03");
+        assertThat(before).containsEntry("company_name", "PT ArtiVisi Intermedia");
+        assertThat(before).containsEntry("output_tax", "2.1.03");
 
         Path zip = zip("settings-only.zip", Map.of("01_company_config.csv",
                 COMPANY_CONFIG_HEADER + ",,,,,,,,,,,,,,,online-seller,1.1.11,2.1.02,,\n"));
@@ -213,14 +213,14 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
                 .hasText(Pattern.compile("Import berhasil: 1 record data, 0 dokumen dalam \\d+ ms"));
         Map<String, Object> after = companyConfigRow();
         assertThat(companyConfigRepository.count()).isEqualTo(1);
-        assertThat(after.get("id")).isEqualTo(before.get("id"));
-        assertThat(after.get("company_name")).isEqualTo("PT ArtiVisi Intermedia");
-        assertThat(after.get("npwp")).isEqualTo(before.get("npwp"));
-        assertThat(after.get("industry")).isEqualTo("online-seller");
-        assertThat(after.get("receivable")).isEqualTo("1.1.11");
-        assertThat(after.get("payable")).isEqualTo("2.1.02");
-        assertThat(after.get("output_tax")).isEqualTo("2.1.03");
-        assertThat(after.get("input_tax")).isEqualTo("1.1.25");
+        assertThat(after).containsEntry("id", before.get("id"));
+        assertThat(after).containsEntry("company_name", "PT ArtiVisi Intermedia");
+        assertThat(after).containsEntry("npwp", before.get("npwp"));
+        assertThat(after).containsEntry("industry", "online-seller");
+        assertThat(after).containsEntry("receivable", "1.1.11");
+        assertThat(after).containsEntry("payable", "2.1.02");
+        assertThat(after).containsEntry("output_tax", "2.1.03");
+        assertThat(after).containsEntry("input_tax", "1.1.25");
     }
 
     @Test

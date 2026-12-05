@@ -401,7 +401,6 @@ class CloseCheckServiceTest {
     @Test
     @DisplayName("Account roles: refused on header accounts and on account types the role does not allow")
     void roleValidation() {
-        ChartOfAccountService chartService = this.chartService;
         ChartOfAccount liability = newAccount(AccountType.LIABILITY, CloseCheckRole.TAX_CREDIT);
         assertThatThrownBy(() -> chartService.create(liability)).hasMessageContaining("Kredit pajak");
         ChartOfAccount header = newAccount(AccountType.ASSET, CloseCheckRole.CLEARING);

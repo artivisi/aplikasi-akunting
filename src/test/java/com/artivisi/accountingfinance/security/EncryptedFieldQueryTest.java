@@ -69,10 +69,12 @@ class EncryptedFieldQueryTest {
     }
 
     private static boolean derivedQueryUses(String methodName, String field) {
-        if (!methodName.matches("^(find|exists|count|delete|get|read|query|search|stream|remove)\\w*By\\w+")) {
+        int by = methodName.indexOf("By");
+        if (by < 0 || by + 2 == methodName.length()
+                || !methodName.matches("^(find|exists|count|delete|get|read|query|search|stream|remove)\\w*")) {
             return false;
         }
-        String criteria = methodName.substring(methodName.indexOf("By") + 2);
+        String criteria = methodName.substring(by + 2);
         return Pattern.compile("(^|And|Or)" + StringUtils.capitalize(field) + "(?![a-z])").matcher(criteria).find();
     }
 

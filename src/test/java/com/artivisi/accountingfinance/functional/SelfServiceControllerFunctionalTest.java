@@ -263,9 +263,9 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(href).isEqualTo("/self-service/payslips/" + own.getId() + "/pdf");
         APIResponse pdf = page.request().get(baseUrl() + href);
         assertThat(pdf.status()).isEqualTo(200);
-        assertThat(pdf.headers().get("content-type")).isEqualTo("application/pdf");
-        assertThat(pdf.headers().get("content-disposition"))
-                .isEqualTo("attachment; filename=\"slip-gaji-" + POSTED_PERIOD + "-" + self.getEmployeeId() + ".pdf\"");
+        assertThat(pdf.headers()).containsEntry("content-type", "application/pdf");
+        assertThat(pdf.headers())
+                .containsEntry("content-disposition", "attachment; filename=\"slip-gaji-" + POSTED_PERIOD + "-" + self.getEmployeeId() + ".pdf\"");
         assertThat(new String(Arrays.copyOf(pdf.body(), 5), StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
 
         assertThat(page.request().get(baseUrl() + "/self-service/payslips/" + others.getId() + "/pdf").status())
@@ -309,8 +309,7 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
 
         APIResponse pdf = page.request().get(baseUrl() + href);
         assertThat(pdf.status()).isEqualTo(200);
-        assertThat(pdf.headers().get("content-disposition")).isEqualTo(
-                "attachment; filename=\"bukti-potong-1721-A1-" + PAYROLL_YEAR + "-" + self.getEmployeeId() + ".pdf\"");
+        assertThat(pdf.headers()).containsEntry("content-disposition", "attachment; filename=\"bukti-potong-1721-A1-" + PAYROLL_YEAR + "-" + self.getEmployeeId() + ".pdf\"");
         assertThat(new String(Arrays.copyOf(pdf.body(), 5), StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
 
         int emptyYear = PAYROLL_YEAR - 1;

@@ -169,7 +169,7 @@ class DemoVerificationTest extends DemoDataLoaderBase {
         }
 
         log.info("Expected balance check: {} passed, {} failed out of {} total", passed, failed, expected.size());
-        assertThat(failed).as("All expected balances should match").isEqualTo(0);
+        assertThat(failed).as("All expected balances should match").isZero();
     }
 
     private List<ExpectedBalance> loadExpectedBalances(String resourcePath) {

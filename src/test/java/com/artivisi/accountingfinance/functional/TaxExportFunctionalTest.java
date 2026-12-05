@@ -237,8 +237,8 @@ class TaxExportFunctionalTest extends PlaywrightTestBase {
         String href = page.locator(buttonSelector).getAttribute("href");
         APIResponse response = page.request().get(baseUrl() + href);
         assertThat(response.status()).as(href).isEqualTo(200);
-        assertThat(response.headers().get("content-type")).isEqualTo(XLSX);
-        assertThat(response.headers().get("content-disposition")).isEqualTo("attachment; filename=\"" + filename + "\"");
+        assertThat(response.headers()).containsEntry("content-type", XLSX);
+        assertThat(response.headers()).containsEntry("content-disposition", "attachment; filename=\"" + filename + "\"");
         return new XSSFWorkbook(new ByteArrayInputStream(response.body()));
     }
 

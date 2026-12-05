@@ -121,8 +121,8 @@ class PasswordResetFunctionalTest extends PlaywrightTestBase {
             assertThat(page.locator("#message-sent")).containsText("Jika alamat tersebut terdaftar");
 
             MimeMessage mail = awaitSingleMail();
-            assertThat(mail.getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo(user.getEmail());
-            assertThat(mail.getFrom()[0].toString()).isEqualTo("noreply@balaka.example.test");
+            assertThat(mail.getRecipients(Message.RecipientType.TO)[0]).hasToString(user.getEmail());
+            assertThat(mail.getFrom()[0]).hasToString("noreply@balaka.example.test");
             assertThat(mail.getSubject()).isEqualTo("Reset password akun " + user.getUsername());
             String body = (String) mail.getContent();
             assertThat(body).contains("dalam 30 menit");
@@ -269,7 +269,7 @@ class PasswordResetFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("main")).containsText("Email reset password dikirim ke " + user.getEmail());
 
         MimeMessage mail = awaitSingleMail();
-        assertThat(mail.getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo(user.getEmail());
+        assertThat(mail.getRecipients(Message.RecipientType.TO)[0]).hasToString(user.getEmail());
         linkPath((String) mail.getContent());
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT requested_by FROM password_reset_tokens WHERE id_user = ?", String.class, user.getId()))

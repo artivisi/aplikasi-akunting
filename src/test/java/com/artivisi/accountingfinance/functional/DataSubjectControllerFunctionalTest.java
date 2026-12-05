@@ -202,14 +202,14 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
                 "SELECT employee_id, name, email, phone, address, nik_ktp, npwp, bank_name, bank_account_number, "
                         + "bank_account_name, bpjs_kesehatan_number, bpjs_ketenagakerjaan_number, notes, active "
                         + "FROM employees WHERE id = ?", employee.getId());
-        assertThat(raw.get("employee_id")).isEqualTo(employee.getEmployeeId());
-        assertThat(raw.get("name")).isEqualTo(anonymizedName);
+        assertThat(raw).containsEntry("employee_id", employee.getEmployeeId());
+        assertThat(raw).containsEntry("name", anonymizedName);
         for (String column : new String[] {"email", "phone", "address", "nik_ktp", "npwp", "bank_name",
                 "bank_account_number", "bank_account_name", "bpjs_kesehatan_number", "bpjs_ketenagakerjaan_number"}) {
             assertThat(raw.get(column)).as(column).isNull();
         }
         assertThat((String) raw.get("notes")).contains("Reason: " + reason).doesNotContain(originalName);
-        assertThat(raw.get("active")).isEqualTo(false);
+        assertThat(raw).containsEntry("active", false);
 
         PayrollDetail kept = payrollDetailRepository.findPostedByEmployeeIdAndYear(employee.getId(), "2065")
                 .stream().filter(d -> d.getId().equals(payslip.getId())).findFirst()
@@ -248,8 +248,8 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
                         .setForm(FormData.create().set("reason", "   ").set("confirm", "on"))
                         .setMaxRedirects(0));
         assertThat(response.status()).isEqualTo(302);
-        assertThat(response.headers().get("location"))
-                .isEqualTo(baseUrl() + "/settings/data-subjects/" + employee.getId() + "/anonymize");
+        assertThat(response.headers())
+                .containsEntry("location", baseUrl() + "/settings/data-subjects/" + employee.getId() + "/anonymize");
 
         navigateTo("/settings/data-subjects/" + employee.getId() + "/anonymize");
         waitForPageLoad();

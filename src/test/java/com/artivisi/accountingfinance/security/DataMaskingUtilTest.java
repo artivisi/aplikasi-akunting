@@ -267,7 +267,7 @@ class DataMaskingUtilTest {
         @DisplayName("Should return null for null NPWP short input")
         void shouldReturnNpwpShortInput() {
             assertThat(DataMaskingUtil.maskNpwp("1234567")).isEqualTo("1234567");
-            assertThat(DataMaskingUtil.maskNpwp("")).isEqualTo("");
+            assertThat(DataMaskingUtil.maskNpwp("")).isEmpty();
         }
 
         @Test

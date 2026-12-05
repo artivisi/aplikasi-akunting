@@ -521,7 +521,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
 
         APIResponse skipAgain = postForm("/assets/depreciation/" + january.getId() + "/skip");
         assertThat(skipAgain.status()).isEqualTo(302);
-        assertThat(skipAgain.headers().get("location")).isEqualTo(baseUrl() + "/assets/depreciation");
+        assertThat(skipAgain.headers()).containsEntry("location", baseUrl() + "/assets/depreciation");
         navigateTo("/assets/depreciation");
         waitForPageLoad();
         assertThat(page.getByTestId("flash-error")).hasText("Hanya entri dengan status PENDING yang dapat di-skip");
@@ -602,7 +602,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
 
         APIResponse response = postForm("/assets/" + asset.getId() + "/delete");
         assertThat(response.status()).isEqualTo(302);
-        assertThat(response.headers().get("location")).isEqualTo(baseUrl() + "/assets/" + asset.getId());
+        assertThat(response.headers()).containsEntry("location", baseUrl() + "/assets/" + asset.getId());
         navigateTo("/assets/" + asset.getId());
         waitForPageLoad();
         assertThat(page.getByTestId("flash-error")).hasText("Aset dengan riwayat penyusutan tidak dapat dihapus. Gunakan menu Lepas Aset.");

@@ -30,7 +30,7 @@ class FileValidationServiceTest {
         @DisplayName("Should accept valid PDF file")
         void shouldAcceptValidPdf() throws IOException {
             // PDF magic bytes: %PDF-
-            byte[] pdfContent = new byte[]{0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34};
+            byte[] pdfContent = {0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.pdf", "application/pdf", pdfContent);
 
@@ -43,7 +43,7 @@ class FileValidationServiceTest {
         @DisplayName("Should reject fake PDF (exe disguised as PDF)")
         void shouldRejectFakePdf() throws IOException {
             // EXE magic bytes: MZ
-            byte[] exeContent = new byte[]{0x4D, 0x5A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+            byte[] exeContent = {0x4D, 0x5A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "malicious.pdf", "application/pdf", exeContent);
 
@@ -55,7 +55,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should reject PDF with random bytes")
         void shouldRejectPdfWithRandomBytes() throws IOException {
-            byte[] randomContent = new byte[]{0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
+            byte[] randomContent = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.pdf", "application/pdf", randomContent);
 
@@ -73,7 +73,7 @@ class FileValidationServiceTest {
         @DisplayName("Should accept valid JPEG file")
         void shouldAcceptValidJpeg() throws IOException {
             // JPEG magic bytes: FFD8FF
-            byte[] jpegContent = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
+            byte[] jpegContent = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.jpg", "image/jpeg", jpegContent);
 
@@ -86,7 +86,7 @@ class FileValidationServiceTest {
         @DisplayName("Should accept valid PNG file")
         void shouldAcceptValidPng() throws IOException {
             // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
-            byte[] pngContent = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+            byte[] pngContent = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.png", "image/png", pngContent);
 
@@ -152,7 +152,7 @@ class FileValidationServiceTest {
         @DisplayName("Should accept valid XLSX file (ZIP-based)")
         void shouldAcceptValidXlsx() throws IOException {
             // XLSX (Office Open XML) starts with PK (ZIP signature)
-            byte[] xlsxContent = new byte[]{0x50, 0x4B, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00};
+            byte[] xlsxContent = {0x50, 0x4B, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.xlsx",
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -167,7 +167,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should accept valid DOCX file (ZIP-based)")
         void shouldAcceptValidDocx() throws IOException {
-            byte[] docxContent = new byte[]{0x50, 0x4B, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00};
+            byte[] docxContent = {0x50, 0x4B, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.docx",
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -183,7 +183,7 @@ class FileValidationServiceTest {
         @DisplayName("Should reject EXE disguised as XLSX")
         void shouldRejectExeAsXlsx() throws IOException {
             // EXE magic bytes: MZ
-            byte[] exeContent = new byte[]{0x4D, 0x5A, (byte) 0x90, 0x00};
+            byte[] exeContent = {0x4D, 0x5A, (byte) 0x90, 0x00};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "malicious.xlsx",
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -252,7 +252,7 @@ class FileValidationServiceTest {
         @DisplayName("Should handle file shorter than signature")
         void shouldHandleShortFile() throws IOException {
             // PNG signature is 8 bytes, file is only 3 bytes
-            byte[] shortContent = new byte[]{(byte) 0x89, 0x50, 0x4E};
+            byte[] shortContent = {(byte) 0x89, 0x50, 0x4E};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "short.png", "image/png", shortContent);
 
@@ -269,7 +269,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should validate PDF from byte array")
         void shouldValidatePdfFromByteArray() {
-            byte[] pdfContent = new byte[]{0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34};
+            byte[] pdfContent = {0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34};
 
             boolean result = fileValidationService.validateMagicBytes(pdfContent, "application/pdf");
 
@@ -279,7 +279,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should reject invalid content from byte array")
         void shouldRejectInvalidFromByteArray() {
-            byte[] invalidContent = new byte[]{0x00, 0x01, 0x02, 0x03};
+            byte[] invalidContent = {0x00, 0x01, 0x02, 0x03};
 
             boolean result = fileValidationService.validateMagicBytes(invalidContent, "application/pdf");
 
@@ -295,7 +295,7 @@ class FileValidationServiceTest {
         @DisplayName("Should accept valid WebP file (RIFF header)")
         void shouldAcceptValidWebP() throws IOException {
             // WebP: RIFF....WEBP
-            byte[] webpContent = new byte[]{0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00,
+            byte[] webpContent = {0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00,
                     0x57, 0x45, 0x42, 0x50};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.webp", "image/webp", webpContent);
@@ -308,7 +308,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should reject fake WebP file")
         void shouldRejectFakeWebP() throws IOException {
-            byte[] fakeContent = new byte[]{0x00, 0x01, 0x02, 0x03};
+            byte[] fakeContent = {0x00, 0x01, 0x02, 0x03};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "fake.webp", "image/webp", fakeContent);
 
@@ -325,7 +325,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should accept valid ZIP file")
         void shouldAcceptValidZip() throws IOException {
-            byte[] zipContent = new byte[]{0x50, 0x4B, 0x03, 0x04, 0x00, 0x00};
+            byte[] zipContent = {0x50, 0x4B, 0x03, 0x04, 0x00, 0x00};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "test.zip", "application/zip", zipContent);
 
@@ -337,7 +337,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should accept empty ZIP file (PK 05 06)")
         void shouldAcceptEmptyZip() throws IOException {
-            byte[] emptyZipContent = new byte[]{0x50, 0x4B, 0x05, 0x06, 0x00, 0x00};
+            byte[] emptyZipContent = {0x50, 0x4B, 0x05, 0x06, 0x00, 0x00};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "empty.zip", "application/zip", emptyZipContent);
 
@@ -349,7 +349,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should reject fake ZIP file")
         void shouldRejectFakeZip() throws IOException {
-            byte[] fakeContent = new byte[]{0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
+            byte[] fakeContent = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
             MockMultipartFile file = new MockMultipartFile(
                     "file", "fake.zip", "application/zip", fakeContent);
 
@@ -366,21 +366,21 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should validate JPEG from byte array")
         void shouldValidateJpegFromByteArray() {
-            byte[] jpegContent = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE1};
+            byte[] jpegContent = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE1};
             assertThat(fileValidationService.validateMagicBytes(jpegContent, "image/jpeg")).isTrue();
         }
 
         @Test
         @DisplayName("Should validate PNG from byte array")
         void shouldValidatePngFromByteArray() {
-            byte[] pngContent = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+            byte[] pngContent = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
             assertThat(fileValidationService.validateMagicBytes(pngContent, "image/png")).isTrue();
         }
 
         @Test
         @DisplayName("Should reject PNG with incorrect magic bytes from byte array")
         void shouldRejectInvalidPngFromByteArray() {
-            byte[] invalidPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x00, 0x00, 0x00, 0x00};
+            byte[] invalidPng = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x00, 0x00, 0x00, 0x00};
             assertThat(fileValidationService.validateMagicBytes(invalidPng, "image/png")).isFalse();
         }
 
@@ -394,7 +394,7 @@ class FileValidationServiceTest {
         @Test
         @DisplayName("Should handle content shorter than signature from byte array")
         void shouldHandleShortContentFromByteArray() {
-            byte[] shortContent = new byte[]{(byte) 0xFF, (byte) 0xD8};
+            byte[] shortContent = {(byte) 0xFF, (byte) 0xD8};
             assertThat(fileValidationService.validateMagicBytes(shortContent, "image/jpeg")).isFalse();
         }
 

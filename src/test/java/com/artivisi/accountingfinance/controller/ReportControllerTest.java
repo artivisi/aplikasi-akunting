@@ -73,8 +73,8 @@ class ReportControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders
                 .webAppContextSetup(webApplicationContext)
-                // Servlet container registers CspNonceFilter ahead of Spring Security (WebMvcConfig);
-                // MockMvc only adds filters it is given.
+                // The servlet container registers CspNonceFilter ahead of Spring Security, see WebMvcConfig.
+                // MockMvc only adds the filters it is given.
                 .addFilters(webApplicationContext.getBean(CspNonceFilter.class))
                 .apply(springSecurity())
                 .build();

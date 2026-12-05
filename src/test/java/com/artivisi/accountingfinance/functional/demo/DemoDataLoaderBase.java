@@ -217,7 +217,17 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
      * Special rows:
      * - template_name = __ASSET__: inputs = code|name|category|cost|usefulLife|residualValue|depMethod
      */
-    protected void executeDemoTransactions(String csvResourcePath) {
+    /** Removes trailing whitespace and the given marker characters (label decorations such as * and ?). */
+    private static String stripTrailing(String text, String markers) {
+        int end = text.length();
+        while (end > 0 && (Character.isWhitespace(text.charAt(end - 1)) || markers.indexOf(text.charAt(end - 1)) >= 0)) {
+            end--;
+        }
+        return text.substring(0, end).trim();
+    }
+
+    /** Runs the demo actions and returns the number of POSTED transactions afterwards. */
+    protected long executeDemoTransactions(String csvResourcePath) {
         // Populate template cache lazily (after both seed + master data imports)
         if (templateIdCache.isEmpty()) {
             populateTemplateCache();
@@ -274,6 +284,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
         long posted = allTx.stream().filter(t -> t.getStatus() == com.artivisi.accountingfinance.enums.TransactionStatus.POSTED).count();
         long draft = allTx.stream().filter(t -> t.getStatus() == com.artivisi.accountingfinance.enums.TransactionStatus.DRAFT).count();
         log.info("Transaction status summary: {} total, {} POSTED, {} DRAFT", allTx.size(), posted, draft);
+        return posted;
     }
 
     /**
@@ -445,8 +456,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
             if (pickedAccounts.containsKey(lineId)) {
                 continue;
             }
-            String hint = page.locator("label[for='" + input.getAttribute("id") + "']").textContent()
-                    .replaceAll("[*?\\s]+$", "").trim();
+            String hint = stripTrailing(page.locator("label[for='" + input.getAttribute("id") + "']").textContent(), "*?");
             String query = accountQueryForHint(hint, usedCodes);
             List<String> candidates = AccountPicker.searchCodes(page, baseUrl(), query);
             String code = candidates.stream().filter(c -> !usedCodes.contains(c)).findFirst()
@@ -782,9 +792,9 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
                 .as("Trial balance must have non-zero totals")
                 .isGreaterThan(BigDecimal.ZERO);
 
-        org.assertj.core.api.Assertions.assertThat(tb.items().size())
+        org.assertj.core.api.Assertions.assertThat(tb.items())
                 .as("Trial balance must have multiple accounts")
-                .isGreaterThanOrEqualTo(5);
+                .hasSizeGreaterThanOrEqualTo(5);
 
         log.info("Trial balance VERIFIED: {} accounts, total {} (debit = credit)",
                 tb.items().size(), formatAmount(tb.totalDebit()));

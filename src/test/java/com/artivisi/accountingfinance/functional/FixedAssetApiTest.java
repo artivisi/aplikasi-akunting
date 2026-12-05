@@ -330,7 +330,7 @@ class FixedAssetApiTest extends PlaywrightTestBase {
 
     @Test
     @DisplayName("POST without acquisition source returns 400")
-    void createWithoutAcquisitionSource() throws Exception {
+    void createWithoutAcquisitionSource() {
         Map<String, Object> request = new HashMap<>();
         request.put("assetCode", "API-NOSRC-" + System.currentTimeMillis());
         request.put("name", "Aset Tanpa Sumber Dana");
@@ -345,7 +345,7 @@ class FixedAssetApiTest extends PlaywrightTestBase {
 
     @Test
     @DisplayName("POST with both funding account and purchase transaction returns 400")
-    void createWithConflictingAcquisitionSources() throws Exception {
+    void createWithConflictingAcquisitionSources() {
         Map<String, Object> request = new HashMap<>();
         request.put("assetCode", "API-BOTH-" + System.currentTimeMillis());
         request.put("name", "Aset Sumber Ganda");
@@ -375,7 +375,7 @@ class FixedAssetApiTest extends PlaywrightTestBase {
 
     @Test
     @DisplayName("POST with duplicate asset code returns 400")
-    void createWithDuplicateAssetCode() throws Exception {
+    void createWithDuplicateAssetCode() {
         String assetCode = "API-DUP-" + System.currentTimeMillis();
 
         Map<String, Object> request = new HashMap<>();

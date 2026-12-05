@@ -172,7 +172,7 @@ class ApiAuthorizationTest extends PlaywrightTestBase {
 
     @Test
     @DisplayName("ACCOUNTANT token writes what its role holds, not what the scope alone would allow")
-    void accountantTokenFollowsRolePermissions() throws Exception {
+    void accountantTokenFollowsRolePermissions() {
         String token = deviceFlowToken(createUser(Role.ACCOUNTANT));
         String marker = uid();
 

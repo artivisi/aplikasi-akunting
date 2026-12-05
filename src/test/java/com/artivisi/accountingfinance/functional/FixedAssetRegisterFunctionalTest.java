@@ -120,7 +120,7 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#asset-photo").evaluate("img => img.naturalWidth")).isEqualTo(1);
         APIResponse served = page.request().get(baseUrl() + "/assets/" + asset.getId() + "/photo");
         assertThat(served.status()).isEqualTo(200);
-        assertThat(served.headers().get("content-type")).isEqualTo("image/png");
+        assertThat(served.headers()).containsEntry("content-type", "image/png");
         assertThat(served.body()).isEqualTo(PNG);
 
         page.locator("#btn-photo-delete").click();

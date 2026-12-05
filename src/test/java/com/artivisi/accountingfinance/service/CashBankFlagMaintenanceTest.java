@@ -87,7 +87,7 @@ class CashBankFlagMaintenanceTest {
         ChartOfAccount leaf = createAssetLeaf("1.1.90", "Bank Mandiri Operasional");
         assertThat(leaf.getIsCashBank()).isFalse();
 
-        CompanyBankAccount bank = createBankAccount("9000000090", leaf);
+        createBankAccount("9000000090", leaf);
 
         ChartOfAccount linked = chartOfAccountRepository.findByAccountCode("1.1.90").orElseThrow();
         assertThat(linked.getIsCashBank()).isTrue();
@@ -299,12 +299,14 @@ class CashBankFlagMaintenanceTest {
 
     @Test
     @DisplayName("a CSV without the is_cash_bank column is refused, not imported with zero cash")
-    void importWithoutCashColumnIsRefused() throws IOException {
-        String csv = "account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent\n"
-                + "1.1,Aset Lancar,ASSET,,DEBIT,true,true\n"
-                + "1.1.01,Kas,ASSET,1.1,DEBIT,true,false\n"
-                + "1.1.02,Bank BCA,ASSET,1.1,DEBIT,true,false\n"
-                + "1.1.04,Piutang Usaha,ASSET,1.1,DEBIT,true,false\n";
+    void importWithoutCashColumnIsRefused() {
+        String csv = """
+                account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent
+                1.1,Aset Lancar,ASSET,,DEBIT,true,true
+                1.1.01,Kas,ASSET,1.1,DEBIT,true,false
+                1.1.02,Bank BCA,ASSET,1.1,DEBIT,true,false
+                1.1.04,Piutang Usaha,ASSET,1.1,DEBIT,true,false
+                """;
 
         assertThatThrownBy(() -> dataImportService.importAllData(buildZipWithFiles("02_chart_of_accounts.csv", csv)))
                 .isInstanceOf(IllegalStateException.class)
@@ -314,9 +316,10 @@ class CashBankFlagMaintenanceTest {
     @Test
     @DisplayName("import of a flagged non-ASSET row is rejected, not silently dropped")
     void importRejectsFlaggedNonAssetRow() {
-        String csv = "account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,"
-                + "fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank\n"
-                + "2.1.91,Utang Salah,LIABILITY,,CREDIT,true,true,,,,,true\n";
+        String csv = """
+                account_code,account_name,account_type,parent_code,normal_balance,active,is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank
+                2.1.91,Utang Salah,LIABILITY,,CREDIT,true,true,,,,,true
+                """;
 
         assertThatThrownBy(() -> dataImportService.importAllData(
                 buildZipWithFiles("02_chart_of_accounts.csv", csv)))

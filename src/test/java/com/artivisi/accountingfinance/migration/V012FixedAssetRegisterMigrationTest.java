@@ -32,9 +32,9 @@ class V012FixedAssetRegisterMigrationTest {
             flyway(dataSource, "12").migrate();
 
             Map<String, Object> row = jdbc.queryForMap("SELECT * FROM fixed_assets WHERE id = ?", asset);
-            assertThat(row.get("asset_code")).isEqualTo("OLD-1");
-            assertThat(row.get("location")).isEqualTo("Kantor");
-            assertThat(row.get("serial_number")).isEqualTo("SN-OLD");
+            assertThat(row).containsEntry("asset_code", "OLD-1");
+            assertThat(row).containsEntry("location", "Kantor");
+            assertThat(row).containsEntry("serial_number", "SN-OLD");
             for (String column : List.of("brand", "model", "custodian", "asset_condition", "last_verified_date", "id_photo_document")) {
                 assertThat(row.get(column)).as(column).isNull();
             }

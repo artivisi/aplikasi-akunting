@@ -48,6 +48,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -195,7 +196,7 @@ class CspAlpineTest extends PlaywrightTestBase {
             Matcher m = ALPINE_ATTRIBUTE.matcher(source);
             while (m.find()) {
                 String directive = m.group(1);
-                String expression = decodeEntities(m.group(3) != null ? m.group(3) : m.group(4)).trim();
+                String expression = decodeEntities(Objects.requireNonNullElse(m.group(3), m.group(4))).trim();
                 if (expression.isEmpty() || NON_EXPRESSION_DIRECTIVE.matcher(directive).matches()) {
                     continue;
                 }
@@ -258,7 +259,7 @@ class CspAlpineTest extends PlaywrightTestBase {
                 if (!m.group(1).equals("x-data")) {
                     continue;
                 }
-                Matcher reference = COMPONENT_REFERENCE.matcher(decodeEntities(m.group(3) != null ? m.group(3) : m.group(4)).trim());
+                Matcher reference = COMPONENT_REFERENCE.matcher(decodeEntities(Objects.requireNonNullElse(m.group(3), m.group(4))).trim());
                 if (reference.matches()) {
                     references++;
                     if (!registered.contains(reference.group(1))) {
@@ -618,8 +619,8 @@ class CspAlpineTest extends PlaywrightTestBase {
         assertThat(scriptNonce.find()).as("script-src nonce on " + path).isTrue();
         String nonce = scriptNonce.group(1);
         assertThat(directives.get("style-src")).contains("'nonce-" + nonce + "'");
-        assertThat(directives.get("default-src")).isEqualTo("'self'");
-        assertThat(directives.get("frame-ancestors")).isEqualTo("'none'");
+        assertThat(directives).containsEntry("default-src", "'self'");
+        assertThat(directives).containsEntry("frame-ancestors", "'none'");
 
         String html = response.text();
         Matcher tag = TAG_ATTRIBUTES.matcher(html);
