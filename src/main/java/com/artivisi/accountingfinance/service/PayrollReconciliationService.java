@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -205,6 +206,25 @@ public class PayrollReconciliationService {
                 sum(periods, PeriodReconciliation::difference));
     }
 
+    /** Lines of the run's journal when it is posted; none otherwise. */
+    private List<JournalEntry> runJournalLines(PayrollRun run) {
+        Transaction runJournal = run.getTransaction();
+        if (runJournal == null || runJournal.getStatus() != TransactionStatus.POSTED) {
+            return List.of();
+        }
+        return journalEntryRepository.findByTransactionIdWithAccount(runJournal.getId());
+    }
+
+    private Set<UUID> pph21AccountIds(List<JournalEntry> runLines) {
+        return runLines.isEmpty() ? Set.of() : pph21Accounts().keySet();
+    }
+
+    /** Debit minus credit of the lines on the given accounts. */
+    private static BigDecimal netOf(List<JournalEntry> lines, Set<UUID> accountIds) {
+        return lines.stream().filter(e -> accountIds.contains(e.getAccount().getId()))
+                .map(e -> e.getDebitAmount().subtract(e.getCreditAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private PeriodReconciliation reconcile(YearMonth period, Map<UUID, ChartOfAccount> salaryAccounts) {
         LocalDate start = period.atDay(1);
         LocalDate end = period.atEndOfMonth();
@@ -230,20 +250,9 @@ public class PayrollReconciliationService {
         List<PayrollDetail> details = payrollDetailRepository.findByPayrollRunIdWithEmployee(run.getId());
         BigDecimal cashGross = sumDetails(details, PayrollDetail::getGrossSalary);
 
-        BigDecimal ledgerFromRun = BigDecimal.ZERO;
-        BigDecimal pph21FromRun = BigDecimal.ZERO;
-        Transaction runJournal = run.getTransaction();
-        if (runJournal != null && runJournal.getStatus() == TransactionStatus.POSTED) {
-            Map<UUID, ChartOfAccount> pph21Accounts = pph21Accounts();
-            for (JournalEntry entry : journalEntryRepository.findByTransactionIdWithAccount(runJournal.getId())) {
-                if (salaryAccounts.containsKey(entry.getAccount().getId())) {
-                    ledgerFromRun = ledgerFromRun.add(entry.getDebitAmount()).subtract(entry.getCreditAmount());
-                }
-                if (pph21Accounts.containsKey(entry.getAccount().getId())) {
-                    pph21FromRun = pph21FromRun.add(entry.getCreditAmount()).subtract(entry.getDebitAmount());
-                }
-            }
-        }
+        List<JournalEntry> runLines = runJournalLines(run);
+        BigDecimal ledgerFromRun = netOf(runLines, salaryAccounts.keySet());
+        BigDecimal pph21FromRun = netOf(runLines, pph21AccountIds(runLines)).negate();
 
         boolean posted = run.getStatus() == PayrollStatus.POSTED;
         BigDecimal difference = posted ? ledger.subtract(cashGross) : ledger;

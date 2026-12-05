@@ -820,6 +820,75 @@ public class DataImportService {
         setter.accept(account);
     }
 
+    /**
+     * One chart_of_accounts.csv row without parent and cash flag. Columns: account_code, account_name, account_type,
+     * parent_code, normal_balance, active, is_permanent, fiscal_treatment, service_expense, close_check_role,
+     * self_test_role, is_cash_bank.
+     */
+    private ChartOfAccount accountFromRow(String[] row) {
+        ChartOfAccount account = new ChartOfAccount();
+        account.setAccountCode(getField(row, 0));
+        account.setAccountName(getField(row, 1));
+        account.setAccountType(AccountType.valueOf(getField(row, 2)));
+        account.setIsCashBank(false);
+        account.setCashBankSource(null);
+        account.setNormalBalance(NormalBalance.valueOf(getField(row, 4)));
+        account.setActive(parseBoolean(getField(row, 5)));
+        // column 6 = is_permanent (optional, defaults to entity default if empty)
+        String permanentField = getField(row, 6);
+        if (hasText(permanentField)) {
+            account.setPermanent(parseBoolean(permanentField));
+        }
+        String fiscalTreatment = getField(row, 7);
+        if (hasText(fiscalTreatment)) {
+            account.setFiscalTreatment(FiscalTreatment.valueOf(fiscalTreatment));
+        }
+        String serviceExpense = getField(row, 8);
+        if (hasText(serviceExpense)) {
+            account.setServiceExpense(Boolean.valueOf(serviceExpense));
+        }
+        String closeCheckRole = getField(row, 9);
+        if (!closeCheckRole.isBlank()) {
+            account.setCloseCheckRole(CloseCheckRole.valueOf(closeCheckRole));
+        }
+        String selfTestRole = getField(row, 10);
+        if (!selfTestRole.isBlank()) {
+            account.setSelfTestRole(SelfTestRole.valueOf(selfTestRole));
+        }
+        return account;
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private void linkParent(ChartOfAccount account, String parentCode) {
+        if (parentCode == null || parentCode.isEmpty()) {
+            return;
+        }
+        ChartOfAccount parent = accountMap.get(parentCode);
+        if (parent == null) {
+            throw new IllegalArgumentException("chart_of_accounts row " + account.getAccountCode()
+                    + ": parent_code " + parentCode + " does not exist");
+        }
+        account.setParent(parent);
+    }
+
+    /** Applied after header detection, so a header is never persisted as cash (the database also refuses it). */
+    private static void applyCashBank(ChartOfAccount account, boolean cashBank) {
+        if (!cashBank) {
+            account.setIsCashBank(false);
+            account.setCashBankSource(null);
+            return;
+        }
+        if (account.getAccountType() != AccountType.ASSET || Boolean.TRUE.equals(account.getIsHeader())) {
+            throw new IllegalArgumentException("chart_of_accounts row " + account.getAccountCode()
+                    + ": is_cash_bank requires a non-header ASSET account");
+        }
+        account.setIsCashBank(true);
+        account.setCashBankSource(CashBankSource.EXPLICIT);
+    }
+
     private int importChartOfAccounts(String content) {
         List<String[]> rows = parseCsv(content);
         List<ChartOfAccount> accounts = new ArrayList<>();
@@ -839,36 +908,8 @@ public class DataImportService {
         // CSV columns: account_code,account_name,account_type,parent_code,normal_balance,active,
         // is_permanent,fiscal_treatment,service_expense,close_check_role,self_test_role,is_cash_bank
         for (String[] row : rows) {
-            ChartOfAccount account = new ChartOfAccount();
-            account.setAccountCode(getField(row, 0));
-            account.setAccountName(getField(row, 1));
-            account.setAccountType(AccountType.valueOf(getField(row, 2)));
-            account.setIsCashBank(false);
-            account.setCashBankSource(null);
+            ChartOfAccount account = accountFromRow(row);
             parentCodes.put(getField(row, 0), getField(row, 3));
-            account.setNormalBalance(NormalBalance.valueOf(getField(row, 4)));
-            account.setActive(parseBoolean(getField(row, 5)));
-            // column 6 = is_permanent (optional, defaults to entity default if empty)
-            String permanentField = getField(row, 6);
-            if (permanentField != null && !permanentField.isBlank()) {
-                account.setPermanent(parseBoolean(permanentField));
-            }
-            String fiscalTreatment = getField(row, 7);
-            if (fiscalTreatment != null && !fiscalTreatment.isBlank()) {
-                account.setFiscalTreatment(FiscalTreatment.valueOf(fiscalTreatment));
-            }
-            String serviceExpense = getField(row, 8);
-            if (serviceExpense != null && !serviceExpense.isBlank()) {
-                account.setServiceExpense(Boolean.valueOf(serviceExpense));
-            }
-            String closeCheckRole = getField(row, 9);
-            if (!closeCheckRole.isBlank()) {
-                account.setCloseCheckRole(CloseCheckRole.valueOf(closeCheckRole));
-            }
-            String selfTestRole = getField(row, 10);
-            if (!selfTestRole.isBlank()) {
-                account.setSelfTestRole(SelfTestRole.valueOf(selfTestRole));
-            }
             // column 11 = is_cash_bank, required by the guard above. The flag is never
             // inferred from the account code.
             requestedCashBank.put(account.getAccountCode(), parseBoolean(getField(row, 11)));
@@ -889,30 +930,10 @@ public class DataImportService {
         // persisted as cash (the database check constraint also enforces this).
         Set<String> parentCodeValues = new HashSet<>(parentCodes.values());
         for (ChartOfAccount account : accounts) {
-            String parentCode = parentCodes.get(account.getAccountCode());
-            if (parentCode != null && !parentCode.isEmpty()) {
-                ChartOfAccount parent = accountMap.get(parentCode);
-                if (parent == null) {
-                    throw new IllegalArgumentException("chart_of_accounts row " + account.getAccountCode()
-                            + ": parent_code " + parentCode + " does not exist");
-                }
-                account.setParent(parent);
-            }
+            linkParent(account, parentCodes.get(account.getAccountCode()));
             // Accounts referenced as parent by other accounts are headers
             account.setIsHeader(parentCodeValues.contains(account.getAccountCode()));
-
-            boolean cashBank = Boolean.TRUE.equals(requestedCashBank.get(account.getAccountCode()));
-            if (cashBank) {
-                if (account.getAccountType() != AccountType.ASSET || Boolean.TRUE.equals(account.getIsHeader())) {
-                    throw new IllegalArgumentException("chart_of_accounts row " + account.getAccountCode()
-                            + ": is_cash_bank requires a non-header ASSET account");
-                }
-                account.setIsCashBank(true);
-                account.setCashBankSource(CashBankSource.EXPLICIT);
-            } else {
-                account.setIsCashBank(false);
-                account.setCashBankSource(null);
-            }
+            applyCashBank(account, Boolean.TRUE.equals(requestedCashBank.get(account.getAccountCode())));
         }
         for (ChartOfAccount account : accounts) {
             account.setLevel(depthOf(account));

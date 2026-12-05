@@ -204,26 +204,13 @@ public class DocumentArchiveService {
             byte[] buffer = new byte[8192];
             while ((entry = in.getNextEntry()) != null) {
                 String name = entry.getName();
-                if (entry.isDirectory() || isMacMetadata(name)) {
-                    continue;
-                }
-                if (name.startsWith("/") || name.contains("..") || name.contains("\\")) {
-                    throw new ArchiveImportException(List.of("Nama file tidak sah di ZIP: " + name));
-                }
-                if (entries.size() >= maxEntries) {
-                    throw new ArchiveImportException(List.of("ZIP berisi lebih dari " + maxEntries + " file"));
-                }
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                int read;
-                while ((read = in.read(buffer)) > 0) {
-                    total += read;
-                    if (total > maxTotalBytes) {
-                        throw new ArchiveImportException(List.of("Isi ZIP melebihi " + maxTotalBytes + " byte"));
+                if (!entry.isDirectory() && !isMacMetadata(name)) {
+                    requireEntryName(name, entries.size());
+                    byte[] bytes = readEntry(in, buffer, maxTotalBytes - total);
+                    total += bytes.length;
+                    if (entries.put(name, bytes) != null) {
+                        throw new ArchiveImportException(List.of("File ganda di ZIP: " + name));
                     }
-                    out.write(buffer, 0, read);
-                }
-                if (entries.put(name, out.toByteArray()) != null) {
-                    throw new ArchiveImportException(List.of("File ganda di ZIP: " + name));
                 }
             }
         } catch (IOException e) {
@@ -233,6 +220,30 @@ public class DocumentArchiveService {
             throw new ArchiveImportException(List.of("ZIP kosong atau bukan file ZIP"));
         }
         return entries;
+    }
+
+    private void requireEntryName(String name, int entriesSoFar) {
+        if (name.startsWith("/") || name.contains("..") || name.contains("\\")) {
+            throw new ArchiveImportException(List.of("Nama file tidak sah di ZIP: " + name));
+        }
+        if (entriesSoFar >= maxEntries) {
+            throw new ArchiveImportException(List.of("ZIP berisi lebih dari " + maxEntries + " file"));
+        }
+    }
+
+    /** The current entry's bytes; more than budget bytes means the ZIP exceeds its total size limit. */
+    private byte[] readEntry(ZipInputStream in, byte[] buffer, long budget) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        long read = 0;
+        int n;
+        while ((n = in.read(buffer)) > 0) {
+            read += n;
+            if (read > budget) {
+                throw new ArchiveImportException(List.of("Isi ZIP melebihi " + maxTotalBytes + " byte"));
+            }
+            out.write(buffer, 0, n);
+        }
+        return out.toByteArray();
     }
 
     private static boolean isMacMetadata(String name) {
@@ -248,17 +259,7 @@ public class DocumentArchiveService {
         CSVFormat format = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).setTrim(true)
                 .setIgnoreEmptyLines(true).get();
         try (CSVParser parser = CSVParser.parse(new StringReader(text), format)) {
-            List<String> header = parser.getHeaderNames();
-            for (String column : REQUIRED_COLUMNS) {
-                if (!header.contains(column)) {
-                    errors.add("Kolom wajib tidak ada di " + MANIFEST + ": " + column);
-                }
-            }
-            for (String column : header) {
-                if (!REQUIRED_COLUMNS.contains(column) && !OPTIONAL_COLUMNS.contains(column)) {
-                    errors.add("Kolom tidak dikenal di " + MANIFEST + ": " + column);
-                }
-            }
+            errors.addAll(headerErrors(parser.getHeaderNames()));
             if (!errors.isEmpty()) {
                 return rows;
             }
@@ -273,15 +274,11 @@ public class DocumentArchiveService {
                     rows.add(row);
                 }
             }
-            for (String name : files.keySet()) {
-                if (!listed.contains(name)) {
-                    errors.add("File di ZIP tidak tercantum di " + MANIFEST + ": " + name);
-                }
-            }
+            files.keySet().stream().filter(name -> !listed.contains(name))
+                    .forEach(name -> errors.add("File di ZIP tidak tercantum di " + MANIFEST + ": " + name));
             if (!checksums.isEmpty()) {
-                for (String existing : archiveRepository.findExistingChecksums(checksums.keySet())) {
-                    errors.add("Baris " + checksums.get(existing) + ": file yang sama sudah ada di arsip");
-                }
+                archiveRepository.findExistingChecksums(checksums.keySet()).forEach(existing ->
+                        errors.add("Baris " + checksums.get(existing) + ": file yang sama sudah ada di arsip"));
             }
         } catch (IOException | IllegalArgumentException | IllegalStateException e) {
             errors.add(MANIFEST + " tidak dapat dibaca: " + e.getMessage());
@@ -289,74 +286,25 @@ public class DocumentArchiveService {
         return rows;
     }
 
+    private static List<String> headerErrors(List<String> header) {
+        List<String> errors = new ArrayList<>();
+        REQUIRED_COLUMNS.stream().filter(column -> !header.contains(column))
+                .forEach(column -> errors.add("Kolom wajib tidak ada di " + MANIFEST + ": " + column));
+        header.stream().filter(column -> !REQUIRED_COLUMNS.contains(column) && !OPTIONAL_COLUMNS.contains(column))
+                .forEach(column -> errors.add("Kolom tidak dikenal di " + MANIFEST + ": " + column));
+        return errors;
+    }
+
     private ValidRow validateRow(int rowNo, CSVRecord csvRow, Map<String, byte[]> files, LocalDate today,
                                  Set<String> listed, Map<String, Integer> checksums, List<String> errors) {
         String path = value(csvRow, "file");
-        byte[] content = null;
-        String contentType = null;
-        if (path == null) {
-            errors.add("kolom file kosong");
-        } else if (!listed.add(path)) {
-            errors.add(FILE_PREFIX + path + " tercantum lebih dari sekali");
-        } else if (!files.containsKey(path)) {
-            errors.add(FILE_PREFIX + path + " tidak ada di ZIP");
-        } else {
-            content = files.get(path);
-            contentType = CONTENT_TYPES.get(extension(path));
-            if (contentType == null) {
-                errors.add("jenis file " + path + " tidak didukung (PDF, JPG, PNG, GIF)");
-            } else if (content.length == 0) {
-                errors.add(FILE_PREFIX + path + " kosong");
-            } else if (content.length > maxFileBytes) {
-                errors.add(FILE_PREFIX + path + " melebihi " + maxFileBytes + " byte");
-            } else if (!fileValidationService.validateMagicBytes(content, contentType)) {
-                errors.add("isi file " + path + " tidak sesuai jenisnya (" + contentType + ")");
-            }
-        }
-
-        Integer year = null;
-        String yearText = value(csvRow, "year");
-        if (yearText == null) {
-            errors.add("kolom year kosong");
-        } else {
-            try {
-                year = Integer.parseInt(yearText);
-                if (year < MIN_YEAR || year > MAX_YEAR || year > today.getYear()) {
-                    errors.add("tahun " + yearText + " di luar " + MIN_YEAR + "-" + Math.min(MAX_YEAR, today.getYear()));
-                    year = null;
-                }
-            } catch (NumberFormatException _) {
-                errors.add("tahun bukan angka: " + yearText);
-            }
-        }
+        byte[] content = fileContent(path, files, listed, errors);
+        String contentType = content == null ? null : CONTENT_TYPES.get(extension(path));
+        Integer year = year(value(csvRow, "year"), today, errors);
         ArchiveDocumentType type = enumValue(ArchiveDocumentType.class, value(csvRow, "type"), "type", errors);
         ArchiveSource source = enumValue(ArchiveSource.class, value(csvRow, COL_SOURCE), COL_SOURCE, errors);
-
-        LocalDate downloadedOn = null;
-        String downloaded = value(csvRow, "downloaded_on");
-        if (downloaded == null) {
-            errors.add("kolom downloaded_on kosong");
-        } else {
-            try {
-                downloadedOn = LocalDate.parse(downloaded);
-                if (downloadedOn.isAfter(today)) {
-                    errors.add("downloaded_on " + downloaded + " setelah hari ini");
-                }
-            } catch (DateTimeParseException _) {
-                errors.add("downloaded_on bukan tanggal YYYY-MM-DD: " + downloaded);
-            }
-        }
-
-        BigDecimal amount = null;
-        String amountText = value(csvRow, "amount");
-        if (amountText != null) {
-            if (!amountText.matches("\\d+(\\.\\d{1,2})?")) {
-                errors.add("amount harus angka tanpa pemisah ribuan, desimal dengan titik: " + amountText);
-            } else {
-                amount = new BigDecimal(amountText);
-            }
-        }
-
+        LocalDate downloadedOn = downloadedOn(value(csvRow, "downloaded_on"), today, errors);
+        BigDecimal amount = amount(value(csvRow, "amount"), errors);
         String docNumber = value(csvRow, "doc_number");
         if (docNumber != null && docNumber.length() > 100) {
             errors.add("doc_number lebih dari 100 karakter");
@@ -365,37 +313,20 @@ public class DocumentArchiveService {
         if (counterparty != null && counterparty.length() > 255) {
             errors.add("counterparty lebih dari 255 karakter");
         }
-
-        Transaction transaction = null;
-        JournalEntry line = null;
-        String transactionNumber = value(csvRow, "transaction_number");
-        String accountCode = value(csvRow, "account_code");
-        if (transactionNumber != null) {
-            try {
-                transaction = postedTransaction(transactionNumber);
-                if (accountCode != null) {
-                    line = lineOnAccount(transaction, accountCode);
-                }
-            } catch (IllegalArgumentException e) {
-                errors.add(e.getMessage());
-            }
-        } else if (accountCode != null) {
-            errors.add("account_code diisi tanpa transaction_number");
+        LedgerLink link = ledgerLink(value(csvRow, "transaction_number"), value(csvRow, "account_code"), errors);
+        if (!errors.isEmpty()) {
+            return null;
         }
-
         DocumentTextExtractor.Extraction extraction = null;
-        String checksum = null;
-        if (errors.isEmpty()) {
-            try {
-                extraction = textExtractor.extract(content, contentType);
-            } catch (IllegalArgumentException e) {
-                errors.add(path + ": " + e.getMessage());
-            }
-            checksum = storageService.calculateChecksumFromBytes(content);
-            Integer earlier = checksums.putIfAbsent(checksum, rowNo);
-            if (earlier != null) {
-                errors.add("isi file sama dengan baris " + earlier);
-            }
+        try {
+            extraction = textExtractor.extract(content, contentType);
+        } catch (IllegalArgumentException e) {
+            errors.add(path + ": " + e.getMessage());
+        }
+        String checksum = storageService.calculateChecksumFromBytes(content);
+        Integer earlier = checksums.putIfAbsent(checksum, rowNo);
+        if (earlier != null) {
+            errors.add("isi file sama dengan baris " + earlier);
         }
         if (!errors.isEmpty()) {
             return null;
@@ -403,7 +334,101 @@ public class DocumentArchiveService {
         // year is set whenever errors is empty
         return new ValidRow(rowNo, path, content, contentType, java.util.Objects.requireNonNull(year, "year"), type,
                 source, downloadedOn, docNumber, counterparty,
-                amount, value(csvRow, "description"), transaction, line, extraction, checksum);
+                amount, value(csvRow, "description"), link.transaction(), link.line(), extraction, checksum);
+    }
+
+    /** The listed file's bytes when it is in the ZIP once, of a supported type, size and content; else null. */
+    private byte[] fileContent(String path, Map<String, byte[]> files, Set<String> listed, List<String> errors) {
+        if (path == null) {
+            errors.add("kolom file kosong");
+            return null;
+        }
+        if (!listed.add(path)) {
+            errors.add(FILE_PREFIX + path + " tercantum lebih dari sekali");
+            return null;
+        }
+        if (!files.containsKey(path)) {
+            errors.add(FILE_PREFIX + path + " tidak ada di ZIP");
+            return null;
+        }
+        byte[] content = files.get(path);
+        String contentType = CONTENT_TYPES.get(extension(path));
+        if (contentType == null) {
+            errors.add("jenis file " + path + " tidak didukung (PDF, JPG, PNG, GIF)");
+        } else if (content.length == 0) {
+            errors.add(FILE_PREFIX + path + " kosong");
+        } else if (content.length > maxFileBytes) {
+            errors.add(FILE_PREFIX + path + " melebihi " + maxFileBytes + " byte");
+        } else if (!fileValidationService.validateMagicBytes(content, contentType)) {
+            errors.add("isi file " + path + " tidak sesuai jenisnya (" + contentType + ")");
+        } else {
+            return content;
+        }
+        return null;
+    }
+
+    private static Integer year(String yearText, LocalDate today, List<String> errors) {
+        if (yearText == null) {
+            errors.add("kolom year kosong");
+            return null;
+        }
+        try {
+            int year = Integer.parseInt(yearText);
+            if (year < MIN_YEAR || year > MAX_YEAR || year > today.getYear()) {
+                errors.add("tahun " + yearText + " di luar " + MIN_YEAR + "-" + Math.min(MAX_YEAR, today.getYear()));
+                return null;
+            }
+            return year;
+        } catch (NumberFormatException _) {
+            errors.add("tahun bukan angka: " + yearText);
+            return null;
+        }
+    }
+
+    private static LocalDate downloadedOn(String downloaded, LocalDate today, List<String> errors) {
+        if (downloaded == null) {
+            errors.add("kolom downloaded_on kosong");
+            return null;
+        }
+        try {
+            LocalDate downloadedOn = LocalDate.parse(downloaded);
+            if (downloadedOn.isAfter(today)) {
+                errors.add("downloaded_on " + downloaded + " setelah hari ini");
+            }
+            return downloadedOn;
+        } catch (DateTimeParseException _) {
+            errors.add("downloaded_on bukan tanggal YYYY-MM-DD: " + downloaded);
+            return null;
+        }
+    }
+
+    private static BigDecimal amount(String amountText, List<String> errors) {
+        if (amountText == null) {
+            return null;
+        }
+        if (!amountText.matches("\\d+(\\.\\d{1,2})?")) {
+            errors.add("amount harus angka tanpa pemisah ribuan, desimal dengan titik: " + amountText);
+            return null;
+        }
+        return new BigDecimal(amountText);
+    }
+
+    private record LedgerLink(Transaction transaction, JournalEntry line) {}
+
+    private LedgerLink ledgerLink(String transactionNumber, String accountCode, List<String> errors) {
+        if (transactionNumber == null) {
+            if (accountCode != null) {
+                errors.add("account_code diisi tanpa transaction_number");
+            }
+            return new LedgerLink(null, null);
+        }
+        try {
+            Transaction transaction = postedTransaction(transactionNumber);
+            return new LedgerLink(transaction, accountCode == null ? null : lineOnAccount(transaction, accountCode));
+        } catch (IllegalArgumentException e) {
+            errors.add(e.getMessage());
+            return new LedgerLink(null, null);
+        }
     }
 
     private static String value(CSVRecord csvRow, String column) {

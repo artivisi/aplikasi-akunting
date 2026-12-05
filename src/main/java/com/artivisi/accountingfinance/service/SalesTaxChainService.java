@@ -224,6 +224,12 @@ public class SalesTaxChainService {
             add(items, SalesTaxReconLine.DPP_NILAI_LAIN, unit, data, difference);
             return;
         }
+        classifyTaxDifference(unit, data, difference, items);
+    }
+
+    /** A difference explained by PPN booked in revenue, PPh 23 netted from revenue, both, or neither. */
+    private void classifyTaxDifference(Unit unit, ChainData data, BigDecimal difference,
+                                       Map<SalesTaxReconLine, List<ReconItem>> items) {
         BigDecimal ppn = unit.ppn;
         BigDecimal pph23 = data.pph23OnUnit(unit.key);
         boolean ppnExplains = ppn.signum() != 0 && difference.compareTo(ppn.negate()) == 0;
@@ -282,20 +288,33 @@ public class SalesTaxChainService {
     private List<ChainIssue> invoiceExceptions(ChainData data) {
         List<ChainIssue> result = new ArrayList<>();
         for (Invoice invoice : data.issuedInvoices) {
-            UUID id = invoice.getId();
-            List<TaxTransactionDetail> fakturs = data.issuedFakturs(id);
-            if (invoice.getTaxAmount().signum() > 0 && fakturs.isEmpty() && isPaidAtAll(invoice)) {
-                result.add(new ChainIssue(SalesTaxExceptionType.PAID_NO_FAKTUR, firstPaidDate(invoice), id,
-                        invoice.getInvoiceNumber(), null, null, null, invoice.getTotalAmount()));
-            }
-            if (fakturs.size() > 1) {
-                LocalDate latest = fakturs.stream().map(this::fakturEventDate).max(LocalDate::compareTo).orElseThrow();
-                result.add(new ChainIssue(SalesTaxExceptionType.DUPLICATE_FAKTUR, latest, id, invoice.getInvoiceNumber(), null, null,
-                        fakturs.stream().map(TaxTransactionDetail::getFakturNumber).sorted().collect(Collectors.joining(", ")),
-                        sum(fakturs.stream().map(f -> nz(f.getDpp())).toList())));
-            }
-            result.addAll(missingBupotOnReceipts(invoice, data));
+            result.addAll(invoiceIssues(invoice, data));
         }
+        result.addAll(faktursWithoutRevenue(data));
+        result.addAll(customerBupotsWithoutNumber(data));
+        return result;
+    }
+
+    private List<ChainIssue> invoiceIssues(Invoice invoice, ChainData data) {
+        List<ChainIssue> result = new ArrayList<>();
+        UUID id = invoice.getId();
+        List<TaxTransactionDetail> fakturs = data.issuedFakturs(id);
+        if (invoice.getTaxAmount().signum() > 0 && fakturs.isEmpty() && isPaidAtAll(invoice)) {
+            result.add(new ChainIssue(SalesTaxExceptionType.PAID_NO_FAKTUR, firstPaidDate(invoice), id,
+                    invoice.getInvoiceNumber(), null, null, null, invoice.getTotalAmount()));
+        }
+        if (fakturs.size() > 1) {
+            LocalDate latest = fakturs.stream().map(this::fakturEventDate).max(LocalDate::compareTo).orElseThrow();
+            result.add(new ChainIssue(SalesTaxExceptionType.DUPLICATE_FAKTUR, latest, id, invoice.getInvoiceNumber(), null, null,
+                    fakturs.stream().map(TaxTransactionDetail::getFakturNumber).sorted().collect(Collectors.joining(", ")),
+                    sum(fakturs.stream().map(f -> nz(f.getDpp())).toList())));
+        }
+        result.addAll(missingBupotOnReceipts(invoice, data));
+        return result;
+    }
+
+    private List<ChainIssue> faktursWithoutRevenue(ChainData data) {
+        List<ChainIssue> result = new ArrayList<>();
         for (TaxTransactionDetail faktur : data.numberedFakturs) {
             Transaction trx = faktur.getTransaction();
             if (data.postedRevenue(data.unitKey(trx)).signum() <= 0) {
@@ -305,6 +324,11 @@ public class SalesTaxChainService {
                         faktur.getFakturNumber(), nz(faktur.getDpp())));
             }
         }
+        return result;
+    }
+
+    private List<ChainIssue> customerBupotsWithoutNumber(ChainData data) {
+        List<ChainIssue> result = new ArrayList<>();
         for (TaxTransactionDetail row : data.customerBupots()) {
             Transaction trx = row.getTransaction();
             if (trx.getStatus() == TransactionStatus.POSTED && isBlank(row.getBupotNumber())) {

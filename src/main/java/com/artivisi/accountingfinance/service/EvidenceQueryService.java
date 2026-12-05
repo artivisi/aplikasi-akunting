@@ -201,56 +201,69 @@ public class EvidenceQueryService {
             matchesByTransaction.computeIfAbsent(item.getMatchedTransaction().getId(), k -> new ArrayList<>()).add(item);
         }
 
-        List<TransactionEvidence> result = new ArrayList<>(transactions.size());
-        for (Transaction t : transactions) {
-            Map<EvidenceType, List<String>> required = requiredTypes(t, rules, coveredAccounts,
-                    accountsByTransaction.getOrDefault(t.getId(), Set.of()));
+        EvidenceIndex index = new EvidenceIndex(rules, coveredAccounts, accountsByTransaction, filesByTransaction,
+                invoicesByTransaction, filesByInvoice, bupotsByTransaction, matchesByTransaction);
+        return transactions.stream().map(t -> evidenceOf(t, index)).toList();
+    }
 
-            List<EvidenceItem> evidence = new ArrayList<>();
-            List<AttachedFile> files = new ArrayList<>();
-            List<String> notes = new ArrayList<>();
-            Set<UUID> seenFiles = new HashSet<>();
-            List<Document> attached = new ArrayList<>(filesByTransaction.getOrDefault(t.getId(), List.of()));
-            for (Invoice invoice : invoicesByTransaction.getOrDefault(t.getId(), List.of())) {
-                attached.addAll(filesByInvoice.getOrDefault(invoice.getId(), List.of()));
-            }
-            for (Document d : attached) {
-                if (!seenFiles.add(d.getId())) {
-                    continue;
-                }
+    /** Everything evaluate() loads in bulk for the transactions, keyed by transaction or invoice id. */
+    private record EvidenceIndex(List<EvidenceRequirement> rules, Map<UUID, Set<UUID>> coveredAccounts,
+                                 Map<UUID, Set<UUID>> accountsByTransaction, Map<UUID, List<Document>> filesByTransaction,
+                                 Map<UUID, List<Invoice>> invoicesByTransaction, Map<UUID, List<Document>> filesByInvoice,
+                                 Map<UUID, List<String>> bupotsByTransaction,
+                                 Map<UUID, List<BankStatementItem>> matchesByTransaction) {}
+
+    private TransactionEvidence evidenceOf(Transaction t, EvidenceIndex ix) {
+        Map<EvidenceType, List<String>> required = requiredTypes(t, ix.rules(), ix.coveredAccounts(),
+                ix.accountsByTransaction().getOrDefault(t.getId(), Set.of()));
+        List<Invoice> invoices = ix.invoicesByTransaction().getOrDefault(t.getId(), List.of());
+
+        List<EvidenceItem> evidence = new ArrayList<>();
+        List<AttachedFile> files = new ArrayList<>();
+        List<String> notes = new ArrayList<>();
+        List<Document> attached = new ArrayList<>(ix.filesByTransaction().getOrDefault(t.getId(), List.of()));
+        for (Invoice invoice : invoices) {
+            attached.addAll(ix.filesByInvoice().getOrDefault(invoice.getId(), List.of()));
+        }
+        addAttachments(attached, files, evidence);
+        for (Invoice invoice : invoices) {
+            evidence.add(new EvidenceItem(EvidenceType.INVOICE, SOURCE_INVOICE, invoice.getInvoiceNumber(), null));
+            addContract(invoice.getContract(), evidence, notes);
+        }
+        addContract(t.getContract(), evidence, notes);
+        for (String bupot : ix.bupotsByTransaction().getOrDefault(t.getId(), List.of())) {
+            evidence.add(new EvidenceItem(EvidenceType.BUPOT, SOURCE_BUPOT, bupot, null));
+        }
+        for (BankStatementItem item : ix.matchesByTransaction().getOrDefault(t.getId(), List.of())) {
+            evidence.add(new EvidenceItem(EvidenceType.PROOF_OF_PAYMENT, SOURCE_BANK_MATCH,
+                    item.getBankStatement().getBankAccount().getBankName() + " " + item.getTransactionDate()
+                            + " baris " + item.getLineNumber(), null));
+        }
+
+        Set<EvidenceType> present = new HashSet<>();
+        evidence.forEach(e -> present.add(e.evidenceType()));
+        List<EvidenceType> missing = required.keySet().stream().filter(type -> !present.contains(type)).toList();
+        if (!missing.isEmpty() && files.stream().anyMatch(f -> f.evidenceType() == null)) {
+            notes.add("Ada dokumen yang belum diklasifikasikan; klasifikasikan agar terhitung sebagai bukti");
+        }
+        return new TransactionEvidence(t.getId(), t.getTransactionNumber(), t.getTransactionDate(),
+                t.getDescription(), t.getAmount(), t.getJournalTemplate().getTemplateName(),
+                required.entrySet().stream().map(e -> new RequiredEvidence(e.getKey(), List.copyOf(e.getValue()))).toList(),
+                List.copyOf(evidence), missing, List.copyOf(files), List.copyOf(notes));
+    }
+
+    /** Each attached file once; a classified file is also evidence of its type. */
+    private static void addAttachments(List<Document> attached, List<AttachedFile> files, List<EvidenceItem> evidence) {
+        Set<UUID> seenFiles = new HashSet<>();
+        for (Document d : attached) {
+            if (seenFiles.add(d.getId())) {
                 files.add(new AttachedFile(d.getId(), d.getOriginalFilename(), d.getEvidenceType(), d.getFileSize(),
                         d.getChecksumSha256(), d.getStoragePath()));
                 if (d.getEvidenceType() != null) {
                     evidence.add(new EvidenceItem(d.getEvidenceType(), SOURCE_ATTACHMENT, d.getOriginalFilename(), d.getId()));
                 }
             }
-            for (Invoice invoice : invoicesByTransaction.getOrDefault(t.getId(), List.of())) {
-                evidence.add(new EvidenceItem(EvidenceType.INVOICE, SOURCE_INVOICE, invoice.getInvoiceNumber(), null));
-                addContract(invoice.getContract(), evidence, notes);
-            }
-            addContract(t.getContract(), evidence, notes);
-            for (String bupot : bupotsByTransaction.getOrDefault(t.getId(), List.of())) {
-                evidence.add(new EvidenceItem(EvidenceType.BUPOT, SOURCE_BUPOT, bupot, null));
-            }
-            for (BankStatementItem item : matchesByTransaction.getOrDefault(t.getId(), List.of())) {
-                evidence.add(new EvidenceItem(EvidenceType.PROOF_OF_PAYMENT, SOURCE_BANK_MATCH,
-                        item.getBankStatement().getBankAccount().getBankName() + " " + item.getTransactionDate()
-                                + " baris " + item.getLineNumber(), null));
-            }
-
-            Set<EvidenceType> present = new HashSet<>();
-            evidence.forEach(e -> present.add(e.evidenceType()));
-            List<EvidenceType> missing = required.keySet().stream().filter(type -> !present.contains(type)).toList();
-            if (!missing.isEmpty() && files.stream().anyMatch(f -> f.evidenceType() == null)) {
-                notes.add("Ada dokumen yang belum diklasifikasikan; klasifikasikan agar terhitung sebagai bukti");
-            }
-
-            result.add(new TransactionEvidence(t.getId(), t.getTransactionNumber(), t.getTransactionDate(),
-                    t.getDescription(), t.getAmount(), t.getJournalTemplate().getTemplateName(),
-                    required.entrySet().stream().map(e -> new RequiredEvidence(e.getKey(), List.copyOf(e.getValue()))).toList(),
-                    List.copyOf(evidence), missing, List.copyOf(files), List.copyOf(notes)));
         }
-        return result;
     }
 
     private static void addContract(Contract contract, List<EvidenceItem> evidence, List<String> notes) {

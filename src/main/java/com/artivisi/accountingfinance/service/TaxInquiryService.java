@@ -103,7 +103,30 @@ public class TaxInquiryService {
 
     // ==================== case ====================
 
-    @Transactional
+    private static void validateDates(NewCase form) {
+        if (form.receivedDate().isBefore(form.letterDate())) {
+            throw new IllegalArgumentException("Tanggal terima tidak boleh sebelum tanggal surat");
+        }
+        if (form.deadline().isBefore(form.letterDate())) {
+            throw new IllegalArgumentException("Tenggat tidak boleh sebelum tanggal surat");
+        }
+    }
+
+    /** A letter from the tax office in the filing register; it belongs to the chosen filing when one is chosen. */
+    private TaxDocument registeredLetter(UUID taxDocumentId, TaxFiling filing) {
+        TaxDocument taxDocument = taxDocumentRepository.findById(taxDocumentId)
+                .orElseThrow(() -> new EntityNotFoundException("Dokumen pajak tidak ditemukan: " + taxDocumentId));
+        if (!LETTER_TYPES.contains(taxDocument.getDocType())) {
+            throw new IllegalArgumentException("Dokumen pajak " + taxDocument.getDocType().getIndonesianName()
+                    + " bukan surat dari kantor pajak");
+        }
+        if (filing != null && !filing.getId().equals(taxDocument.getTaxFiling().getId())) {
+            throw new IllegalArgumentException("Dokumen pajak itu milik pelaporan lain");
+        }
+        return taxDocument;
+    }
+
+    @Transactional(rollbackFor = IOException.class)
     public TaxInquiryCase create(NewCase form, MultipartFile letterFile, String username) throws IOException {
         requireUser(username);
         if (form.inquiryType() == null || form.taxYear() == null || form.letterDate() == null
@@ -113,12 +136,7 @@ public class TaxInquiryService {
         String letterNumber = required(form.letterNumber(), "Nomor surat");
         String taxOffice = required(form.taxOffice(), "Kantor pajak");
         String subject = required(form.subject(), "Pokok permintaan");
-        if (form.receivedDate().isBefore(form.letterDate())) {
-            throw new IllegalArgumentException("Tanggal terima tidak boleh sebelum tanggal surat");
-        }
-        if (form.deadline().isBefore(form.letterDate())) {
-            throw new IllegalArgumentException("Tenggat tidak boleh sebelum tanggal surat");
-        }
+        validateDates(form);
         if (caseRepository.existsByInquiryTypeAndLetterNumber(form.inquiryType(), letterNumber)) {
             throw new IllegalArgumentException("Kasus " + form.inquiryType().getIndonesianName() + " " + letterNumber + " sudah ada");
         }
@@ -131,15 +149,7 @@ public class TaxInquiryService {
             if (hasFile) {
                 throw new IllegalArgumentException("Pilih salah satu: surat dari register pelaporan pajak atau unggah file surat");
             }
-            taxDocument = taxDocumentRepository.findById(form.taxDocumentId())
-                    .orElseThrow(() -> new EntityNotFoundException("Dokumen pajak tidak ditemukan: " + form.taxDocumentId()));
-            if (!LETTER_TYPES.contains(taxDocument.getDocType())) {
-                throw new IllegalArgumentException("Dokumen pajak " + taxDocument.getDocType().getIndonesianName()
-                        + " bukan surat dari kantor pajak");
-            }
-            if (filing != null && !filing.getId().equals(taxDocument.getTaxFiling().getId())) {
-                throw new IllegalArgumentException("Dokumen pajak itu milik pelaporan lain");
-            }
+            taxDocument = registeredLetter(form.taxDocumentId(), filing);
             filing = taxDocument.getTaxFiling();
             letter = taxDocument.getDocument();
         } else if (hasFile) {
@@ -328,24 +338,7 @@ public class TaxInquiryService {
     public List<Candidate> candidates(List<String> transactionNumbers, String archiveQuery, Integer archiveYear) {
         Map<UUID, Candidate> byDocument = new LinkedHashMap<>();
         for (String number : transactionNumbers) {
-            Transaction t = transactionRepository.findByTransactionNumber(number)
-                    .orElseThrow(() -> new IllegalArgumentException("Transaksi " + number + " tidak ditemukan"));
-            TransactionEvidence evidence = evidenceQueryService.evidenceFor(t.getId());
-            for (AttachedFile f : evidence.files()) {
-                byDocument.putIfAbsent(f.documentId(), candidate(f.documentId(), f.filename(),
-                        f.evidenceType() != null ? f.evidenceType().getIndonesianName() : "Belum diklasifikasikan",
-                        "Lampiran transaksi", t, null));
-            }
-            for (EvidenceItem item : evidence.evidence()) {
-                if (item.documentId() != null && !byDocument.containsKey(item.documentId())) {
-                    Document d = documentRepository.findById(item.documentId()).orElseThrow();
-                    byDocument.put(d.getId(), candidate(d.getId(), d.getOriginalFilename(), item.evidenceType().getIndonesianName(),
-                            "Kontrak " + item.reference(), t, null));
-                }
-            }
-            for (ArchiveDocument a : archiveService.forTransaction(t.getId())) {
-                byDocument.putIfAbsent(a.getDocument().getId(), archiveCandidate(a));
-            }
+            addTransactionCandidates(number, byDocument);
         }
         if ((archiveQuery != null && !archiveQuery.isBlank()) || archiveYear != null) {
             for (DocumentArchiveService.SearchHit hit : archiveService.search(archiveQuery, archiveYear, null, null)) {
@@ -357,6 +350,28 @@ public class TaxInquiryService {
                         .collect(Collectors.groupingBy(d -> d.getDocument().getId()));
         return byDocument.values().stream().map(c -> new Candidate(c.documentId(), c.filename(), c.kind(), c.origin(),
                 c.transactionId(), c.transactionNumber(), c.archiveId(), earlier.getOrDefault(c.documentId(), List.of()))).toList();
+    }
+
+    /** Files attached to the transaction, contract documents among its evidence, and archive documents linked to it. */
+    private void addTransactionCandidates(String number, Map<UUID, Candidate> byDocument) {
+        Transaction t = transactionRepository.findByTransactionNumber(number)
+                .orElseThrow(() -> new IllegalArgumentException("Transaksi " + number + " tidak ditemukan"));
+        TransactionEvidence evidence = evidenceQueryService.evidenceFor(t.getId());
+        for (AttachedFile f : evidence.files()) {
+            byDocument.putIfAbsent(f.documentId(), candidate(f.documentId(), f.filename(),
+                    f.evidenceType() != null ? f.evidenceType().getIndonesianName() : "Belum diklasifikasikan",
+                    "Lampiran transaksi", t, null));
+        }
+        for (EvidenceItem item : evidence.evidence()) {
+            if (item.documentId() != null && !byDocument.containsKey(item.documentId())) {
+                Document d = documentRepository.findById(item.documentId()).orElseThrow();
+                byDocument.put(d.getId(), candidate(d.getId(), d.getOriginalFilename(), item.evidenceType().getIndonesianName(),
+                        "Kontrak " + item.reference(), t, null));
+            }
+        }
+        for (ArchiveDocument a : archiveService.forTransaction(t.getId())) {
+            byDocument.putIfAbsent(a.getDocument().getId(), archiveCandidate(a));
+        }
     }
 
     private Candidate candidate(UUID documentId, String filename, String kind, String origin, Transaction t, UUID archiveId) {

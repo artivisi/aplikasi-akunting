@@ -150,24 +150,32 @@ public class VendorService {
             throw new IllegalArgumentException(treatment.getIndonesianName()
                     + " tidak berlaku untuk " + type.getIndonesianName());
         }
-        String objectCode = vendor.getDefaultTaxObjectCode();
-        if (objectCode != null && !objectCode.isBlank()) {
-            TaxObjectCode code = TaxObjectCode.fromCode(objectCode);
-            if (code == null || treatment == null || code.getTaxType() != treatment.getTaxType()) {
-                throw new IllegalArgumentException("Kode objek pajak " + objectCode + " tidak sesuai perlakuan pajak penerima");
-            }
-        }
+        validateTaxObjectCode(vendor.getDefaultTaxObjectCode(), treatment);
         if (type == PayeeType.LUAR_NEGERI && (vendor.getCountryCode() == null || !vendor.getCountryCode().matches("[A-Z]{2}"))) {
             throw new IllegalArgumentException("Kode negara (2 huruf kapital) wajib diisi untuk penerima luar negeri");
         }
-        BigDecimal treatyRate = vendor.getTreatyRate();
-        if (treatyRate != null) {
-            if (type != PayeeType.LUAR_NEGERI) {
-                throw new IllegalArgumentException("Tarif P3B hanya berlaku untuk penerima luar negeri");
-            }
-            if (treatyRate.signum() < 0 || treatyRate.compareTo(new BigDecimal("100")) > 0) {
-                throw new IllegalArgumentException("Tarif P3B harus antara 0 dan 100");
-            }
+        validateTreatyRate(vendor.getTreatyRate(), type);
+    }
+
+    private static void validateTaxObjectCode(String objectCode, WithholdingTreatment treatment) {
+        if (objectCode == null || objectCode.isBlank()) {
+            return;
+        }
+        TaxObjectCode code = TaxObjectCode.fromCode(objectCode);
+        if (code == null || treatment == null || code.getTaxType() != treatment.getTaxType()) {
+            throw new IllegalArgumentException("Kode objek pajak " + objectCode + " tidak sesuai perlakuan pajak penerima");
+        }
+    }
+
+    private static void validateTreatyRate(BigDecimal treatyRate, PayeeType type) {
+        if (treatyRate == null) {
+            return;
+        }
+        if (type != PayeeType.LUAR_NEGERI) {
+            throw new IllegalArgumentException("Tarif P3B hanya berlaku untuk penerima luar negeri");
+        }
+        if (treatyRate.signum() < 0 || treatyRate.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalArgumentException("Tarif P3B harus antara 0 dan 100");
         }
     }
 
