@@ -83,17 +83,7 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
         String adjustmentId = created.get("id").asText();
         assertThat(created.get("reviewRequired").asBoolean()).isFalse();
         assertThat(created.get("links")).hasSize(2);
-        JsonNode firstLink = created.get("links").get(0);
-        assertThat(firstLink.get("status").asText()).isEqualTo("POSTED");
-        assertThat(firstLink.get("transactionNumber").asText()).isNotBlank();
-        UUID firstLinked = UUID.fromString(firstLink.get("transactionId").asText());
-        List<String> lineNumbers = jdbcTemplate.queryForList(
-                "SELECT journal_number FROM journal_entries WHERE id_transaction = ? ORDER BY journal_number",
-                String.class, firstLinked);
-        assertThat(lineNumbers).hasSizeGreaterThanOrEqualTo(2).allMatch(n -> n.matches("JE-\\d{4}-\\d+-\\d{2}"));
-        String journalNumber = lineNumbers.get(0).substring(0, lineNumbers.get(0).length() - 3);
-        assertThat(firstLink.get("journalNumbers")).hasSize(1);
-        assertThat(firstLink.get("journalNumbers").get(0).asText()).isEqualTo(journalNumber);
+        assertLinkCarriesJournalNumber(created.get("links").get(0));
 
         // update without links keeps them
         Map<String, Object> noLinks = adjustment("731042", null);
@@ -109,17 +99,7 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
         assertThat(json(api.get("/api/fiscal-adjustments/transaction-flags?year=2205", auth(token)), 200))
                 .hasSize(1);
 
-        JsonNode generated = json(api.post("/api/fiscal-adjustments/generate?year=2205", auth(token)), 200);
-        JsonNode flagDraft = null;
-        for (JsonNode d : generated.get("drafts")) {
-            if (PASAL.equals(d.get("pasal").asText())) {
-                flagDraft = d;
-            }
-        }
-        assertThat(flagDraft).as("draft from the flagged transaction in %s", generated).isNotNull();
-        assertThat(new BigDecimal(flagDraft.get("amount").asText())).isEqualByComparingTo("1591500");
-        assertThat(flagDraft.get("links").get(0).get("transactionId").asText()).isEqualTo(a.toString());
-        assertThat(generated.get("flagsCoveredByAccount")).isEmpty();
+        assertGeneratedDraftLinks(token, a);
 
         // void a linked transaction: the confirmed adjustment needs review, amount unchanged
         transactionService.voidTransaction(c, VoidReason.INPUT_ERROR, "uji", "admin");
@@ -139,6 +119,35 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
                 .isEqualTo(204);
         assertThat(api.delete("/api/fiscal-adjustments/transaction-flags/" + a + "?accountCode=" + DEDUCTIBLE, auth(token)).status())
                 .isEqualTo(404);
+    }
+
+    /** A link names its transaction's journal number: the journal_number of its lines without the -NN suffix. */
+    private void assertLinkCarriesJournalNumber(JsonNode link) {
+        assertThat(link.get("status").asText()).isEqualTo("POSTED");
+        assertThat(link.get("transactionNumber").asText()).isNotBlank();
+        UUID linked = UUID.fromString(link.get("transactionId").asText());
+        List<String> lineNumbers = jdbcTemplate.queryForList(
+                "SELECT journal_number FROM journal_entries WHERE id_transaction = ? ORDER BY journal_number",
+                String.class, linked);
+        assertThat(lineNumbers).hasSizeGreaterThanOrEqualTo(2).allMatch(n -> n.matches("JE-\\d{4}-\\d+-\\d{2}"));
+        String journalNumber = lineNumbers.get(0).substring(0, lineNumbers.get(0).length() - 3);
+        assertThat(link.get("journalNumbers")).hasSize(1);
+        assertThat(link.get("journalNumbers").get(0).asText()).isEqualTo(journalNumber);
+    }
+
+    /** Generating 2205 drafts one adjustment from the flagged transaction, linked to it. */
+    private void assertGeneratedDraftLinks(String token, UUID flaggedTransaction) throws Exception {
+        JsonNode generated = json(api.post("/api/fiscal-adjustments/generate?year=2205", auth(token)), 200);
+        JsonNode flagDraft = null;
+        for (JsonNode d : generated.get("drafts")) {
+            if (PASAL.equals(d.get("pasal").asText())) {
+                flagDraft = d;
+            }
+        }
+        assertThat(flagDraft).as("draft from the flagged transaction in %s", generated).isNotNull();
+        assertThat(new BigDecimal(flagDraft.get("amount").asText())).isEqualByComparingTo("1591500");
+        assertThat(flagDraft.get("links").get(0).get("transactionId").asText()).isEqualTo(flaggedTransaction.toString());
+        assertThat(generated.get("flagsCoveredByAccount")).isEmpty();
     }
 
     @Test

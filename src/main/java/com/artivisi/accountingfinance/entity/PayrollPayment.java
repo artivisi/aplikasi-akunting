@@ -93,6 +93,6 @@ public class PayrollPayment {
 
     @PrePersist
     void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = LocalDateTime.now(java.time.ZoneId.systemDefault());
     }
 }

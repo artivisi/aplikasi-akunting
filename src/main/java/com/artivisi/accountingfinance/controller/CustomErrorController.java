@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -30,10 +31,10 @@ public class CustomErrorController implements ErrorController {
     private static final int NONCE_LENGTH = 16;
     private final CspNonceHeaderWriter cspHeaderWriter = new CspNonceHeaderWriter();
 
-    // nosemgrep: java.spring.security.unrestricted-request-mapping.unrestricted-request-mapping
-    // Error controller must accept all HTTP methods to display errors for failed POST/PUT/DELETE requests.
-    // This is safe because it only reads error attributes and displays them - no state changes.
-    @RequestMapping("/error")
+    // Error controller accepts every method a request can fail with, to display errors for failed POST/PUT/DELETE
+    // requests. Safe: it only reads error attributes and displays them, no state changes.
+    @RequestMapping(value = "/error", method = {RequestMethod.GET, RequestMethod.HEAD, RequestMethod.POST,
+            RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE, RequestMethod.OPTIONS})
     public Object handleError(HttpServletRequest request, HttpServletResponse response, Model model) {
         // Ensure CSP headers are set
         ensureCspHeaders(request, response);

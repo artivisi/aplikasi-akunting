@@ -139,7 +139,7 @@ public class AlertService {
             throw new IllegalStateException("Aturan peringatan " + rule.getAlertType() + " gagal dievaluasi: " + e.getMessage(), e);
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.systemDefault());
         Optional<AlertEvent> open = alertEventRepository.findOpenByRuleId(rule.getId());
 
         if (evaluated == null) {

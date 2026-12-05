@@ -154,7 +154,7 @@ public class FiscalAdjustmentLinkService {
     }
 
     public List<TransactionFiscalFlag> flagsInYear(int year) {
-        return flagRepository.findByTransactionDateBetween(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31));
+        return flagRepository.findByTransactionDateBetween(LocalDate.of(year, java.time.Month.JANUARY, 1), LocalDate.of(year, java.time.Month.DECEMBER, 31));
     }
 
     /** Creates or replaces the flag of the transaction on the account. */

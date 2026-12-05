@@ -191,15 +191,20 @@ public class DocumentService {
         return document;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public Document saveFromBytes(byte[] bytes, String filename, String contentType, String uploadedBy) throws IOException {
-        return saveFromBytes(bytes, filename, contentType, uploadedBy, null);
+        return storeBytes(bytes, filename, contentType, uploadedBy, null);
     }
 
     /** As {@link #saveFromBytes(byte[], String, String, String)}, with the content type checked against permittedTypes. */
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public Document saveFromBytes(byte[] bytes, String filename, String contentType, String uploadedBy,
                                   java.util.Collection<String> permittedTypes) throws IOException {
+        return storeBytes(bytes, filename, contentType, uploadedBy, permittedTypes);
+    }
+
+    private Document storeBytes(byte[] bytes, String filename, String contentType, String uploadedBy,
+                                java.util.Collection<String> permittedTypes) throws IOException {
         String storagePath = permittedTypes == null
                 ? storageService.storeFromBytes(bytes, filename, contentType)
                 : storageService.storeFromBytes(bytes, filename, contentType, permittedTypes);

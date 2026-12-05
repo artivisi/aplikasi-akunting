@@ -111,12 +111,14 @@ public class TaxReferenceApiController {
     @ApiResponse(responseCode = "400", description = "Neither or both of period and year")
     public ResponseEntity<CheckResponse> check(@RequestParam(required = false) String period,
                                                @RequestParam(required = false) Integer year) {
-        if ((period == null) == (year == null)) {
+        List<PeriodCheck> periods;
+        if (period != null && year == null) {
+            periods = List.of(taxFilingCheckService.check(parsePeriod(period)));
+        } else if (period == null && year != null) {
+            periods = taxFilingCheckService.checkYear(year);
+        } else {
             throw new IllegalArgumentException("Isi period (YYYY-MM) atau year (YYYY), salah satu");
         }
-        List<PeriodCheck> periods = period != null
-                ? List.of(taxFilingCheckService.check(parsePeriod(period)))
-                : taxFilingCheckService.checkYear(year);
         return ResponseEntity.ok(new CheckResponse(taxFilingCheckService.tolerance(),
                 periods.stream().mapToLong(PeriodCheck::openCount).sum(), periods));
     }

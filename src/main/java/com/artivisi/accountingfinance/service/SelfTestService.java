@@ -222,6 +222,17 @@ public class SelfTestService {
 
     // ==================== trace ====================
 
+    private void assetMovementRows(int year, boolean additions, List<TraceRow> book, List<TraceRow> tax) {
+        book.addAll(ledgerAssetRows(year, additions).bookRows());
+        for (AssetCostMovement a : assetRegisterQueryService.costMovementByAsset(year)) {
+            BigDecimal amount = additions ? a.movement().additions() : a.movement().disposals();
+            if (amount.signum() != 0) {
+                tax.add(new TraceRow(SOURCE_ASSET, a.assetId(), null, null,
+                        additions ? a.purchaseDate() : a.disposalDate(), null, a.assetCode(), a.assetName(), amount));
+            }
+        }
+    }
+
     /** Rows behind one row of {@link #report(int)}. month 0 is the whole year; 1-12 only on per-masa lines. */
     public Trace trace(int year, SelfTestLine line, int month) {
         validateMonth(line, month);
@@ -247,17 +258,8 @@ public class SelfTestService {
             });
             case SERVICE_VS_PPH23_DPP -> withholdingRows(SelfTestRole.SERVICE_PPH23, TaxType.PPH_23, start, end, book, tax);
             case RENT_VS_PPH42_DPP -> withholdingRows(SelfTestRole.RENT_PPH42, TaxType.PPH_42, start, end, book, tax);
-            case FIXED_ASSET_ADDITIONS, FIXED_ASSET_DISPOSALS -> {
-                boolean additions = line == SelfTestLine.FIXED_ASSET_ADDITIONS;
-                book.addAll(ledgerAssetRows(year, additions).bookRows());
-                for (AssetCostMovement a : assetRegisterQueryService.costMovementByAsset(year)) {
-                    BigDecimal amount = additions ? a.movement().additions() : a.movement().disposals();
-                    if (amount.signum() != 0) {
-                        tax.add(new TraceRow(SOURCE_ASSET, a.assetId(), null, null,
-                                additions ? a.purchaseDate() : a.disposalDate(), null, a.assetCode(), a.assetName(), amount));
-                    }
-                }
-            }
+            case FIXED_ASSET_ADDITIONS -> assetMovementRows(year, true, book, tax);
+            case FIXED_ASSET_DISPOSALS -> assetMovementRows(year, false, book, tax);
             case CAPITAL_MOVEMENT -> journalEntryRepository.findPostedLinesByAccountTypeExcludingClosing(AccountType.EQUITY, start, end)
                     .forEach(j -> book.add(journalRow(j, debitMinusCredit(j).negate())));
             case NON_OPERATING_ASSET_MOVEMENT -> roleLines(SelfTestRole.NON_OPERATING_ASSET, start, end)

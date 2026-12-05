@@ -205,11 +205,18 @@ public class TaxInquiryService {
     public TaxInquiryItem addItem(UUID caseId, String description, SelfTestLine line, Integer month, String username) {
         requireUser(username);
         TaxInquiryCase c = requireNotClosed(caseId);
-        if ((line == null) != (month == null)) {
-            throw new IllegalArgumentException("Baris uji mandiri dan bulannya diisi bersama");
-        }
-        if (line != null && (month < 0 || month > 12 || (!line.isPerMasa() && month != 0))) {
-            throw new IllegalArgumentException("Bulan " + month + " tidak berlaku untuk " + line.getTitle());
+        if (line == null) {
+            if (month != null) {
+                throw new IllegalArgumentException("Baris uji mandiri dan bulannya diisi bersama");
+            }
+        } else {
+            if (month == null) {
+                throw new IllegalArgumentException("Baris uji mandiri dan bulannya diisi bersama");
+            }
+            int m = month;
+            if (m < 0 || m > 12 || (!line.isPerMasa() && m != 0)) {
+                throw new IllegalArgumentException("Bulan " + m + " tidak berlaku untuk " + line.getTitle());
+            }
         }
         TaxInquiryItem item = new TaxInquiryItem();
         item.setInquiryCase(c);

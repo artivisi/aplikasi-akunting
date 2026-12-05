@@ -81,6 +81,18 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Reported lines, Coretax imports and every line status for one masa")
     void apiFlow() throws Exception {
+        marchFilings();
+        marchFakturImports();
+        marchReimportAndLedger();
+        marchBupotAndExplanation();
+        UUID sale = aprilFp03();
+        aprilBupot(sale);
+        aprilRent();
+        aprilRentReclass();
+
+    }
+
+    private void marchFilings() throws Exception {
         jdbcTemplate.update("UPDATE chart_of_accounts SET self_test_role = NULL WHERE self_test_role = 'PREPAID_PPH25'");
 
         JsonNode empty = check("2019-03");
@@ -120,10 +132,11 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         pph25.put("reportedLines", Map.of("angsuran", 500000));
         APIResponse pph25Created = post("/api/tax-filings", pph25);
         assertThat(pph25Created.status()).as(pph25Created.text()).isEqualTo(201);
+    }
 
+    private void marchFakturImports() throws Exception {
         // Faktur keluaran with an FP-03 that Balaka does not know
-        Map<String, Object> fp01 = faktur("010.000-09.00000001", "2019-03-10", "01", 10000000, 1100000);
-        fp01.put("raw", Map.of("NomorFaktur", "010.000-09.00000001", "Kolom Lain", "apa adanya"));
+        Map<String, Object> fp01 = fp01();
         Map<String, Object> fp03 = faktur("030.000-09.00000002", "2019-03-25", "03", 2000000, 220000);
         fp03.put("referensi", "INV-LUAR-01");
         APIResponse firstImport = put("/api/tax-reference/faktur-keluaran?period=2019-03", reference(List.of(fp01, fp03)));
@@ -154,10 +167,12 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         JsonNode stored = read(get("/api/tax-reference/faktur-keluaran?period=2019-03"));
         assertThat(stored.get("rows").get(0).get("raw").get("Kolom Lain").asText()).isEqualTo("apa adanya");
         assertThat(stored.get("rows").get(0).get("data").has("raw")).isFalse();
+    }
 
+    private void marchReimportAndLedger() throws Exception {
         // Re-import without the FP-03 replaces the masa; sent with the export file
         byte[] file = "NomorFaktur;DPP\n010.000-09.00000001;10000000\n".getBytes(StandardCharsets.UTF_8);
-        byte[] data = objectMapper.writeValueAsBytes(reference(List.of(fp01)));
+        byte[] data = objectMapper.writeValueAsBytes(reference(List.of(fp01())));
         APIResponse reimport = api.put("/api/tax-reference/faktur-keluaran?period=2019-03", bearer().setMultipart(FormData.create()
                 .set("data", new FilePayload("data.json", "application/json", data))
                 .set("file", new FilePayload("faktur-keluaran.csv", "text/csv", file))));
@@ -194,7 +209,9 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(installment.get("status").asText()).isEqualTo("DIFFERENCE");
         assertThat(installment.get("djpAmount").decimalValue()).isEqualByComparingTo("400000");
         assertThat(installment.get("reportedAmount").decimalValue()).isEqualByComparingTo("500000");
+    }
 
+    private void marchBupotAndExplanation() throws Exception {
         // Bupot received without a matching invoice
         Map<String, Object> bupot = new LinkedHashMap<>();
         bupot.put("nomorBupot", "BP23-2019-0001");
@@ -230,7 +247,9 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         JsonNode year = read(get("/api/close-checks/tax-filings?year=2019"));
         assertThat(year.get("periods")).hasSize(12);
         assertThat(year.get("tolerance").decimalValue()).isEqualByComparingTo("0");
+    }
 
+    private UUID aprilFp03() throws Exception {
         // April: FP-03 faktur booked with DPP nilai lain 11/12; SPT and Coretax carry harga jual
         UUID sale = journal("2019-04-05", "Jasa ke pemungut April", Map.of("1.1.10", "13320000"),
                 Map.of("4.1.02", "12000000", "2.1.03", "1320000"));
@@ -255,7 +274,10 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         APIResponse aprilFakturs = put("/api/tax-reference/faktur-keluaran?period=2019-04",
                 reference(List.of(faktur("030.000-19.00000031", "2019-04-05", "03", 12000000, 1320000))));
         assertThat(aprilFakturs.status()).as(aprilFakturs.text()).isEqualTo(200);
+        return sale;
+    }
 
+    private void aprilBupot(UUID sale) throws Exception {
         // Bupot without dokumen dasar, NPWP in 16 digits against the 15-digit NPWP on the faktur detail; the
         // AMENDMENT replaces the NORMAL bupot of the same number.
         Map<String, Object> original = bupot("BP23-2019-0004", "2019-04-20", "0012345678901234", 12000000, 999);
@@ -297,7 +319,9 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(twoItems.get(1).get("documentNumber").asText()).isEqualTo("BP23-2019-0005");
         assertThat(twoItems.get(1).get("bookAmount").isNull()).isTrue();
         assertThat(twoItems.get(1).get("note").asText()).startsWith("Tidak ada invoice atau transaksi pendapatan");
+    }
 
+    private void aprilRent() throws Exception {
         // PPh Final 4(2) on rent, April: yearly rent paid in advance with 10% withheld, its monthly amortisation (not a
         // rent journal), and a rent paid without withholding.
         String prepaidRent = prepaidRentAccount();
@@ -334,7 +358,9 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(gudangItem.get("bookAmount").decimalValue()).isEqualByComparingTo("100000");
         assertThat(gudangItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
         assertThat(gudangItem.get("note").asText()).contains("Sewa bruto 1000000");
+    }
 
+    private void aprilRentReclass() throws Exception {
         // The warehouse cost turns out not to be rent: a reclass out of the rent account in the same masa removes it
         // from the base. The original journal stays (bank-reconciled).
         UUID reclass = journal("2019-04-15", "Reklas sewa gudang ke beban telekomunikasi", Map.of("5.1.06", "1000000"),
@@ -350,6 +376,12 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(reclassItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
         assertThat(reclassItem.get("difference").decimalValue()).isEqualByComparingTo("100000");
         assertThat(reclassItem.get("note").asText()).startsWith("Reklasifikasi keluar dari akun sewa 1000000");
+    }
+
+    private static Map<String, Object> fp01() {
+        Map<String, Object> fp01 = faktur("010.000-09.00000001", "2019-03-10", "01", 10000000, 1100000);
+        fp01.put("raw", Map.of("NomorFaktur", "010.000-09.00000001", "Kolom Lain", "apa adanya"));
+        return fp01;
     }
 
     private String prepaidRentAccount() {

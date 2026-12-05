@@ -63,20 +63,21 @@ public class WithholdingPaymentService {
     private final WithholdingAccountResolver accountResolver;
     private final EntityManager entityManager;
 
-    /**
-     * @param treatment        null takes the payee's default; both null is an error
-     * @param taxObjectCode    null takes the payee's default; both null is an error
-     * @param grossAmount      withholding base
-     * @param expenseAccountId account debited; must be null when billId is set (the payable is debited instead)
-     * @param billId           optional approved bill this payment settles
-     * @param settledAmount    bill amount settled, including PPN; required with billId, must be null without it
-     * @param paymentMethod    required with billId, recorded on the BillPayment at posting
-     */
     @Builder
-    public record CreatePayment(UUID vendorId, WithholdingTreatment treatment, String taxObjectCode, LocalDate paymentDate,
-                                BigDecimal grossAmount, UUID expenseAccountId, UUID bankAccountId, UUID billId,
-                                BigDecimal settledAmount, PaymentMethod paymentMethod, String referenceNumber,
-                                String description, String createdBy) {}
+    public record CreatePayment(
+            UUID vendorId,
+            WithholdingTreatment treatment,  // null takes the payee's default; both null is an error
+            String taxObjectCode,            // null takes the payee's default; both null is an error
+            LocalDate paymentDate,
+            BigDecimal grossAmount,          // withholding base
+            UUID expenseAccountId,           // account debited; must be null when billId is set (the payable is debited instead)
+            UUID bankAccountId,
+            UUID billId,                     // optional approved bill this payment settles
+            BigDecimal settledAmount,        // bill amount settled, including PPN; required with billId, null without it
+            PaymentMethod paymentMethod,     // required with billId, recorded on the BillPayment at posting
+            String referenceNumber,
+            String description,
+            String createdBy) {}
 
     public WithholdingPayment create(CreatePayment command) {
         require(command.vendorId(), "Penerima wajib diisi");

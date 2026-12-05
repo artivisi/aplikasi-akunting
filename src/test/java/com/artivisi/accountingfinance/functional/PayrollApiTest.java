@@ -330,7 +330,7 @@ class PayrollApiTest extends PlaywrightTestBase {
 
         APIResponse payslip = get("/api/payroll/" + approvedId + "/payslip/" + employeeId + "/pdf");
         assertThat(payslip.status()).as(payslip.text()).isEqualTo(200);
-        assertThat(payslip.headers().get("content-type")).isEqualTo("application/pdf");
+        assertThat(payslip.headers()).containsEntry("content-type", "application/pdf");
         assertThat(new String(payslip.body(), 0, 4, java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
         assertThat(get("/api/payroll/" + approvedId + "/payslip/" + UUID.randomUUID() + "/pdf").status()).isEqualTo(404);
 
@@ -354,7 +354,7 @@ class PayrollApiTest extends PlaywrightTestBase {
         String postedEmployee = parse(get("/api/payroll/" + postedId)).get("details").get(0).get("employeeId").asText();
         APIResponse a1 = get("/api/payroll/employees/" + postedEmployee + "/1721-a1/pdf?year=2028");
         assertThat(a1.status()).as(a1.text()).isEqualTo(200);
-        assertThat(a1.headers().get("content-type")).isEqualTo("application/pdf");
+        assertThat(a1.headers()).containsEntry("content-type", "application/pdf");
         assertThat(a1.headers().get("content-disposition")).startsWith("attachment;").contains("1721-A1-").contains("-2028.pdf");
         assertThat(get("/api/payroll/employees/" + postedEmployee + "/1721-a1/pdf?year=2099").status()).isEqualTo(404);
     }
@@ -371,8 +371,8 @@ class PayrollApiTest extends PlaywrightTestBase {
 
     private void assertFile(APIResponse response, String contentType, String filename, String magic) {
         assertThat(response.status()).as(response.text()).isEqualTo(200);
-        assertThat(response.headers().get("content-type")).isEqualTo(contentType);
-        assertThat(response.headers().get("content-disposition")).isEqualTo("attachment; filename=\"" + filename + "\"");
+        assertThat(response.headers()).containsEntry("content-type", contentType);
+        assertThat(response.headers()).containsEntry("content-disposition", "attachment; filename=\"" + filename + "\"");
         assertThat(new String(response.body(), 0, magic.length(), java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo(magic);
     }
 

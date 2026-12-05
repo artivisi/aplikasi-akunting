@@ -8,18 +8,33 @@ import java.util.List;
  * every row; {@link #dateField} must fall in the imported masa.
  */
 public enum TaxReferenceType {
-    FAKTUR_KELUARAN("faktur-keluaran", "Faktur keluaran", "tanggalFaktur",
-            List.of("nomorFaktur", "tanggalFaktur", "kodeTransaksi", "dpp", "ppn", "status"),
-            List.of("dpp", "dppNilaiLain", "ppn", "ppnbm")),
-    FAKTUR_MASUKAN("faktur-masukan", "Faktur masukan", "tanggalFaktur",
-            List.of("nomorFaktur", "tanggalFaktur", "kodeTransaksi", "dpp", "ppn", "status"),
-            List.of("dpp", "dppNilaiLain", "ppn", "ppnbm")),
+    FAKTUR_KELUARAN("faktur-keluaran", "Faktur keluaran", F.TANGGAL_FAKTUR,
+            List.of(F.NOMOR_FAKTUR, F.TANGGAL_FAKTUR, F.KODE_TRANSAKSI, F.DPP, F.PPN, F.STATUS),
+            List.of(F.DPP, F.DPP_NILAI_LAIN, F.PPN, F.PPNBM)),
+    FAKTUR_MASUKAN("faktur-masukan", "Faktur masukan", F.TANGGAL_FAKTUR,
+            List.of(F.NOMOR_FAKTUR, F.TANGGAL_FAKTUR, F.KODE_TRANSAKSI, F.DPP, F.PPN, F.STATUS),
+            List.of(F.DPP, F.DPP_NILAI_LAIN, F.PPN, F.PPNBM)),
     BUPOT_DITERIMA("bupot-diterima", "Bukti potong diterima", "tanggalBupot",
-            List.of("nomorBupot", "tanggalBupot", "npwpPemotong", "jenisPajak", "dpp", "pph", "status"),
-            List.of("dpp", "tarif", "pph")),
+            List.of("nomorBupot", "tanggalBupot", "npwpPemotong", "jenisPajak", F.DPP, "pph", F.STATUS),
+            List.of(F.DPP, "tarif", "pph")),
     BUKU_BESAR("buku-besar", "Buku besar wajib pajak", "transactionDate",
             List.of("transactionDate", "accountingTypeCode", "amount", "periodCode", "revenueCode", "paymentCode"),
             List.of("amount", "amountLeft"));
+
+    /** Field names shared by several lists; enum constants cannot read the enum's own static fields. */
+    private static final class F {
+        static final String NOMOR_FAKTUR = "nomorFaktur";
+        static final String TANGGAL_FAKTUR = "tanggalFaktur";
+        static final String KODE_TRANSAKSI = "kodeTransaksi";
+        static final String DPP = "dpp";
+        static final String DPP_NILAI_LAIN = "dppNilaiLain";
+        static final String PPN = "ppn";
+        static final String PPNBM = "ppnbm";
+        static final String STATUS = "status";
+
+        private F() {
+        }
+    }
 
     private final String slug;
     private final String label;

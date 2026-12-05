@@ -87,7 +87,7 @@ public class PayrollController {
         if (Boolean.TRUE.equals(outstandingNetPay)) {
             List<PayrollRun> runs = payrollPaymentService.runsWithOutstandingNetPay();
             int from = (int) Math.min(pageable.getOffset(), runs.size());
-            int to = Math.min(from + size, runs.size());
+            int to = (int) Math.min((long) from + size, runs.size());
             payrollRuns = new org.springframework.data.domain.PageImpl<>(runs.subList(from, to), pageable, runs.size());
         } else {
             payrollRuns = payrollService.findByStatus(status, pageable);

@@ -67,7 +67,7 @@ public class PayrollPaymentController {
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
-        return "redirect:/payroll/" + id + "#payments-section";
+        return paymentsSection(id);
     }
 
     @PostMapping("/{id}/payments/{paymentId}/delete")
@@ -78,7 +78,7 @@ public class PayrollPaymentController {
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
-        return "redirect:/payroll/" + id + "#payments-section";
+        return paymentsSection(id);
     }
 
     // ==================== Reclassify ====================
@@ -108,7 +108,7 @@ public class PayrollPaymentController {
                     transactionId, liability, amount, blankToNull(expenseAccountCode), blankToNull(notes),
                     Boolean.TRUE.equals(autoPost)), principal.getName());
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS, message(result));
-            return "redirect:/payroll/" + runId + "#payments-section";
+            return paymentsSection(runId);
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
             return "redirect:/payroll/payments/reclassify?transactionId=" + transactionId;
@@ -177,5 +177,9 @@ public class PayrollPaymentController {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static String paymentsSection(UUID runId) {
+        return "redirect:/payroll/" + runId + "#payments-section";
     }
 }

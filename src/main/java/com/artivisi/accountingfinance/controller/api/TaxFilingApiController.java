@@ -277,11 +277,19 @@ public class TaxFilingApiController {
     }
 
     private int parseYear(String period) {
+        requirePeriodFormat(period);
         return Integer.parseInt(period.substring(0, 4));
     }
 
     private Integer parseMonth(String period) {
+        requirePeriodFormat(period);
         return period.length() == 4 ? null : Integer.valueOf(period.substring(5, 7));
+    }
+
+    private static void requirePeriodFormat(String period) {
+        if (period == null || !period.matches(PERIOD_PATTERN)) {
+            throw new IllegalArgumentException("Periode harus YYYY atau YYYY-MM: " + period);
+        }
     }
 
     // ==================== DTOs ====================

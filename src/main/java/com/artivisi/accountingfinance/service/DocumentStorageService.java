@@ -313,9 +313,11 @@ public class DocumentStorageService {
         Files.write(targetPath, contentToStore);
 
         if (fileEncryptionService.isEncryptionEnabled()) {
-            log.debug("Stored encrypted file from bytes: {} -> {}", LogSanitizer.filename(filename), targetPath);
+            log.debug("Stored encrypted file from bytes: {} -> {}", LogSanitizer.filename(filename),
+                    LogSanitizer.sanitize(targetPath.toString()));
         } else {
-            log.debug("Stored file from bytes (unencrypted): {} -> {}", LogSanitizer.filename(filename), targetPath);
+            log.debug("Stored file from bytes (unencrypted): {} -> {}", LogSanitizer.filename(filename),
+                    LogSanitizer.sanitize(targetPath.toString()));
         }
 
         return subPath + "/" + storedFilename;

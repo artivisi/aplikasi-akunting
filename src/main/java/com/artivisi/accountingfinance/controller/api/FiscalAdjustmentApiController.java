@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.controller.api;
 
+import com.artivisi.accountingfinance.security.LogSanitizer;
 import com.artivisi.accountingfinance.entity.FiscalAdjustmentTransaction;
 import com.artivisi.accountingfinance.entity.Transaction;
 import com.artivisi.accountingfinance.entity.TransactionFiscalFlag;
@@ -195,7 +196,7 @@ public class FiscalAdjustmentApiController {
     @ApiResponse(responseCode = "204", description = "Flag removed")
     @ApiResponse(responseCode = "404", description = "No flag for this transaction and account")
     public ResponseEntity<Void> deleteFlag(@PathVariable UUID transactionId, @RequestParam String accountCode) {
-        log.info("API: Remove fiscal flag - transactionId={}, account={}", transactionId, accountCode);
+        log.info("API: Remove fiscal flag - transactionId={}, account={}", transactionId, LogSanitizer.sanitize(accountCode));
         fiscalAdjustmentLinkService.deleteFlag(transactionId, accountCode);
         return ResponseEntity.noContent().build();
     }

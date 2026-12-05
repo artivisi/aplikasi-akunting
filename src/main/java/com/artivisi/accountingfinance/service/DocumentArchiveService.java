@@ -396,7 +396,9 @@ public class DocumentArchiveService {
         if (!errors.isEmpty()) {
             return null;
         }
-        return new ValidRow(rowNo, path, content, contentType, year, type, source, downloadedOn, docNumber, counterparty,
+        // year is set whenever errors is empty
+        return new ValidRow(rowNo, path, content, contentType, java.util.Objects.requireNonNull(year, "year"), type,
+                source, downloadedOn, docNumber, counterparty,
                 amount, value(record, "description"), transaction, line, extraction, checksum);
     }
 

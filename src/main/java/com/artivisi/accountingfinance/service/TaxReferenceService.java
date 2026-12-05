@@ -81,13 +81,32 @@ public class TaxReferenceService {
         if (input.rows() == null) {
             throw new IllegalArgumentException("rows wajib diisi; kirim [] bila tidak ada data pada masa ini");
         }
+        TaxReferenceImport batch = newBatch(type, period, input, username);
+        Document document = exportDocument(file, documentId, username);
+        batch.setDocument(document);
+        batch.setFileSha256(document == null ? null : document.getChecksumSha256());
+
+        int replaced = 0;
+        Optional<TaxReferenceImport> existing = importRepository.findWithRows(type, period.getYear(), period.getMonthValue());
+        if (existing.isPresent()) {
+            replaced = existing.get().getRowCount();
+            importRepository.delete(existing.get());
+            importRepository.flush();
+        }
+        TaxReferenceImport saved = importRepository.save(batch);
+        log.info("Coretax {} {} imported: {} rows, replaced {}", type, period, saved.getRowCount(), replaced);
+        return new ImportResult(type, period, saved.getRowCount(), replaced, saved.getImportedAt(), document,
+                saved.getFileSha256());
+    }
+
+    private static TaxReferenceImport newBatch(TaxReferenceType type, YearMonth period, ImportInput input, String username) {
         TaxReferenceImport batch = new TaxReferenceImport();
         batch.setRefType(type);
         batch.setPeriodYear(period.getYear());
         batch.setPeriodMonth(period.getMonthValue());
         batch.setSource(input.source().trim());
         batch.setExportedAt(input.exportedAt());
-        batch.setImportedAt(LocalDateTime.now());
+        batch.setImportedAt(LocalDateTime.now(java.time.ZoneId.systemDefault()));
         batch.setImportedBy(username);
         int rowNo = 0;
         for (Map<String, Object> input1 : input.rows()) {
@@ -96,16 +115,25 @@ public class TaxReferenceService {
             row.setTaxReferenceImport(batch);
             row.setRowNo(rowNo);
             row.setData(normalize(type, period, rowNo, input1));
-            Object raw = input1.get(RAW);
-            if (raw != null && !(raw instanceof Map)) {
-                throw new IllegalArgumentException("Baris " + rowNo + ": raw harus berupa objek");
-            }
-            @SuppressWarnings("unchecked")
-            Map<String, Object> rawMap = (Map<String, Object>) raw;
-            row.setRaw(rawMap);
+            row.setRaw(raw(input1, rowNo));
             batch.getRows().add(row);
         }
         batch.setRowCount(rowNo);
+        return batch;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> raw(Map<String, Object> input, int rowNo) {
+        Object raw = input.get(RAW);
+        if (raw != null && !(raw instanceof Map)) {
+            throw new IllegalArgumentException("Baris " + rowNo + ": raw harus berupa objek");
+        }
+        return (Map<String, Object>) raw;
+    }
+
+    /** The optional Coretax export file: uploaded now (file), uploaded earlier (documentId), or none. */
+    private Document exportDocument(org.springframework.web.multipart.MultipartFile file, java.util.UUID documentId,
+                                    String username) {
         Document document = null;
         if (file != null) {
             if (file.isEmpty()) {
@@ -124,20 +152,7 @@ public class TaxReferenceService {
         } else if (documentId != null) {
             document = documentService.findById(documentId);
         }
-        batch.setDocument(document);
-        batch.setFileSha256(document == null ? null : document.getChecksumSha256());
-
-        int replaced = 0;
-        Optional<TaxReferenceImport> existing = find(type, period);
-        if (existing.isPresent()) {
-            replaced = existing.get().getRowCount();
-            importRepository.delete(existing.get());
-            importRepository.flush();
-        }
-        TaxReferenceImport saved = importRepository.save(batch);
-        log.info("Coretax {} {} imported: {} rows, replaced {}", type, period, saved.getRowCount(), replaced);
-        return new ImportResult(type, period, saved.getRowCount(), replaced, saved.getImportedAt(), document,
-                saved.getFileSha256());
+        return document;
     }
 
     private static Map<String, Object> normalize(TaxReferenceType type, YearMonth period, int rowNo, Map<String, Object> row) {
@@ -150,12 +165,7 @@ public class TaxReferenceService {
                 data.put(key, value);
             }
         });
-        for (String field : type.getRequiredFields()) {
-            Object value = data.get(field);
-            if (value == null || (value instanceof String text && text.isBlank())) {
-                throw new IllegalArgumentException("Baris " + rowNo + ": " + field + " wajib diisi");
-            }
-        }
+        requireFields(type, data, rowNo);
         for (String field : type.getNumericFields()) {
             if (data.containsKey(field)) {
                 data.put(field, number(data.get(field), rowNo, field));
@@ -168,22 +178,36 @@ public class TaxReferenceService {
         }
         data.put(type.getDateField(), date.toString());
         if (type == TaxReferenceType.BUKU_BESAR) {
-            String code = String.valueOf(data.get("periodCode"));
-            var matcher = PERIOD_CODE.matcher(code);
-            if (!matcher.matches()) {
-                throw new IllegalArgumentException("Baris " + rowNo + ": periodCode harus MMMMYYYY, diterima " + code);
-            }
-            int year = Integer.parseInt(matcher.group(3));
-            int startMonth = Integer.parseInt(matcher.group(1));
-            int endMonth = Integer.parseInt(matcher.group(2));
-            if (startMonth < 1 || startMonth > 12 || endMonth < startMonth || endMonth > 12) {
-                throw new IllegalArgumentException("Baris " + rowNo + ": periodCode " + code + " bukan rentang bulan");
-            }
-            data.put("periodCode", code);
-            data.put("periodStart", YearMonth.of(year, startMonth).atDay(1).toString());
-            data.put("periodEnd", YearMonth.of(year, endMonth).atEndOfMonth().toString());
+            putPeriodRange(data, rowNo);
         }
         return data;
+    }
+
+    private static void requireFields(TaxReferenceType type, Map<String, Object> data, int rowNo) {
+        for (String field : type.getRequiredFields()) {
+            Object value = data.get(field);
+            if (value == null || (value instanceof String text && text.isBlank())) {
+                throw new IllegalArgumentException("Baris " + rowNo + ": " + field + " wajib diisi");
+            }
+        }
+    }
+
+    /** Buku besar periodCode MMMMYYYY (start month, end month, year) to periodStart and periodEnd. */
+    private static void putPeriodRange(Map<String, Object> data, int rowNo) {
+        String code = String.valueOf(data.get("periodCode"));
+        var matcher = PERIOD_CODE.matcher(code);
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException("Baris " + rowNo + ": periodCode harus MMMMYYYY, diterima " + code);
+        }
+        int year = Integer.parseInt(matcher.group(3));
+        int startMonth = Integer.parseInt(matcher.group(1));
+        int endMonth = Integer.parseInt(matcher.group(2));
+        if (startMonth < 1 || startMonth > 12 || endMonth < startMonth || endMonth > 12) {
+            throw new IllegalArgumentException("Baris " + rowNo + ": periodCode " + code + " bukan rentang bulan");
+        }
+        data.put("periodCode", code);
+        data.put("periodStart", YearMonth.of(year, startMonth).atDay(1).toString());
+        data.put("periodEnd", YearMonth.of(year, endMonth).atEndOfMonth().toString());
     }
 
     private static BigDecimal number(Object value, int rowNo, String field) {

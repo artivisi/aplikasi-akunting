@@ -118,28 +118,7 @@ class PayrollPaymentTest extends PlaywrightTestBase {
         String draftPaymentId = draftResult.get("payment").get("id").asText();
         UUID draftTransactionId = UUID.fromString(draftResult.get("payment").get("transactionId").asText());
 
-        // The full amount again: the pending draft already counts, so this would pay twice.
-        APIResponse duplicate = post("/api/payroll/" + runId + "/payments",
-                payment("NET_PAY", "2207-02-03", bank.glCode(), accrued, BigDecimal.ZERO, null, false));
-        assertThat(duplicate.status()).as(duplicate.text()).isEqualTo(409);
-        assertThat(read(duplicate).get("message").asText()).contains("melebihi sisa").contains("menunggu posting " + half);
-
-        APIResponse feeWithoutAccount = post("/api/payroll/" + runId + "/payments",
-                payment("NET_PAY", "2207-02-03", bank.glCode(), BigDecimal.ONE, new BigDecimal("6500"), null, false));
-        assertThat(feeWithoutAccount.status()).as(feeWithoutAccount.text()).isEqualTo(400);
-        APIResponse notCashBank = post("/api/payroll/" + runId + "/payments",
-                payment("NET_PAY", "2207-02-03", FEE_ACCOUNT, BigDecimal.ONE, BigDecimal.ZERO, null, false));
-        assertThat(notCashBank.status()).as(notCashBank.text()).isEqualTo(400);
-
-        assertThat(outstandingRunIds()).contains(runId);
-
-        // A POSTED run without a journal, as imported from 21_payroll_runs.csv: no liability in the ledger.
-        UUID importedRun = jdbcTemplate.queryForObject("INSERT INTO payroll_runs (payroll_period, period_start, "
-                + "period_end, status, total_net_pay, posted_at) VALUES ('2207-06', '2207-06-01', '2207-06-30', "
-                + "'POSTED', 5000000, NOW()) RETURNING id", UUID.class);
-        assertThat(liability(read(get("/api/payroll/" + importedRun + "/payments")), "NET_PAY")
-                .get("outstanding").decimalValue()).isZero();
-        assertThat(outstandingRunIds()).doesNotContain(importedRun.toString());
+        assertRefused(runId, bank, accrued, half);
 
         APIResponse posted = post("/api/payroll/" + runId + "/payments",
                 payment("NET_PAY", "2207-02-04", bank.glCode(), rest, new BigDecimal("6500"), FEE_ACCOUNT, true));
@@ -160,6 +139,33 @@ class PayrollPaymentTest extends PlaywrightTestBase {
                 .setData(Map.of("description", "ubah")));
         assertThat(edit.status()).as(edit.text()).isIn(400, 409);
 
+        assertDeleteReleases(runId, draftPaymentId, draftTransactionId, half);
+        String postedPaymentId = postedResult.get("payment").get("id").asText();
+        APIResponse deletePosted = api.delete("/api/payroll/" + runId + "/payments/" + postedPaymentId, bearer());
+        assertThat(deletePosted.status()).as(deletePosted.text()).isEqualTo(409);
+    }
+
+    /** A duplicate of the pending draft, a fee without an account and a non-cash/bank account are refused. */
+    private void assertRefused(String runId, Bank bank, BigDecimal accrued, BigDecimal half) throws Exception {
+        // The full amount again: the pending draft already counts, so this would pay twice.
+        APIResponse duplicate = post("/api/payroll/" + runId + "/payments",
+                payment("NET_PAY", "2207-02-03", bank.glCode(), accrued, BigDecimal.ZERO, null, false));
+        assertThat(duplicate.status()).as(duplicate.text()).isEqualTo(409);
+        assertThat(read(duplicate).get("message").asText()).contains("melebihi sisa").contains("menunggu posting " + half);
+
+        APIResponse feeWithoutAccount = post("/api/payroll/" + runId + "/payments",
+                payment("NET_PAY", "2207-02-03", bank.glCode(), BigDecimal.ONE, new BigDecimal("6500"), null, false));
+        assertThat(feeWithoutAccount.status()).as(feeWithoutAccount.text()).isEqualTo(400);
+        APIResponse notCashBank = post("/api/payroll/" + runId + "/payments",
+                payment("NET_PAY", "2207-02-03", FEE_ACCOUNT, BigDecimal.ONE, BigDecimal.ZERO, null, false));
+        assertThat(notCashBank.status()).as(notCashBank.text()).isEqualTo(400);
+
+        assertThat(outstandingRunIds()).contains(runId);
+    }
+
+    /** Deleting the pending draft removes its transaction and returns its amount to outstanding. */
+    private void assertDeleteReleases(String runId, String draftPaymentId, UUID draftTransactionId, BigDecimal half)
+            throws Exception {
         APIResponse deleted = api.delete("/api/payroll/" + runId + "/payments/" + draftPaymentId, bearer());
         assertThat(deleted.status()).as(deleted.text()).isEqualTo(200);
         JsonNode afterDelete = liability(read(deleted), "NET_PAY");
@@ -167,10 +173,17 @@ class PayrollPaymentTest extends PlaywrightTestBase {
         assertThat(afterDelete.get("outstanding").decimalValue()).isEqualByComparingTo(half);
         assertThat(transactionRepository.findById(draftTransactionId)).isEmpty();
         assertThat(outstandingRunIds()).contains(runId);
+    }
 
-        String postedPaymentId = postedResult.get("payment").get("id").asText();
-        APIResponse deletePosted = api.delete("/api/payroll/" + runId + "/payments/" + postedPaymentId, bearer());
-        assertThat(deletePosted.status()).as(deletePosted.text()).isEqualTo(409);
+    @Test
+    @DisplayName("A POSTED run without a journal (imported from 21_payroll_runs.csv) has no outstanding liability")
+    void postedRunWithoutJournal() throws Exception {
+        UUID importedRun = jdbcTemplate.queryForObject("INSERT INTO payroll_runs (payroll_period, period_start, "
+                + "period_end, status, total_net_pay, posted_at) VALUES ('2207-06', '2207-06-01', '2207-06-30', "
+                + "'POSTED', 5000000, NOW()) RETURNING id", UUID.class);
+        assertThat(liability(read(get("/api/payroll/" + importedRun + "/payments")), "NET_PAY")
+                .get("outstanding").decimalValue()).isZero();
+        assertThat(outstandingRunIds()).doesNotContain(importedRun.toString());
     }
 
     @Test
@@ -225,8 +238,10 @@ class PayrollPaymentTest extends PlaywrightTestBase {
         String runId = postedRun("2207-03");
         Bank bank = newBank();
         UUID statementId = importStatement(bank, "2207-04-01", "2207-04-30", "50000000", "47993500",
-                "Tanggal,Keterangan,Cabang,Debit,Credit,Saldo\n"
-                        + "05/04/2207,\"Transfer Gaji Maret\",0316,2006500.00,,47993500.00\n");
+                """
+                Tanggal,Keterangan,Cabang,Debit,Credit,Saldo
+                05/04/2207,"Transfer Gaji Maret",0316,2006500.00,,47993500.00
+                """);
         UUID reconId = createRecon(statementId);
         BankStatementItem item = statementItemRepository.findByBankStatementIdOrderByLineNumberAsc(statementId).get(0);
         Map<String, Object> request = bankLine(reconId, item.getId(), "NET_PAY");

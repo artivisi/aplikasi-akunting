@@ -104,7 +104,7 @@ public class PayrollPaymentService {
 
     @Transactional(readOnly = true)
     public RunPayments payments(UUID runId) {
-        return summarize(findRun(runId));
+        return summary(findRun(runId));
     }
 
     /**
@@ -114,38 +114,33 @@ public class PayrollPaymentService {
      */
     @Transactional(readOnly = true)
     public RunPayments summarize(PayrollRun run) {
+        return summary(run);
+    }
+
+    private RunPayments summary(PayrollRun run) {
         if (run.getStatus() != PayrollStatus.POSTED) {
             return new RunPayments(run, List.of(), List.of());
         }
-        Map<PayrollLiability, ChartOfAccount> accounts = liabilityAccounts();
         List<PayrollPayment> payments = payrollPaymentRepository.findByRunId(run.getId());
+        List<JournalEntry> entries = run.getTransaction() == null ? List.of() : run.getTransaction().getJournalEntries();
         List<LiabilityBalance> balances = new ArrayList<>();
-        for (Map.Entry<PayrollLiability, ChartOfAccount> e : accounts.entrySet()) {
+        for (Map.Entry<PayrollLiability, ChartOfAccount> e : liabilityAccounts().entrySet()) {
             ChartOfAccount account = e.getValue();
-            BigDecimal accrued = BigDecimal.ZERO;
-            List<JournalEntry> entries = run.getTransaction() == null ? List.of() : run.getTransaction().getJournalEntries();
-            for (JournalEntry entry : entries) {
-                if (entry.getAccount().getId().equals(account.getId())) {
-                    accrued = accrued.add(entry.getCreditAmount()).subtract(entry.getDebitAmount());
-                }
-            }
-            BigDecimal paid = BigDecimal.ZERO;
-            BigDecimal pending = BigDecimal.ZERO;
-            for (PayrollPayment payment : payments) {
-                if (payment.getLiability() != e.getKey()) {
-                    continue;
-                }
-                TransactionStatus status = payment.getTransaction().getStatus();
-                if (status == TransactionStatus.POSTED) {
-                    paid = paid.add(payment.getAmount());
-                } else if (status == TransactionStatus.DRAFT) {
-                    pending = pending.add(payment.getAmount());
-                }
-            }
+            BigDecimal accrued = entries.stream().filter(entry -> entry.getAccount().getId().equals(account.getId()))
+                    .map(entry -> entry.getCreditAmount().subtract(entry.getDebitAmount()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal paid = paymentTotal(payments, e.getKey(), TransactionStatus.POSTED);
+            BigDecimal pending = paymentTotal(payments, e.getKey(), TransactionStatus.DRAFT);
             balances.add(new LiabilityBalance(e.getKey(), account.getAccountCode(), account.getAccountName(),
                     accrued, paid, pending, accrued.subtract(paid).subtract(pending)));
         }
         return new RunPayments(run, balances, payments);
+    }
+
+    private static BigDecimal paymentTotal(List<PayrollPayment> payments, PayrollLiability liability, TransactionStatus status) {
+        return payments.stream()
+                .filter(p -> p.getLiability() == liability && p.getTransaction().getStatus() == status)
+                .map(PayrollPayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @Transactional(readOnly = true)
@@ -157,7 +152,7 @@ public class PayrollPaymentService {
     @Transactional(readOnly = true)
     public List<PayrollRun> runsWithOutstandingNetPay() {
         return payrollRunRepository.findByStatusOrderByPayrollPeriodDesc(PayrollStatus.POSTED).stream()
-                .filter(run -> summarize(run).balance(PayrollLiability.NET_PAY).outstanding().signum() > 0)
+                .filter(run -> summary(run).balance(PayrollLiability.NET_PAY).outstanding().signum() > 0)
                 .toList();
     }
 
@@ -170,6 +165,10 @@ public class PayrollPaymentService {
     /** Accounts of the source journal that a reclassification may credit: debited by it and by the payroll template. */
     @Transactional(readOnly = true)
     public List<ChartOfAccount> reclassifiableAccounts(UUID sourceTransactionId) {
+        return expenseAccountsOf(sourceTransactionId);
+    }
+
+    private List<ChartOfAccount> expenseAccountsOf(UUID sourceTransactionId) {
         Transaction source = transactionRepository.findById(sourceTransactionId)
                 .orElseThrow(() -> new EntityNotFoundException("Transaksi tidak ditemukan: " + sourceTransactionId));
         Set<UUID> templateDebits = new LinkedHashSet<>();
@@ -202,7 +201,7 @@ public class PayrollPaymentService {
             throw new IllegalArgumentException("feeAmount tidak boleh negatif");
         }
         PayrollRun run = lockPostedRun(runId);
-        LiabilityBalance balance = summarize(run).balance(input.liability());
+        LiabilityBalance balance = summary(run).balance(input.liability());
         requireWithinOutstanding(balance, input.amount());
 
         ChartOfAccount bank = postingAccount(input.bankAccountCode(), "bankAccountCode");
@@ -257,7 +256,7 @@ public class PayrollPaymentService {
                     + " adalah jurnal payroll atau pembayaran payroll, bukan beban gaji di luar payroll");
         }
 
-        List<ChartOfAccount> candidates = reclassifiableAccounts(source.getId());
+        List<ChartOfAccount> candidates = expenseAccountsOf(source.getId());
         ChartOfAccount expense = chooseExpenseAccount(source, candidates, input.expenseAccountCode());
         BigDecimal debited = BigDecimal.ZERO;
         for (JournalEntry entry : source.getJournalEntries()) {
@@ -278,7 +277,7 @@ public class PayrollPaymentService {
                     + expense.getAccountCode() + " di transaksi " + label(source) + ": " + available
                     + " (didebit " + debited + ", sudah direklasifikasi " + reclassified + ")");
         }
-        LiabilityBalance balance = summarize(run).balance(input.liability());
+        LiabilityBalance balance = summary(run).balance(input.liability());
         requireWithinOutstanding(balance, input.amount());
 
         ChartOfAccount liabilityAccount = liabilityAccounts().get(input.liability());
@@ -314,7 +313,7 @@ public class PayrollPaymentService {
                 throw new IllegalStateException("Mutasi ini sudah dipakai untuk pembayaran "
                         + payment.getLiability().getLabel() + " payroll " + payment.getPayrollRun().getPayrollPeriod());
             }
-            return new PaymentResult(payment, false, summarize(payment.getPayrollRun()));
+            return new PaymentResult(payment, false, summary(payment.getPayrollRun()));
         }
         BankStatementItem item = bankReconciliationService.findUnmatchedItem(input.reconciliationId(), input.statementItemId());
         if (item.getDebitAmount() == null || item.getDebitAmount().signum() <= 0) {
@@ -354,7 +353,7 @@ public class PayrollPaymentService {
         payrollPaymentRepository.delete(payment);
         payrollPaymentRepository.flush();
         transactionService.delete(transaction.getId());
-        return summarize(run);
+        return summary(run);
     }
 
     // ==================== Helpers ====================
@@ -372,7 +371,7 @@ public class PayrollPaymentService {
         }
         log.info("Payroll payment {} {} {} for run {} ({}), transaction {}", stored.getKind(), stored.getLiability(),
                 stored.getAmount(), run.getPayrollPeriod(), autoPost ? "posted" : "draft", saved.getId());
-        return new PaymentResult(stored, true, summarize(run));
+        return new PaymentResult(stored, true, summary(run));
     }
 
     private Transaction newTransaction(LocalDate date, String description, String notes, String username) {

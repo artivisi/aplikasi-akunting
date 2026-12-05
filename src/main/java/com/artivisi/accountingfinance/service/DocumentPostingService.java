@@ -33,26 +33,19 @@ public class DocumentPostingService {
     private final JournalTemplateRepository journalTemplateRepository;
     private final TransactionService transactionService;
 
-    /**
-     * Parameters for composing a DRAFT transaction from a journal template.
-     *
-     * @param fixedTemplateId    optional well-known template UUID (matched first; may be null)
-     * @param templateName       template name used as the resolution fallback (required)
-     * @param date               transaction date
-     * @param description        transaction description
-     * @param amount             template formula input (e.g. subtotal; PPN/AR computed by formulas)
-     * @param hintToAccount      maps each template line's account_hint to the resolved account id
-     * @param variables          named amounts consumed by the template formulas
-     * @param createdBy          audit actor
-     * @param sourceDocumentType document type backlink (e.g. INVOICE, BILL, ASSET)
-     * @param sourceDocumentId   document id backlink
-     */
+    /** Parameters for composing a DRAFT transaction from a journal template. */
     @Builder
-    public record DraftRequest(UUID fixedTemplateId, String templateName,
-                               LocalDate date, String description, BigDecimal amount,
-                               Map<String, UUID> hintToAccount,
-                               Map<String, BigDecimal> variables, String createdBy,
-                               String sourceDocumentType, UUID sourceDocumentId) {}
+    public record DraftRequest(
+            UUID fixedTemplateId,                // optional well-known template UUID (matched first; may be null)
+            String templateName,                 // template name used as the resolution fallback (required)
+            LocalDate date,
+            String description,
+            BigDecimal amount,                   // template formula input (e.g. subtotal; PPN/AR computed by formulas)
+            Map<String, UUID> hintToAccount,     // each template line's account_hint to the resolved account id
+            Map<String, BigDecimal> variables,   // named amounts consumed by the template formulas
+            String createdBy,                    // audit actor
+            String sourceDocumentType,           // document type backlink (e.g. INVOICE, BILL, ASSET)
+            UUID sourceDocumentId) {}            // document id backlink
 
     /**
      * Compose a DRAFT transaction from a journal template, binding the template's

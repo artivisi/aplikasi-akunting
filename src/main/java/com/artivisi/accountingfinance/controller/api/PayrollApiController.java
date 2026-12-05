@@ -76,6 +76,8 @@ import java.util.UUID;
 @Slf4j
 public class PayrollApiController {
 
+    private static final String REPORT_SUMMARY = "summary";
+
     private final PayrollService payrollService;
     private final EmployeeService employeeService;
     private final Pph21CalculationService pph21CalculationService;
@@ -361,7 +363,7 @@ public class PayrollApiController {
             throw new IllegalArgumentException("Unknown format '" + format + "'; expected pdf or excel");
         }
         boolean pdf = "pdf".equals(format);
-        if (!List.of("summary", "pph21", "bpjs").contains(report)) {
+        if (!List.of(REPORT_SUMMARY, "pph21", "bpjs").contains(report)) {
             throw new IllegalArgumentException("Unknown report '" + report + "'; expected summary, pph21 or bpjs");
         }
         var found = payrollService.findById(id);
@@ -372,7 +374,7 @@ public class PayrollApiController {
         List<PayrollDetail> details = payrollService.getPayrollDetails(id);
 
         byte[] body = switch (report) {
-            case "summary" -> pdf ? payrollReportService.exportPayrollSummaryToPdf(run, details)
+            case REPORT_SUMMARY -> pdf ? payrollReportService.exportPayrollSummaryToPdf(run, details)
                     : payrollReportService.exportPayrollSummaryToExcel(run, details);
             case "pph21" -> pdf ? payrollReportService.exportPph21ReportToPdf(run, details)
                     : payrollReportService.exportPph21ReportToExcel(run, details);
@@ -380,7 +382,7 @@ public class PayrollApiController {
                     : payrollReportService.exportBpjsReportToExcel(run, details);
             default -> throw new IllegalStateException("Unhandled report " + report);
         };
-        String prefix = "summary".equals(report) ? "rekap-gaji" : report;
+        String prefix = REPORT_SUMMARY.equals(report) ? "rekap-gaji" : report;
         return file(body, prefix + "-" + run.getPayrollPeriod() + (pdf ? ".pdf" : ".xlsx"),
                 pdf ? MediaType.APPLICATION_PDF : XLSX);
     }
