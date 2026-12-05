@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
@@ -67,7 +68,7 @@ public class InventoryReportController {
         model.addAttribute("search", search);
         model.addAttribute(ATTR_CATEGORIES, categoryService.findAllActive());
         model.addAttribute(ATTR_REPORT, reportService.generateStockBalanceReport(categoryId, search));
-        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now());
+        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now(ZoneId.systemDefault()));
 
         return "inventory/reports/stock-balance";
     }
@@ -81,7 +82,7 @@ public class InventoryReportController {
         model.addAttribute(ATTR_CATEGORY_ID, categoryId);
         model.addAttribute("search", search);
         model.addAttribute(ATTR_REPORT, reportService.generateStockBalanceReport(categoryId, search));
-        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now());
+        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now(ZoneId.systemDefault()));
 
         return "inventory/reports/stock-balance-print";
     }
@@ -94,8 +95,8 @@ public class InventoryReportController {
             @RequestParam(required = false) UUID productId,
             Model model) {
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_INVENTORY_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "stock-movement");
@@ -118,8 +119,8 @@ public class InventoryReportController {
             @RequestParam(required = false) UUID productId,
             Model model) {
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -140,7 +141,7 @@ public class InventoryReportController {
         model.addAttribute(ATTR_CATEGORY_ID, categoryId);
         model.addAttribute(ATTR_CATEGORIES, categoryService.findAllActive());
         model.addAttribute(ATTR_REPORT, reportService.generateValuationReport(categoryId));
-        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now());
+        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now(ZoneId.systemDefault()));
 
         return "inventory/reports/valuation";
     }
@@ -152,7 +153,7 @@ public class InventoryReportController {
 
         model.addAttribute(ATTR_CATEGORY_ID, categoryId);
         model.addAttribute(ATTR_REPORT, reportService.generateValuationReport(categoryId));
-        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now());
+        model.addAttribute(ATTR_AS_OF_DATE, LocalDate.now(ZoneId.systemDefault()));
 
         return "inventory/reports/valuation-print";
     }
@@ -165,8 +166,8 @@ public class InventoryReportController {
             @RequestParam(required = false) UUID productId,
             Model model) {
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_INVENTORY_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "profitability");
@@ -189,8 +190,8 @@ public class InventoryReportController {
             @RequestParam(required = false) UUID productId,
             Model model) {
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -206,7 +207,7 @@ public class InventoryReportController {
     public ResponseEntity<byte[]> exportStockBalanceToPdf(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String search) {
-        LocalDate asOfDate = LocalDate.now();
+        LocalDate asOfDate = LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.StockBalanceReport report = reportService.generateStockBalanceReport(categoryId, search);
         byte[] pdfBytes = reportExportService.exportStockBalanceToPdf(report, asOfDate);
 
@@ -221,7 +222,7 @@ public class InventoryReportController {
     public ResponseEntity<byte[]> exportStockBalanceToExcel(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String search) {
-        LocalDate asOfDate = LocalDate.now();
+        LocalDate asOfDate = LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.StockBalanceReport report = reportService.generateStockBalanceReport(categoryId, search);
         byte[] excelBytes = reportExportService.exportStockBalanceToExcel(report, asOfDate);
 
@@ -239,8 +240,8 @@ public class InventoryReportController {
             @RequestParam(required = false) LocalDate endDate,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID productId) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.StockMovementReport report = reportService.generateStockMovementReport(start, end, categoryId, productId);
         byte[] pdfBytes = reportExportService.exportStockMovementToPdf(report);
 
@@ -257,8 +258,8 @@ public class InventoryReportController {
             @RequestParam(required = false) LocalDate endDate,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID productId) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.StockMovementReport report = reportService.generateStockMovementReport(start, end, categoryId, productId);
         byte[] excelBytes = reportExportService.exportStockMovementToExcel(report);
 
@@ -273,7 +274,7 @@ public class InventoryReportController {
     @GetMapping("/valuation/export/pdf")
     public ResponseEntity<byte[]> exportValuationToPdf(
             @RequestParam(required = false) UUID categoryId) {
-        LocalDate asOfDate = LocalDate.now();
+        LocalDate asOfDate = LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.ValuationReport report = reportService.generateValuationReport(categoryId);
         byte[] pdfBytes = reportExportService.exportValuationToPdf(report, asOfDate);
 
@@ -287,7 +288,7 @@ public class InventoryReportController {
     @GetMapping("/valuation/export/excel")
     public ResponseEntity<byte[]> exportValuationToExcel(
             @RequestParam(required = false) UUID categoryId) {
-        LocalDate asOfDate = LocalDate.now();
+        LocalDate asOfDate = LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.ValuationReport report = reportService.generateValuationReport(categoryId);
         byte[] excelBytes = reportExportService.exportValuationToExcel(report, asOfDate);
 
@@ -305,8 +306,8 @@ public class InventoryReportController {
             @RequestParam(required = false) LocalDate endDate,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID productId) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.ProfitabilityReport report = reportService.generateProfitabilityReport(start, end, categoryId, productId);
         byte[] pdfBytes = reportExportService.exportProductProfitabilityToPdf(report);
 
@@ -323,8 +324,8 @@ public class InventoryReportController {
             @RequestParam(required = false) LocalDate endDate,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID productId) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         InventoryReportService.ProfitabilityReport report = reportService.generateProfitabilityReport(start, end, categoryId, productId);
         byte[] excelBytes = reportExportService.exportProductProfitabilityToExcel(report);
 

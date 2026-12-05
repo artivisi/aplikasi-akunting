@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -102,7 +104,7 @@ public class BankStatementArchiveService {
         Document document = documentService.upload(file, username);
         current.ifPresent(previous -> {
             previous.setStatus(StatementArchiveStatus.SUPERSEDED);
-            previous.setSupersededAt(LocalDateTime.now());
+            previous.setSupersededAt(LocalDateTime.now(ZoneId.systemDefault()));
             archiveRepository.saveAndFlush(previous);
         });
         BankStatementArchive archive = new BankStatementArchive();
@@ -135,7 +137,7 @@ public class BankStatementArchiveService {
     }
 
     public List<BankStatementArchive> archivesForYear(int year) {
-        return archiveRepository.findByPeriodBetween(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 1));
+        return archiveRepository.findByPeriodBetween(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 1));
     }
 
     /** Months that should have a statement by {@code asOf} and have none, oldest first per account. */

@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -154,7 +155,7 @@ public class FiscalAdjustmentLinkService {
     }
 
     public List<TransactionFiscalFlag> flagsInYear(int year) {
-        return flagRepository.findByTransactionDateBetween(LocalDate.of(year, java.time.Month.JANUARY, 1), LocalDate.of(year, java.time.Month.DECEMBER, 31));
+        return flagRepository.findByTransactionDateBetween(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31));
     }
 
     /** Creates or replaces the flag of the transaction on the account. */

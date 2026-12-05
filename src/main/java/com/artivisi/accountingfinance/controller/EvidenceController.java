@@ -28,6 +28,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -110,7 +111,7 @@ public class EvidenceController {
                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                           Model model) {
         // The form opens on the current month; an explicit period is always shown as entered.
-        YearMonth current = YearMonth.now();
+        YearMonth current = YearMonth.now(ZoneId.systemDefault());
         LocalDate start = from != null ? from : current.atDay(1);
         LocalDate end = to != null ? to : current.atEndOfMonth();
         model.addAttribute("from", start);
@@ -145,7 +146,7 @@ public class EvidenceController {
     @GetMapping("/audit-pack")
     @PreAuthorize("hasAuthority('" + Permission.REPORT_EXPORT + "')")
     public String auditPackPage(@RequestParam(required = false) Integer year, Model model) {
-        model.addAttribute("year", year != null ? year : LocalDate.now().getYear() - 1);
+        model.addAttribute("year", year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear() - 1);
         model.addAttribute("maxDocumentBytes", auditPackService.maxDocumentBytes());
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_EVIDENCE);
         return "evidence/audit-pack";

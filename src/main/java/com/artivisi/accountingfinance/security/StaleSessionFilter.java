@@ -17,6 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
@@ -68,7 +69,7 @@ public class StaleSessionFilter extends OncePerRequestFilter {
         LocalDateTime changedAt = user.get().getCredentialsChangedAt();
         if (authenticatedAt == null) {
             session.setAttribute(PasswordChangeService.SESSION_AUTHENTICATED_AT,
-                    LocalDateTime.now().truncatedTo(ChronoUnit.MICROS));
+                    LocalDateTime.now(ZoneId.systemDefault()).truncatedTo(ChronoUnit.MICROS));
         } else if (changedAt != null && changedAt.isAfter(authenticatedAt)) {
             log.info("Ending session of {}: authenticated {} before the password changed {}",
                     LogSanitizer.username(authentication.getName()), authenticatedAt, changedAt);

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -62,7 +63,7 @@ public class FinancialAnalysisApiController {
         CompanyConfig config = companyConfigRepository.findFirst().orElse(null);
         if (config == null) {
             return ResponseEntity.ok(new AnalysisResponse<>(
-                    PARAM_COMPANY, LocalDateTime.now(), Map.of(),
+                    PARAM_COMPANY, LocalDateTime.now(ZoneId.systemDefault()), Map.of(),
                     new CompanyDto(null, null, null, null, null, null),
                     Map.of(META_DESCRIPTION, "No company configuration found.")));
         }
@@ -75,7 +76,7 @@ public class FinancialAnalysisApiController {
         auditAccess(PARAM_COMPANY, Map.of());
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                PARAM_COMPANY, LocalDateTime.now(), Map.of(), data,
+                PARAM_COMPANY, LocalDateTime.now(ZoneId.systemDefault()), Map.of(), data,
                 Map.of(META_DESCRIPTION, "Company configuration. The 'industry' field determines "
                         + "which analysis types and KPIs are relevant for this business.")));
     }
@@ -103,7 +104,7 @@ public class FinancialAnalysisApiController {
         auditAccess("snapshot", Map.of("month", month));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "snapshot", LocalDateTime.now(),
+                "snapshot", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("month", month),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,
@@ -128,7 +129,7 @@ public class FinancialAnalysisApiController {
         auditAccess("trial-balance", Map.of(PARAM_AS_OF_DATE, asOfDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "trial-balance", LocalDateTime.now(),
+                "trial-balance", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_AS_OF_DATE, asOfDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,
@@ -164,7 +165,7 @@ public class FinancialAnalysisApiController {
         auditAccess("income-statement", Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "income-statement", LocalDateTime.now(),
+                "income-statement", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,
@@ -198,7 +199,7 @@ public class FinancialAnalysisApiController {
         auditAccess("balance-sheet", Map.of(PARAM_AS_OF_DATE, asOfDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "balance-sheet", LocalDateTime.now(),
+                "balance-sheet", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_AS_OF_DATE, asOfDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,
@@ -238,7 +239,7 @@ public class FinancialAnalysisApiController {
         auditAccess("cash-flow", Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "cash-flow", LocalDateTime.now(),
+                "cash-flow", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,
@@ -277,7 +278,7 @@ public class FinancialAnalysisApiController {
         auditAccess("tax-summary", Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "tax-summary", LocalDateTime.now(),
+                "tax-summary", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,
@@ -311,7 +312,7 @@ public class FinancialAnalysisApiController {
         auditAccess("receivables", Map.of(PARAM_AS_OF_DATE, asOfDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "receivables", LocalDateTime.now(),
+                "receivables", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_AS_OF_DATE, asOfDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,
@@ -344,7 +345,7 @@ public class FinancialAnalysisApiController {
         auditAccess("payables", Map.of(PARAM_AS_OF_DATE, asOfDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "payables", LocalDateTime.now(),
+                "payables", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_AS_OF_DATE, asOfDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,

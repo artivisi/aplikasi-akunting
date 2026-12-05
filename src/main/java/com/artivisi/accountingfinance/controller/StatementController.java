@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -44,10 +45,10 @@ public class StatementController {
         Client client = clientService.findByCode(code);
 
         if (dateFrom == null) {
-            dateFrom = LocalDate.now().withDayOfMonth(1);
+            dateFrom = LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         }
         if (dateTo == null) {
-            dateTo = LocalDate.now();
+            dateTo = LocalDate.now(ZoneId.systemDefault());
         }
 
         AccountStatement statement = statementService.generateClientStatement(
@@ -69,10 +70,10 @@ public class StatementController {
         Client client = clientService.findByCode(code);
 
         if (dateFrom == null) {
-            dateFrom = LocalDate.now().withDayOfMonth(1);
+            dateFrom = LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         }
         if (dateTo == null) {
-            dateTo = LocalDate.now();
+            dateTo = LocalDate.now(ZoneId.systemDefault());
         }
 
         AccountStatement statement = statementService.generateClientStatement(
@@ -98,10 +99,10 @@ public class StatementController {
         Vendor vendor = vendorService.findByCode(code);
 
         if (dateFrom == null) {
-            dateFrom = LocalDate.now().withDayOfMonth(1);
+            dateFrom = LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         }
         if (dateTo == null) {
-            dateTo = LocalDate.now();
+            dateTo = LocalDate.now(ZoneId.systemDefault());
         }
 
         AccountStatement statement = statementService.generateVendorStatement(
@@ -123,10 +124,10 @@ public class StatementController {
         Vendor vendor = vendorService.findByCode(code);
 
         if (dateFrom == null) {
-            dateFrom = LocalDate.now().withDayOfMonth(1);
+            dateFrom = LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         }
         if (dateTo == null) {
-            dateTo = LocalDate.now();
+            dateTo = LocalDate.now(ZoneId.systemDefault());
         }
 
         AccountStatement statement = statementService.generateVendorStatement(

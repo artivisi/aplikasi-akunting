@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 
 @Entity
@@ -51,7 +52,7 @@ public class UserTemplatePreference extends TimestampedEntity {
 
     public void recordUsage() {
         this.useCount = this.useCount + 1;
-        this.lastUsedAt = LocalDateTime.now();
+        this.lastUsedAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 
     public void toggleFavorite() {

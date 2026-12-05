@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -106,7 +107,7 @@ public class TaxReferenceService {
         batch.setPeriodMonth(period.getMonthValue());
         batch.setSource(input.source().trim());
         batch.setExportedAt(input.exportedAt());
-        batch.setImportedAt(LocalDateTime.now(java.time.ZoneId.systemDefault()));
+        batch.setImportedAt(LocalDateTime.now(ZoneId.systemDefault()));
         batch.setImportedBy(username);
         int rowNo = 0;
         for (Map<String, Object> input1 : input.rows()) {

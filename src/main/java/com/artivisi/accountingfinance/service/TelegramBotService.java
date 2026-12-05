@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.security.SecureRandom;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -178,7 +179,7 @@ public class TelegramBotService {
         link.setTelegramUserId(userId);
         link.setTelegramUsername(username);
         link.setTelegramFirstName(firstName);
-        link.setLinkedAt(LocalDateTime.now());
+        link.setLinkedAt(LocalDateTime.now(ZoneId.systemDefault()));
         link.setVerificationCode(null);
         link.setVerificationExpiresAt(null);
         link.setIsActive(true);
@@ -400,7 +401,7 @@ public class TelegramBotService {
         }
 
         link.setVerificationCode(code);
-        link.setVerificationExpiresAt(LocalDateTime.now().plusMinutes(15));
+        link.setVerificationExpiresAt(LocalDateTime.now(ZoneId.systemDefault()).plusMinutes(15));
         link.setIsActive(false);
         telegramLinkRepository.save(link);
 

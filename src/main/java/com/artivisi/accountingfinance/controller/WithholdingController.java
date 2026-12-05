@@ -35,6 +35,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
@@ -100,12 +101,12 @@ public class WithholdingController {
 
     @GetMapping
     public String report(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth masa, Model model) {
-        YearMonth period = masa != null ? masa : YearMonth.now();
+        YearMonth period = masa != null ? masa : YearMonth.now(ZoneId.systemDefault());
         int year = period.getYear();
         int month = period.getMonthValue();
         model.addAttribute("masa", period);
         model.addAttribute("payments", queryService.findPayments(year, month, null, null));
-        model.addAttribute("statuses", queryService.getMasaStatus(year, month, LocalDate.now()));
+        model.addAttribute("statuses", queryService.getMasaStatus(year, month, LocalDate.now(ZoneId.systemDefault())));
         model.addAttribute("deposits", queryService.findDeposits(year, month));
         model.addAttribute("undocumented", queryService.findUndocumentedServicePayments(year, month));
         model.addAttribute("treatments", WithholdingTreatment.values());

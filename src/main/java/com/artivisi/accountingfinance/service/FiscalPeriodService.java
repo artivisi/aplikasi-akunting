@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -102,7 +103,7 @@ public class FiscalPeriodService {
         }
 
         period.setStatus(FiscalPeriodStatus.MONTH_CLOSED);
-        period.setMonthClosedAt(LocalDateTime.now());
+        period.setMonthClosedAt(LocalDateTime.now(ZoneId.systemDefault()));
         period.setMonthClosedBy(getCurrentUsername());
         if (notes != null && !notes.isBlank()) {
             period.setNotes(notes);
@@ -121,7 +122,7 @@ public class FiscalPeriodService {
         }
 
         period.setStatus(FiscalPeriodStatus.TAX_FILED);
-        period.setTaxFiledAt(LocalDateTime.now());
+        period.setTaxFiledAt(LocalDateTime.now(ZoneId.systemDefault()));
         period.setTaxFiledBy(getCurrentUsername());
         if (notes != null && !notes.isBlank()) {
             period.setNotes(notes);

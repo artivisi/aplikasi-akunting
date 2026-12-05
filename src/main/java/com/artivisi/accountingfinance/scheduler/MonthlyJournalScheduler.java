@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -35,7 +36,7 @@ public class MonthlyJournalScheduler {
     public void processAmortizationEntries() {
         log.info("Starting scheduled amortization batch processing");
         try {
-            AmortizationBatchService.BatchResult result = amortizationBatchService.processAutoPostEntries(LocalDate.now());
+            AmortizationBatchService.BatchResult result = amortizationBatchService.processAutoPostEntries(LocalDate.now(ZoneId.systemDefault()));
             log.info("Scheduled amortization batch completed: {} processed, {} success, {} errors",
                     result.totalProcessed(), result.successCount(), result.errorCount());
         } catch (Exception e) {
@@ -51,7 +52,7 @@ public class MonthlyJournalScheduler {
      */
     @Scheduled(cron = "${app.depreciation.schedule:0 0 7 1 * *}")
     public void processDepreciationEntries() {
-        YearMonth previousMonth = YearMonth.now().minusMonths(1);
+        YearMonth previousMonth = YearMonth.now(ZoneId.systemDefault()).minusMonths(1);
         log.info("Starting scheduled depreciation batch processing up to period: {}", previousMonth);
 
         try {

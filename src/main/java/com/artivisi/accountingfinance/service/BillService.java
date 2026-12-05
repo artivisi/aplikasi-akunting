@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -172,7 +173,7 @@ public class BillService {
         recognizeBillExpense(bill);
 
         bill.setStatus(BillStatus.APPROVED);
-        bill.setApprovedAt(LocalDateTime.now());
+        bill.setApprovedAt(LocalDateTime.now(ZoneId.systemDefault()));
         bill.setApprovedBy(CurrentUser.name());
         return billRepository.save(bill);
     }
@@ -257,7 +258,7 @@ public class BillService {
         }
 
         bill.setStatus(BillStatus.PAID);
-        bill.setPaidAt(LocalDateTime.now());
+        bill.setPaidAt(LocalDateTime.now(ZoneId.systemDefault()));
         return billRepository.save(bill);
     }
 
@@ -284,7 +285,7 @@ public class BillService {
 
         if (totalAfterPayment.compareTo(totalAmount) == 0) {
             bill.setStatus(BillStatus.PAID);
-            bill.setPaidAt(LocalDateTime.now());
+            bill.setPaidAt(LocalDateTime.now(ZoneId.systemDefault()));
         } else {
             bill.setStatus(BillStatus.PARTIAL);
         }
@@ -325,7 +326,7 @@ public class BillService {
 
     @Transactional
     public int updateOverdueBills() {
-        List<Bill> overdueBills = billRepository.findOverdueBills(LocalDate.now());
+        List<Bill> overdueBills = billRepository.findOverdueBills(LocalDate.now(ZoneId.systemDefault()));
         int count = 0;
         for (Bill bill : overdueBills) {
             bill.setStatus(BillStatus.OVERDUE);
@@ -336,7 +337,7 @@ public class BillService {
     }
 
     private String generateBillNumber() {
-        String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        String yearMonth = LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyyMM"));
         String prefix = "BILL-" + yearMonth + "-";
         Integer maxSeq = billRepository.findMaxSequenceByPrefix(prefix + "%");
         int nextSeq = (maxSeq == null ? 0 : maxSeq) + 1;

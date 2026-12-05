@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -75,7 +76,7 @@ public class DocumentStorageService {
         String storedFilename = UUID.randomUUID().toString() + extension;
 
         // Organize by year/month
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
         String subPath = String.format("%d/%02d", today.getYear(), today.getMonthValue());
         Path targetDirectory = rootLocation.resolve(subPath);
         Files.createDirectories(targetDirectory);
@@ -296,7 +297,7 @@ public class DocumentStorageService {
         String storedFilename = UUID.randomUUID().toString() + extension;
 
         // Organize by year/month
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
         String subPath = String.format("%d/%02d", today.getYear(), today.getMonthValue());
         Path targetDirectory = rootLocation.resolve(subPath);
         Files.createDirectories(targetDirectory);

@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -101,7 +102,7 @@ public class AssetVerificationService {
 
     @Transactional(readOnly = true)
     public List<ChecklistRow> checklist(int year) {
-        LocalDate yearEnd = LocalDate.of(year, 12, 31);
+        LocalDate yearEnd = LocalDate.of(year, Month.DECEMBER, 31);
         Map<UUID, AssetVerification> byAsset = verificationRepository.findByYear(year).stream()
                 .collect(Collectors.toMap(v -> v.getFixedAsset().getId(), Function.identity()));
         return fixedAssetRepository.findAllWithCategory().stream()

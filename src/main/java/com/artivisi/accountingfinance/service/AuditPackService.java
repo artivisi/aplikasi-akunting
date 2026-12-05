@@ -20,6 +20,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -97,8 +99,8 @@ public class AuditPackService {
     public AuditPackPlan plan(int year, boolean includeFiles) {
         CompanyConfig company = companyConfigRepository.findFirst()
                 .orElseThrow(() -> new IllegalStateException("Konfigurasi perusahaan belum diisi"));
-        LocalDate from = LocalDate.of(year, 1, 1);
-        LocalDate to = LocalDate.of(year, 12, 31);
+        LocalDate from = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate to = LocalDate.of(year, Month.DECEMBER, 31);
         List<TransactionEvidence> index = evidenceQueryService.index(from, to);
         List<BankStatementArchive> statements = archiveService.archivesForYear(year);
         List<ContractSummary> contracts = contractRepository.search(null, null).stream()
@@ -132,8 +134,8 @@ public class AuditPackService {
 
     public void write(AuditPackPlan plan, String generatedBy, OutputStream out) throws IOException {
         int year = plan.year();
-        LocalDate from = LocalDate.of(year, 1, 1);
-        LocalDate to = LocalDate.of(year, 12, 31);
+        LocalDate from = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate to = LocalDate.of(year, Month.DECEMBER, 31);
         ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8);
 
         put(zip, README, readme(plan, generatedBy).getBytes(StandardCharsets.UTF_8));
@@ -165,7 +167,7 @@ public class AuditPackService {
         StringBuilder sb = new StringBuilder();
         sb.append("Paket audit tahun ").append(plan.year()).append('\n');
         sb.append("Perusahaan: ").append(plan.company().getCompanyName()).append('\n');
-        sb.append("Dibuat: ").append(LocalDateTime.now().withNano(0)).append(" oleh ").append(generatedBy).append("\n\n");
+        sb.append("Dibuat: ").append(LocalDateTime.now(ZoneId.systemDefault()).withNano(0)).append(" oleh ").append(generatedBy).append("\n\n");
         sb.append("Isi:\n");
         sb.append("- buku-besar-").append(plan.year()).append(".csv: baris jurnal terposting per akun\n");
         sb.append("- neraca-saldo-").append(plan.year()).append(".xlsx: neraca saldo per 31 Desember\n");

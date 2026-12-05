@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
@@ -31,7 +32,7 @@ public class DepreciationReportService {
      * This is used as attachment for SPT Tahunan Badan (Lampiran Khusus 1A).
      */
     public DepreciationReport generateReport(int year) {
-        LocalDate yearEnd = LocalDate.of(year, 12, 31);
+        LocalDate yearEnd = LocalDate.of(year, Month.DECEMBER, 31);
 
         List<FixedAsset> assets = fixedAssetRepository.findAll()
                 .stream()
@@ -132,8 +133,8 @@ public class DepreciationReportService {
             last = YearMonth.from(asset.getDisposalDate());
         }
 
-        YearMonth from = first.isAfter(YearMonth.of(year, 1)) ? first : YearMonth.of(year, 1);
-        YearMonth to = last.isBefore(YearMonth.of(year, 12)) ? last : YearMonth.of(year, 12);
+        YearMonth from = first.isAfter(YearMonth.of(year, Month.JANUARY)) ? first : YearMonth.of(year, Month.JANUARY);
+        YearMonth to = last.isBefore(YearMonth.of(year, Month.DECEMBER)) ? last : YearMonth.of(year, Month.DECEMBER);
         if (from.isAfter(to)) {
             return 0;
         }

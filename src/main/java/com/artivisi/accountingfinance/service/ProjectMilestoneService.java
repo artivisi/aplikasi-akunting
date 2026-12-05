@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -97,7 +98,7 @@ public class ProjectMilestoneService {
 
         // Set actual date when completed
         if (newStatus == MilestoneStatus.COMPLETED) {
-            milestone.setActualDate(LocalDate.now());
+            milestone.setActualDate(LocalDate.now(ZoneId.systemDefault()));
         } else {
             milestone.setActualDate(null);
         }
@@ -117,7 +118,7 @@ public class ProjectMilestoneService {
     public void completeMilestone(UUID id) {
         ProjectMilestone milestone = findById(id);
         milestone.setStatus(MilestoneStatus.COMPLETED);
-        milestone.setActualDate(LocalDate.now());
+        milestone.setActualDate(LocalDate.now(ZoneId.systemDefault()));
         milestoneRepository.save(milestone);
 
         // Create revenue recognition transactions for linked payment terms
@@ -138,7 +139,7 @@ public class ProjectMilestoneService {
             // Create transaction
             Transaction transaction = new Transaction();
             transaction.setJournalTemplate(term.getTemplate());
-            transaction.setTransactionDate(LocalDate.now());
+            transaction.setTransactionDate(LocalDate.now(ZoneId.systemDefault()));
             transaction.setAmount(amount);
             transaction.setDescription("Pengakuan pendapatan: " + milestone.getName() + " - " + term.getName());
             transaction.setProject(project);

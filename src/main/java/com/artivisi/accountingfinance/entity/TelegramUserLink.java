@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 
 @Entity
@@ -55,6 +56,6 @@ public class TelegramUserLink extends TimestampedEntity {
     }
 
     public boolean isVerificationExpired() {
-        return verificationExpiresAt != null && LocalDateTime.now().isAfter(verificationExpiresAt);
+        return verificationExpiresAt != null && LocalDateTime.now(ZoneId.systemDefault()).isAfter(verificationExpiresAt);
     }
 }

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.io.IOException;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -46,7 +47,7 @@ public class DataExportController {
         try {
             byte[] zipData = dataExportService.exportAllData();
 
-            String filename = "export-" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + ".zip";
+            String filename = "export-" + LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.BASIC_ISO_DATE) + ".zip";
             securityAuditService.log(AuditEventType.DATA_EXPORT,
                     "Full data export: " + filename + " (" + zipData.length + " bytes)");
 

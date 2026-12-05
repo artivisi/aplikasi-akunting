@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -65,7 +66,7 @@ public class SelfServiceController {
         }
 
         Employee employee = employeeOpt.get();
-        int selectedYear = year != null ? year : LocalDate.now().getYear();
+        int selectedYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
 
         String yearPrefix = String.valueOf(selectedYear);
         List<PayrollDetail> payslips = payrollDetailRepository.findPostedByEmployeeIdAndYear(
@@ -121,7 +122,7 @@ public class SelfServiceController {
         }
 
         Employee employee = employeeOpt.get();
-        int selectedYear = year != null ? year : LocalDate.now().getYear();
+        int selectedYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
 
         // Check if employee has any posted payroll in this year
         String yearPrefix = String.valueOf(selectedYear);
@@ -236,7 +237,7 @@ public class SelfServiceController {
     }
 
     private List<Integer> getAvailableYears() {
-        int currentYear = LocalDate.now().getYear();
+        int currentYear = LocalDate.now(ZoneId.systemDefault()).getYear();
         return List.of(currentYear, currentYear - 1, currentYear - 2);
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -108,7 +109,7 @@ public class PasswordChangeService {
      * user's device tokens. Flag transitions are audited with {@code actor} as the acting user.
      */
     Applied apply(User user, String newPassword, boolean requireChange, String actor) {
-        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault()).truncatedTo(ChronoUnit.MICROS);
         boolean wasRequired = Boolean.TRUE.equals(user.getPasswordChangeRequired());
 
         user.setPassword(passwordEncoder.encode(newPassword));

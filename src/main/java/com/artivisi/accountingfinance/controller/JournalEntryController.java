@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -52,8 +53,8 @@ public class JournalEntryController {
             @RequestHeader(value = "HX-Request", required = false) String hxRequest,
             Model model) {
 
-        LocalDate start = requireNonNullElse(startDate, LocalDate.now().withDayOfMonth(1));
-        LocalDate end = requireNonNullElse(endDate, LocalDate.now());
+        LocalDate start = requireNonNullElse(startDate, LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1));
+        LocalDate end = requireNonNullElse(endDate, LocalDate.now(ZoneId.systemDefault()));
 
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_JOURNALS);
         model.addAttribute("selectedAccount", accountId);

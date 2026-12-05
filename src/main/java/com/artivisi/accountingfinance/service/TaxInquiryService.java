@@ -37,6 +37,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -252,7 +253,7 @@ public class TaxInquiryService {
         TaxInquiryEntry target = entryRepository.findById(entryId)
                 .filter(e -> e.getInquiryCase().getId().equals(caseId))
                 .orElseThrow(() -> new EntityNotFoundException("Entri tidak ditemukan di kasus ini: " + entryId));
-        TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.CORRECTION, LocalDate.now(), content, username);
+        TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.CORRECTION, LocalDate.now(ZoneId.systemDefault()), content, username);
         entry.setCorrects(target);
         entry.setItem(target.getItem());
         return entryRepository.save(entry);
@@ -268,7 +269,7 @@ public class TaxInquiryService {
         if (newDeadline.isBefore(c.getLetterDate())) {
             throw new IllegalArgumentException("Tenggat tidak boleh sebelum tanggal surat");
         }
-        TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.DEADLINE_CHANGE, LocalDate.now(),
+        TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.DEADLINE_CHANGE, LocalDate.now(ZoneId.systemDefault()),
                 "Tenggat " + c.getDeadline() + " -> " + newDeadline + ": " + required(reason, "Alasan"), username);
         entry.setNewDeadline(newDeadline);
         entry = entryRepository.save(entry);
@@ -288,7 +289,7 @@ public class TaxInquiryService {
         if (status == c.getStatus()) {
             throw new IllegalArgumentException("Status kasus sudah " + status.getIndonesianName());
         }
-        TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.STATUS_CHANGE, LocalDate.now(),
+        TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.STATUS_CHANGE, LocalDate.now(ZoneId.systemDefault()),
                 c.getStatus().getIndonesianName() + " -> " + status.getIndonesianName() + ": " + required(reason, "Alasan"), username);
         entry.setNewStatus(status);
         entry = entryRepository.save(entry);
@@ -305,7 +306,7 @@ public class TaxInquiryService {
         if (decidedOn == null) {
             throw new IllegalArgumentException("Tanggal keputusan wajib diisi");
         }
-        if (decidedOn.isBefore(c.getLetterDate()) || decidedOn.isAfter(LocalDate.now())) {
+        if (decidedOn.isBefore(c.getLetterDate()) || decidedOn.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
             throw new IllegalArgumentException("Tanggal keputusan harus antara tanggal surat dan hari ini");
         }
         TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.DECISION, decidedOn, decision, username);
@@ -380,7 +381,7 @@ public class TaxInquiryService {
         if (disclosedOn == null) {
             throw new IllegalArgumentException("Tanggal penyerahan wajib diisi");
         }
-        if (disclosedOn.isBefore(c.getLetterDate()) || disclosedOn.isAfter(LocalDate.now())) {
+        if (disclosedOn.isBefore(c.getLetterDate()) || disclosedOn.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
             throw new IllegalArgumentException("Tanggal penyerahan harus antara tanggal surat dan hari ini");
         }
         Map<UUID, TaxInquiryItem> items = new LinkedHashMap<>();
@@ -503,7 +504,7 @@ public class TaxInquiryService {
         if (date == null) {
             throw new IllegalArgumentException("Tanggal entri wajib diisi");
         }
-        if (date.isAfter(LocalDate.now())) {
+        if (date.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
             throw new IllegalArgumentException("Tanggal entri tidak boleh setelah hari ini");
         }
         TaxInquiryEntry e = new TaxInquiryEntry();

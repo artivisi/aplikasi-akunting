@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -76,7 +77,7 @@ public class AnalysisTransactionApiController {
         auditAccess("transactions", params);
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "transactions", LocalDateTime.now(), params, data,
+                "transactions", LocalDateTime.now(ZoneId.systemDefault()), params, data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR)));
     }
 
@@ -134,7 +135,7 @@ public class AnalysisTransactionApiController {
         auditAccess("transaction-detail", Map.of("id", id.toString()));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "transaction-detail", LocalDateTime.now(),
+                "transaction-detail", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("id", id.toString()), data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR)));
     }
@@ -169,7 +170,7 @@ public class AnalysisTransactionApiController {
         auditAccess("drafts", Map.of("page", String.valueOf(page), "size", String.valueOf(size)));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "drafts", LocalDateTime.now(),
+                "drafts", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("page", String.valueOf(page), "size", String.valueOf(size)),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,

@@ -36,6 +36,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -99,10 +101,10 @@ public class TaxAuditWorkspaceService {
     // ==================== year ====================
 
     public YearView year(int year) {
-        LocalDate from = LocalDate.of(year, 1, 1);
-        LocalDate to = LocalDate.of(year, 12, 31);
+        LocalDate from = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate to = LocalDate.of(year, Month.DECEMBER, 31);
         List<TransactionEvidence> index = evidenceQueryService.index(from, to);
-        List<MissingStatement> missing = bankStatementArchiveService.missingStatements(LocalDate.now(), statementGraceDays())
+        List<MissingStatement> missing = bankStatementArchiveService.missingStatements(LocalDate.now(ZoneId.systemDefault()), statementGraceDays())
                 .stream().filter(m -> m.month().getYear() == year).toList();
         return new YearView(year, selfTestService.report(year), index.size(),
                 index.stream().filter(e -> !e.complete()).toList(), missing,
@@ -114,7 +116,7 @@ public class TaxAuditWorkspaceService {
     public TraceView trace(int year, SelfTestLine line, int month) {
         Trace trace = selfTestService.trace(year, line, month);
         Map<UUID, TransactionEvidence> evidence = new HashMap<>();
-        for (TransactionEvidence e : evidenceQueryService.index(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))) {
+        for (TransactionEvidence e : evidenceQueryService.index(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31))) {
             evidence.put(e.transactionId(), e);
         }
         Map<UUID, TransactionEvidence> relevant = new LinkedHashMap<>();

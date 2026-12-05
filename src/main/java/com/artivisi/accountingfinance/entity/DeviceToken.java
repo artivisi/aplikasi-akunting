@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -86,7 +87,7 @@ public class DeviceToken {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now(ZoneId.systemDefault());
         if (this.expiresAt == null) {
             // Default: 30 days
             this.expiresAt = this.createdAt.plusDays(30);
@@ -95,16 +96,16 @@ public class DeviceToken {
 
     public boolean isValid() {
         return revokedAt == null
-                && (expiresAt == null || !LocalDateTime.now().isAfter(expiresAt));
+                && (expiresAt == null || !LocalDateTime.now(ZoneId.systemDefault()).isAfter(expiresAt));
     }
 
     public void revoke(String revokedBy) {
-        this.revokedAt = LocalDateTime.now();
+        this.revokedAt = LocalDateTime.now(ZoneId.systemDefault());
         this.revokedBy = revokedBy;
     }
 
     public void updateLastUsed(String ipAddress) {
-        this.lastUsedAt = LocalDateTime.now();
+        this.lastUsedAt = LocalDateTime.now(ZoneId.systemDefault());
         this.lastUsedIp = ipAddress;
     }
 

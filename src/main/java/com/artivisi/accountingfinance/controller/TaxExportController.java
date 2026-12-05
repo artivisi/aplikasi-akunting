@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.IOException;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -42,7 +43,7 @@ public class TaxExportController {
             Model model) {
 
         // Default to current month if not specified
-        YearMonth currentMonth = YearMonth.now();
+        YearMonth currentMonth = YearMonth.now(ZoneId.systemDefault());
         YearMonth start = startMonth != null ? YearMonth.parse(startMonth) : currentMonth;
         YearMonth end = endMonth != null ? YearMonth.parse(endMonth) : currentMonth;
 
@@ -150,7 +151,7 @@ public class TaxExportController {
      */
     private List<YearMonth> availableMonths(YearMonth start, YearMonth end) {
         TreeSet<YearMonth> months = new TreeSet<>(Comparator.reverseOrder());
-        YearMonth current = YearMonth.now();
+        YearMonth current = YearMonth.now(ZoneId.systemDefault());
         for (int i = 0; i < 24; i++) {
             months.add(current.minusMonths(i));
         }

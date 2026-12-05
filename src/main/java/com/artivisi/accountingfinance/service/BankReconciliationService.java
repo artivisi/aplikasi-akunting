@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -289,7 +290,7 @@ public class BankReconciliationService {
         item.setMatchStatus(StatementItemMatchStatus.MATCHED);
         item.setMatchType(matchType);
         item.setMatchedTransaction(transaction);
-        item.setMatchedAt(LocalDateTime.now());
+        item.setMatchedAt(LocalDateTime.now(ZoneId.systemDefault()));
         item.setMatchedBy(username);
         statementItemRepository.save(item);
 
@@ -330,7 +331,7 @@ public class BankReconciliationService {
         BankStatementItem item = findUnmatchedItemOfStatement(recon, statementItemId);
 
         item.setMatchStatus(StatementItemMatchStatus.BANK_ONLY);
-        item.setMatchedAt(LocalDateTime.now());
+        item.setMatchedAt(LocalDateTime.now(ZoneId.systemDefault()));
         item.setMatchedBy(username);
         statementItemRepository.save(item);
 
@@ -487,7 +488,7 @@ public class BankReconciliationService {
         }
 
         recon.setStatus(ReconciliationStatus.COMPLETED);
-        recon.setCompletedAt(LocalDateTime.now());
+        recon.setCompletedAt(LocalDateTime.now(ZoneId.systemDefault()));
         recon.setCompletedBy(username);
         updateReconciliationCounts(recon);
         reconciliationRepository.save(recon);

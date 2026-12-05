@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.YearMonth;
 
 import static com.artivisi.accountingfinance.controller.ViewConstants.*;
@@ -29,7 +30,7 @@ public class BpjsCalculatorController {
     public String showCalculator(Model model) {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_BPJS_CALCULATOR);
         model.addAttribute("riskClasses", getRiskClassOptions());
-        addJpCeilingInForce(model, YearMonth.now());
+        addJpCeilingInForce(model, YearMonth.now(ZoneId.systemDefault()));
         return "bpjs-calculator/index";
     }
 
@@ -42,7 +43,7 @@ public class BpjsCalculatorController {
             throw new IllegalArgumentException("Kelas risiko JKK harus 1-5: " + riskClass);
         }
 
-        YearMonth period = YearMonth.now();
+        YearMonth period = YearMonth.now(ZoneId.systemDefault());
         BigDecimal jpCeiling = BpjsCalculationService.jpWageCeiling(period);
         addJpCeilingInForce(model, period);
         BpjsCalculationResult result = bpjsCalculationService.calculate(salary, riskClass, period);

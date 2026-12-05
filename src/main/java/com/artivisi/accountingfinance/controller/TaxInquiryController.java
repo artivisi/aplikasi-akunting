@@ -35,6 +35,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -110,7 +111,7 @@ public class TaxInquiryController {
         model.addAttribute("entryTypes", List.of(TaxInquiryEntryType.REPLY, TaxInquiryEntryType.MEETING, TaxInquiryEntryType.NOTE));
         model.addAttribute("statuses", List.of(TaxInquiryStatus.OPEN, TaxInquiryStatus.RESPONDED));
         model.addAttribute("selfTestLines", SelfTestLine.values());
-        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("today", LocalDate.now(ZoneId.systemDefault()));
         return "tax-audit/case-detail";
     }
 
@@ -196,7 +197,7 @@ public class TaxInquiryController {
         model.addAttribute("transactions", transactions);
         model.addAttribute("q", q);
         model.addAttribute("archiveYear", archiveYear);
-        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("today", LocalDate.now(ZoneId.systemDefault()));
         List<String> numbers = transactions == null ? List.of() : Arrays.stream(transactions.split("[,\\s]+"))
                 .map(String::strip).filter(s -> !s.isEmpty()).toList();
         try {

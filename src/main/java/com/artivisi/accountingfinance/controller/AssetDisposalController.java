@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -51,7 +53,7 @@ public class AssetDisposalController {
         if (asset.isDisposed() || fixedAssetService.hasDraftDisposal(id)) {
             return "redirect:/assets/" + id;
         }
-        model.addAttribute("disposalDate", LocalDate.now());
+        model.addAttribute("disposalDate", LocalDate.now(ZoneId.systemDefault()));
         return formView(asset, model);
     }
 
@@ -113,10 +115,10 @@ public class AssetDisposalController {
 
     @GetMapping("/disposals")
     public String list(@RequestParam(required = false) Integer year, Model model) {
-        int selected = year != null ? year : LocalDate.now().getYear();
+        int selected = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         model.addAttribute("year", selected);
         model.addAttribute("disposals", queryService.findDisposals(
-                LocalDate.of(selected, 1, 1), LocalDate.of(selected, 12, 31), null));
+                LocalDate.of(selected, Month.JANUARY, 1), LocalDate.of(selected, Month.DECEMBER, 31), null));
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ASSETS);
         return "assets/disposals";
     }

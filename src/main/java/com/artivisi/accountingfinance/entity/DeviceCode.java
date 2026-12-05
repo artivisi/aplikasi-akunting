@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -87,7 +88,7 @@ public class DeviceCode {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now(ZoneId.systemDefault());
         if (this.expiresAt == null) {
             // Default: 15 minutes
             this.expiresAt = this.createdAt.plusMinutes(15);
@@ -95,7 +96,7 @@ public class DeviceCode {
     }
 
     public boolean isExpired() {
-        return LocalDateTime.now().isAfter(expiresAt);
+        return LocalDateTime.now(ZoneId.systemDefault()).isAfter(expiresAt);
     }
 
     public boolean isPending() {
@@ -105,7 +106,7 @@ public class DeviceCode {
     public void authorize(User user) {
         this.user = user;
         this.status = Status.AUTHORIZED;
-        this.authorizedAt = LocalDateTime.now();
+        this.authorizedAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 
     public void deny() {

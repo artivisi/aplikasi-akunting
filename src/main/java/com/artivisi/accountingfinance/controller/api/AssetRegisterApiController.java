@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -112,7 +113,7 @@ public class AssetRegisterApiController {
     @ApiResponse(responseCode = "200", description = "Disposal records")
     public ResponseEntity<List<DisposalResponse>> disposals(@RequestParam int year,
                                                             @RequestParam(required = false) AssetDisposalStatus status) {
-        return ResponseEntity.ok(queryService.findDisposals(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31), status)
+        return ResponseEntity.ok(queryService.findDisposals(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31), status)
                 .stream().map(this::toResponse).toList());
     }
 
@@ -166,7 +167,7 @@ public class AssetRegisterApiController {
     @Operation(summary = "Custodian, location and condition changes dated in a year")
     @ApiResponse(responseCode = "200", description = "Changes")
     public ResponseEntity<List<RegisterMovementResponse>> registerMovements(@RequestParam int year) {
-        return ResponseEntity.ok(queryService.findMovements(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
+        return ResponseEntity.ok(queryService.findMovements(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31))
                 .stream().map(RegisterMovementResponse::from).toList());
     }
 

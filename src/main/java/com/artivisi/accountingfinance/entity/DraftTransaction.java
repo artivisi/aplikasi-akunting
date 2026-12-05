@@ -19,6 +19,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -148,7 +149,7 @@ public class DraftTransaction {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 
     public boolean isPending() {
@@ -162,19 +163,19 @@ public class DraftTransaction {
     public void approve(String approvedBy) {
         this.status = Status.APPROVED;
         this.processedBy = approvedBy;
-        this.processedAt = LocalDateTime.now();
+        this.processedAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 
     public void autoApprove() {
         this.status = Status.AUTO_APPROVED;
         this.processedBy = "SYSTEM";
-        this.processedAt = LocalDateTime.now();
+        this.processedAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 
     public void reject(String rejectedBy, String reason) {
         this.status = Status.REJECTED;
         this.processedBy = rejectedBy;
-        this.processedAt = LocalDateTime.now();
+        this.processedAt = LocalDateTime.now(ZoneId.systemDefault());
         this.rejectionReason = reason;
     }
 

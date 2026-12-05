@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 
 /**
@@ -41,10 +42,10 @@ public class WebExceptionHandler {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(new RestExceptionHandler.ErrorResponse(
                             HttpStatus.FORBIDDEN.value(), "Forbidden",
-                            "Akses ditolak.", LocalDateTime.now()));
+                            "Akses ditolak.", LocalDateTime.now(ZoneId.systemDefault())));
         }
         response.setStatus(HttpStatus.FORBIDDEN.value());
-        model.addAttribute(ATTR_TIMESTAMP, LocalDateTime.now());
+        model.addAttribute(ATTR_TIMESTAMP, LocalDateTime.now(ZoneId.systemDefault()));
         return "error/403";
     }
 
@@ -56,10 +57,10 @@ public class WebExceptionHandler {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new RestExceptionHandler.ErrorResponse(
                             HttpStatus.NOT_FOUND.value(), "Not Found",
-                            "Resource tidak ditemukan.", LocalDateTime.now()));
+                            "Resource tidak ditemukan.", LocalDateTime.now(ZoneId.systemDefault())));
         }
         response.setStatus(HttpStatus.NOT_FOUND.value());
-        model.addAttribute(ATTR_TIMESTAMP, LocalDateTime.now());
+        model.addAttribute(ATTR_TIMESTAMP, LocalDateTime.now(ZoneId.systemDefault()));
         return "error/404";
     }
 
@@ -71,10 +72,10 @@ public class WebExceptionHandler {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new RestExceptionHandler.ErrorResponse(
                             HttpStatus.NOT_FOUND.value(), "Not Found",
-                            "Resource tidak ditemukan.", LocalDateTime.now()));
+                            "Resource tidak ditemukan.", LocalDateTime.now(ZoneId.systemDefault())));
         }
         response.setStatus(HttpStatus.NOT_FOUND.value());
-        model.addAttribute(ATTR_TIMESTAMP, LocalDateTime.now());
+        model.addAttribute(ATTR_TIMESTAMP, LocalDateTime.now(ZoneId.systemDefault()));
         return "error/404";
     }
 }

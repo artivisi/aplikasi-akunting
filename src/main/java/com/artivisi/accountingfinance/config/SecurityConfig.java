@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.config;
 
+import java.time.ZoneId;
 import com.artivisi.accountingfinance.security.BearerTokenAuthenticationFilter;
 import com.artivisi.accountingfinance.repository.UserRepository;
 import com.artivisi.accountingfinance.security.CspNonceHeaderWriter;
@@ -205,7 +206,7 @@ public class SecurityConfig {
         delegate.setDefaultTargetUrl("/");
         return (request, response, authentication) -> {
             request.getSession().setAttribute(PasswordChangeService.SESSION_AUTHENTICATED_AT,
-                    java.time.LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+                    java.time.LocalDateTime.now(ZoneId.systemDefault()).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
             delegate.onAuthenticationSuccess(request, response, authentication);
         };
     }

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -40,7 +41,7 @@ public class TaxCalendarController {
             @RequestParam(required = false) Integer month,
             Model model) {
 
-        LocalDate now = LocalDate.now();
+        LocalDate now = LocalDate.now(ZoneId.systemDefault());
         int taxPeriodMonth = now.getMonthValue() == 1 ? 12 : now.getMonthValue() - 1;
         int taxPeriodYear = now.getMonthValue() == 1 ? now.getYear() - 1 : now.getYear();
 
@@ -63,7 +64,7 @@ public class TaxCalendarController {
             @RequestParam(required = false) Integer year,
             Model model) {
 
-        int selectedYear = year != null ? year : LocalDate.now().getYear();
+        int selectedYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
 
         List<MonthlyChecklistSummary> summaries = taxDeadlineService.getYearlyChecklistSummary(selectedYear);
 

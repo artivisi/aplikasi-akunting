@@ -42,6 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -326,7 +327,7 @@ public class TransactionService {
         }
 
         transaction.setStatus(TransactionStatus.POSTED);
-        transaction.setPostedAt(LocalDateTime.now());
+        transaction.setPostedAt(LocalDateTime.now(ZoneId.systemDefault()));
         transaction.setPostedBy(postedBy);
 
         Transaction saved = transactionRepository.save(transaction);
@@ -432,7 +433,7 @@ public class TransactionService {
         transaction.setStatus(TransactionStatus.VOID);
         transaction.setVoidReason(reason);
         transaction.setVoidNotes(notes);
-        transaction.setVoidedAt(LocalDateTime.now());
+        transaction.setVoidedAt(LocalDateTime.now(ZoneId.systemDefault()));
         transaction.setVoidedBy(voidedBy);
 
         Transaction voided = transactionRepository.save(transaction);
@@ -614,7 +615,7 @@ public class TransactionService {
     }
 
     private String generateTransactionNumber() {
-        int year = LocalDate.now().getYear();
+        int year = LocalDate.now(ZoneId.systemDefault()).getYear();
         TransactionSequence sequence = transactionSequenceRepository
                 .findBySequenceTypeAndYearForUpdate("TRANSACTION", year)
                 .orElseGet(() -> {
@@ -632,7 +633,7 @@ public class TransactionService {
     }
 
     private String generateJournalNumber() {
-        int year = LocalDate.now().getYear();
+        int year = LocalDate.now(ZoneId.systemDefault()).getYear();
         TransactionSequence sequence = transactionSequenceRepository
                 .findBySequenceTypeAndYearForUpdate("JOURNAL", year)
                 .orElseGet(() -> {
@@ -732,7 +733,7 @@ public class TransactionService {
         Transaction transaction = new Transaction();
         // Transaction number will be generated when posting
         transaction.setTransactionNumber(null);
-        transaction.setTransactionDate(draft.getTransactionDate() != null ? draft.getTransactionDate() : LocalDate.now());
+        transaction.setTransactionDate(draft.getTransactionDate() != null ? draft.getTransactionDate() : LocalDate.now(ZoneId.systemDefault()));
         transaction.setJournalTemplate(template);
         transaction.setAmount(amount != null ? amount : draft.getAmount());
         transaction.setDescription(description != null ? description : draft.getMerchantName());

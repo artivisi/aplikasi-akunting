@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -135,7 +136,7 @@ public class CloseCheckService {
     }
 
     public CloseChecklist checklistForYear(int year) {
-        return checklist(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31));
+        return checklist(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31));
     }
 
     /**
@@ -174,7 +175,7 @@ public class CloseCheckService {
         if (filed.isEmpty()) {
             return new TaxCreditCheck(returnYear, asOf, null, List.of());
         }
-        LocalDate nextYear = LocalDate.of(returnYear + 1, 1, 1);
+        LocalDate nextYear = LocalDate.of(returnYear + 1, Month.JANUARY, 1);
         List<TaxCreditBalance> uncleared = new ArrayList<>();
         for (ChartOfAccount a : accountRepository.findByCloseCheckRoleOrderByAccountCodeAsc(CloseCheckRole.TAX_CREDIT)) {
             BigDecimal balance = journalEntryRepository.sumDebitBeforeDate(a.getId(), nextYear)
@@ -205,7 +206,7 @@ public class CloseCheckService {
                     "SPT Tahunan PPh Badan " + returnYear + " belum tercatat dilaporkan per " + to + ".", List.of());
         }
         List<Finding> findings = check.uncleared().stream()
-                .map(b -> new Finding(b.accountCode() + " " + b.accountName(), LocalDate.of(returnYear, 12, 31),
+                .map(b -> new Finding(b.accountCode() + " " + b.accountName(), LocalDate.of(returnYear, Month.DECEMBER, 31),
                         "Saldo akhir " + returnYear + " " + b.balanceAtYearEnd().toPlainString()
                                 + ", dikompensasikan " + b.clearedAfterYearEnd().toPlainString(),
                         b.uncleared(), null))

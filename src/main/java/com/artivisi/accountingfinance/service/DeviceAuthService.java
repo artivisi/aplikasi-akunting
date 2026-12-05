@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -60,7 +61,7 @@ public class DeviceAuthService {
         code.setVerificationUri(verificationUri);
         code.setClientId(clientId);
         code.setStatus(DeviceCode.Status.PENDING);
-        code.setExpiresAt(LocalDateTime.now().plusMinutes(codeExpiryMinutes));
+        code.setExpiresAt(LocalDateTime.now(ZoneId.systemDefault()).plusMinutes(codeExpiryMinutes));
 
         DeviceCode saved = deviceCodeRepository.save(code);
         log.info("Created device code for client: {}, user code: {}", clientId, userCode);
@@ -145,7 +146,7 @@ public class DeviceAuthService {
         deviceToken.setClientId(clientId);
         deviceToken.setDeviceName(deviceName);
         deviceToken.setScopes(ApiScope.allScopesJoined());
-        deviceToken.setExpiresAt(LocalDateTime.now().plusDays(tokenExpiryDays));
+        deviceToken.setExpiresAt(LocalDateTime.now(ZoneId.systemDefault()).plusDays(tokenExpiryDays));
         deviceToken.setCreatedBy(user.getUsername());
 
         DeviceToken saved = deviceTokenRepository.save(deviceToken);
@@ -184,7 +185,7 @@ public class DeviceAuthService {
         deviceToken.setClientId(clientId);
         deviceToken.setDeviceName("service:" + name);
         deviceToken.setScopes(scopes);
-        deviceToken.setExpiresAt(LocalDateTime.now().plusMinutes(expiryMinutes));
+        deviceToken.setExpiresAt(LocalDateTime.now(ZoneId.systemDefault()).plusMinutes(expiryMinutes));
         deviceToken.setCreatedBy(clientId);
 
         DeviceToken saved = deviceTokenRepository.save(deviceToken);
@@ -288,7 +289,7 @@ public class DeviceAuthService {
      */
     @Scheduled(fixedRate = 3600000) // 1 hour
     public void cleanupExpiredCodes() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
 
         // Expire pending codes
         int expired = deviceCodeRepository.expireOldCodes(now);

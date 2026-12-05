@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -59,7 +60,7 @@ public class AnalysisAccountApiController {
         auditAccess("accounts", Map.of());
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "accounts", LocalDateTime.now(),
+                "accounts", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(),
                 data,
                 Map.of(META_DESCRIPTION, "Chart of accounts (leaf/transactable accounts only). "
@@ -105,7 +106,7 @@ public class AnalysisAccountApiController {
                 PARAM_START_DATE, startDate, PARAM_END_DATE, endDate));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "account-ledger", LocalDateTime.now(),
+                "account-ledger", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("accountId", id.toString(), PARAM_START_DATE, startDate, PARAM_END_DATE, endDate),
                 data,
                 Map.of(META_CURRENCY, META_CURRENCY_IDR,

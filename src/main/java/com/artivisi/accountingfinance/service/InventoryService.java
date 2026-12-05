@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -346,7 +347,7 @@ public class InventoryService {
                 balance.setAverageCost(BigDecimal.ZERO);
                 balance.setTotalCost(BigDecimal.ZERO);
             }
-            balance.setLastTransactionDate(LocalDateTime.now());
+            balance.setLastTransactionDate(LocalDateTime.now(ZoneId.systemDefault()));
         }
         balanceRepository.save(balance);
 

@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -179,8 +180,8 @@ public class SptTahunanExportService {
      * Generate L4 (Penghasilan Final) — PPh 4(2) summary by tax object code.
      */
     public L4Report generateL4(int year) {
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
         List<TaxTransactionDetail> pph42Details = taxTransactionDetailRepository
                 .findByTaxTypeAndDateRange(TaxType.PPH_42, startDate, endDate);
@@ -227,8 +228,8 @@ public class SptTahunanExportService {
      * and income statement matching Coretax 8A-Jasa layout.
      */
     public Transkrip8AReport generateTranskrip8A(int year) {
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
         // Exclude closing entries from P&L for tax purposes (BUG-014)
         IncomeStatementReport incomeStatement = reportService.generateIncomeStatementExcludingClosing(startDate, endDate);
@@ -425,8 +426,8 @@ public class SptTahunanExportService {
      * Single endpoint returning all lampiran sections ready for direct input into Coretax.
      */
     public SptLampiranReport generateConsolidatedLampiran(int year) {
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
         // Taxpayer info
         CompanyConfig config = companyConfigRepository.findFirst()
@@ -472,8 +473,8 @@ public class SptTahunanExportService {
      * Values are plain numbers (no formatting) for direct entry into Coretax.
      */
     public CoretaxSptBadanExport generateCoretaxExport(int year) {
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
         // Company info
         CompanyConfig config = companyConfigRepository.findFirst()
@@ -593,7 +594,7 @@ public class SptTahunanExportService {
     }
 
     private SptTranskrip8A buildTranskrip8A(int year, LocalDate startDate, LocalDate endDate) {
-        BalanceSheetReport bs = reportService.generateBalanceSheet(LocalDate.of(year, 12, 31));
+        BalanceSheetReport bs = reportService.generateBalanceSheet(LocalDate.of(year, Month.DECEMBER, 31));
         IncomeStatementReport is = reportService.generateIncomeStatementExcludingClosing(startDate, endDate);
 
         // Group balance sheet items into Coretax 8A fields

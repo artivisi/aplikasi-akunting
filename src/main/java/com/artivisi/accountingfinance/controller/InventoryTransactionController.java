@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -380,7 +381,7 @@ public class InventoryTransactionController {
 
         @NotNull(message = "Tanggal transaksi wajib diisi")
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-        private LocalDate transactionDate = LocalDate.now();
+        private LocalDate transactionDate = LocalDate.now(ZoneId.systemDefault());
 
         @NotNull(message = "Kuantitas wajib diisi")
         @Positive(message = "Kuantitas harus lebih dari 0")

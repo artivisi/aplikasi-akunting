@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -66,7 +67,7 @@ public class AlertEvent {
     @PrePersist
     protected void onCreate() {
         if (this.triggeredAt == null) {
-            this.triggeredAt = LocalDateTime.now();
+            this.triggeredAt = LocalDateTime.now(ZoneId.systemDefault());
         }
         if (this.lastSeenAt == null) {
             this.lastSeenAt = this.triggeredAt;

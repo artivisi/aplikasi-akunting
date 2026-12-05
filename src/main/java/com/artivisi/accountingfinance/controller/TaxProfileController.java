@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.format.DateTimeFormatter;
@@ -48,7 +49,7 @@ public class TaxProfileController {
 
         // Calculate derived tax classification info
         if (config.getEstablishedDate() != null) {
-            Period age = Period.between(config.getEstablishedDate(), LocalDate.now());
+            Period age = Period.between(config.getEstablishedDate(), LocalDate.now(ZoneId.systemDefault()));
             int years = age.getYears();
             int months = age.getMonths();
 
@@ -71,7 +72,7 @@ public class TaxProfileController {
         if (config.getIsPkp() != null && config.getIsPkp()) {
             model.addAttribute("ppnStatusText", "Wajib pungut PPN 11%");
             if (config.getPkpSince() != null) {
-                Period pkpAge = Period.between(config.getPkpSince(), LocalDate.now());
+                Period pkpAge = Period.between(config.getPkpSince(), LocalDate.now(ZoneId.systemDefault()));
                 model.addAttribute("pkpDuration", formatAge(pkpAge.getYears(), pkpAge.getMonths()));
             }
         } else {

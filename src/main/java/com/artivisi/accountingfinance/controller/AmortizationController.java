@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -283,7 +284,7 @@ public class AmortizationController {
     @PostMapping("/batch/process")
     @PreAuthorize("hasAuthority('" + Permission.AMORTIZATION_POST + "')")
     public String processBatch(RedirectAttributes redirectAttributes) {
-        AmortizationBatchService.BatchResult result = batchService.processAutoPostEntries(LocalDate.now());
+        AmortizationBatchService.BatchResult result = batchService.processAutoPostEntries(LocalDate.now(ZoneId.systemDefault()));
 
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("warningMessage",

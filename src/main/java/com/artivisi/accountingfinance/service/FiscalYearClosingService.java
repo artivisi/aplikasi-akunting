@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -81,10 +83,10 @@ public class FiscalYearClosingService {
      * Returns what would be created if executeClosing() is called.
      */
     public ClosingPreview previewClosing(int year) {
-        LocalDate yearEnd = LocalDate.of(year, 12, 31);
+        LocalDate yearEnd = LocalDate.of(year, Month.DECEMBER, 31);
 
         // Get income statement for the year
-        LocalDate yearStart = LocalDate.of(year, 1, 1);
+        LocalDate yearStart = LocalDate.of(year, Month.JANUARY, 1);
         ReportService.IncomeStatementReport incomeStatement =
                 reportService.generateIncomeStatement(yearStart, yearEnd);
 
@@ -140,8 +142,8 @@ public class FiscalYearClosingService {
     public List<JournalEntry> executeClosing(int year) {
         validateNoExistingClosing(year);
 
-        LocalDate yearEnd = LocalDate.of(year, 12, 31);
-        LocalDate yearStart = LocalDate.of(year, 1, 1);
+        LocalDate yearEnd = LocalDate.of(year, Month.DECEMBER, 31);
+        LocalDate yearStart = LocalDate.of(year, Month.JANUARY, 1);
 
         ReportService.IncomeStatementReport incomeStatement =
                 reportService.generateIncomeStatement(yearStart, yearEnd);
@@ -282,7 +284,7 @@ public class FiscalYearClosingService {
         }
 
         String username = getCurrentUsername();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
 
         // Group entries by transaction and void the transactions
         List<Transaction> processedTransactions = new ArrayList<>();
@@ -331,7 +333,7 @@ public class FiscalYearClosingService {
         transaction.setReferenceNumber(referenceNumber);
         transaction.setClosingEntry(true);
         transaction.setStatus(TransactionStatus.POSTED);
-        transaction.setPostedAt(LocalDateTime.now());
+        transaction.setPostedAt(LocalDateTime.now(ZoneId.systemDefault()));
         transaction.setPostedBy(username);
         transaction.setCreatedBy(username);
         return transaction;
@@ -372,7 +374,7 @@ public class FiscalYearClosingService {
         entry.setAccount(account);
         entry.setDebitAmount(debit);
         entry.setCreditAmount(credit);
-        entry.setPostedAt(LocalDateTime.now());
+        entry.setPostedAt(LocalDateTime.now(ZoneId.systemDefault()));
         entry.setCreatedBy(username);
         return entry;
     }

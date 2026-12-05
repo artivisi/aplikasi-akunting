@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -80,7 +81,7 @@ public class TransactionApiService {
                 request.merchant(), request.amount(), request.source());
 
         // Validate future dates
-        if (request.transactionDate().isAfter(LocalDate.now())) {
+        if (request.transactionDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
             throw new IllegalArgumentException("Transaction date cannot be in the future");
         }
 
@@ -139,7 +140,7 @@ public class TransactionApiService {
                 request.merchant(), request.amount(), request.source());
 
         // Validate future dates
-        if (request.transactionDate().isAfter(LocalDate.now())) {
+        if (request.transactionDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
             throw new IllegalArgumentException("Transaction date cannot be in the future");
         }
 
@@ -282,7 +283,7 @@ public class TransactionApiService {
             transaction.setAmount(request.amount());
         }
         if (request.transactionDate() != null) {
-            if (request.transactionDate().isAfter(LocalDate.now())) {
+            if (request.transactionDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
                 throw new IllegalArgumentException("Transaction date cannot be in the future");
             }
             transaction.setTransactionDate(request.transactionDate());
@@ -691,7 +692,7 @@ public class TransactionApiService {
     public TransactionResponse createDraft(CreateDraftRequest request, String username) {
         log.info("Creating draft directly: template={}, amount={}", request.templateId(), request.amount());
 
-        if (request.transactionDate().isAfter(LocalDate.now())) {
+        if (request.transactionDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
             throw new IllegalArgumentException("Transaction date cannot be in the future");
         }
 
@@ -761,7 +762,7 @@ public class TransactionApiService {
                 request.merchant(), request.amount(), request.templateId(), request.source());
 
         // Validate future dates
-        if (request.transactionDate().isAfter(LocalDate.now())) {
+        if (request.transactionDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
             throw new IllegalArgumentException("Transaction date cannot be in the future");
         }
 

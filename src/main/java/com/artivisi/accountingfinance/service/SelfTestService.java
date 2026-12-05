@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -241,8 +242,8 @@ public class SelfTestService {
         });
         List<TraceRow> book = new ArrayList<>();
         List<TraceRow> tax = new ArrayList<>();
-        LocalDate start = LocalDate.of(year, 1, 1);
-        LocalDate end = LocalDate.of(year, 12, 31);
+        LocalDate start = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate end = LocalDate.of(year, Month.DECEMBER, 31);
         switch (line) {
             case REVENUE_VS_PPN_DPP -> forMonths(month, m -> {
                 salesTaxChainService.revenueRows(year, m).forEach(r -> book.add(revenueRow(r)));
@@ -381,7 +382,7 @@ public class SelfTestService {
         List<TraceRow> rows = new ArrayList<>();
         if (!accounts.isEmpty()) {
             for (JournalEntry j : journalEntryRepository.findPostedLinesByAccountsExcludingClosing(accounts.keySet(),
-                    LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))) {
+                    LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31))) {
                 BigDecimal amount = debits ? j.getDebitAmount() : j.getCreditAmount();
                 if (amount.signum() != 0) {
                     rows.add(journalRow(j, amount));

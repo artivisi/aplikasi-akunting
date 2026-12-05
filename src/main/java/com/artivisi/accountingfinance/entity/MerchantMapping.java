@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
 
@@ -73,6 +74,6 @@ public class MerchantMapping extends TimestampedEntity {
 
     public void incrementMatchCount() {
         this.matchCount++;
-        this.lastUsedAt = LocalDateTime.now();
+        this.lastUsedAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 }

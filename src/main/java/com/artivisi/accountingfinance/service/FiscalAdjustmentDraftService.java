@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -65,8 +66,8 @@ public class FiscalAdjustmentDraftService {
 
     @Transactional
     public GenerationResult generate(int year) {
-        LocalDate start = LocalDate.of(year, 1, 1);
-        LocalDate end = LocalDate.of(year, 12, 31);
+        LocalDate start = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate end = LocalDate.of(year, Month.DECEMBER, 31);
 
         fiscalAdjustmentRepository.deleteByYearAndStatusAndSource(
                 year, FiscalAdjustmentStatus.DRAFT, FiscalAdjustmentSource.GENERATED);

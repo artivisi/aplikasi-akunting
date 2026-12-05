@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -145,8 +146,8 @@ public class TaxReportDetailService {
     // ==================== REKONSILIASI FISKAL ====================
 
     public RekonsiliasiFiskalReport generateRekonsiliasiFiskal(int year) {
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
         // Get commercial income statement excluding closing entries (BUG-014)
         ReportService.IncomeStatementReport incomeStatement =
@@ -192,8 +193,8 @@ public class TaxReportDetailService {
     // ==================== PPh BADAN CALCULATION ====================
 
     public PPhBadanCalculation calculatePPhBadan(int year, BigDecimal pkp, BigDecimal totalRevenue) {
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
         // Round PKP down to nearest 1,000 per UU PPh pasal 6 ayat 3
         BigDecimal pkpRounded = pkp.divide(BigDecimal.valueOf(1000), 0, RoundingMode.DOWN)

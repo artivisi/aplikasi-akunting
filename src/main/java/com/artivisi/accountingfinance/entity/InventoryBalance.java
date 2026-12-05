@@ -13,6 +13,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 
 /**
@@ -73,7 +74,7 @@ public class InventoryBalance extends TimestampedEntity {
         this.quantity = this.quantity.add(qty);
         this.totalCost = this.totalCost.add(addedCost);
         recalculateAverageCost();
-        this.lastTransactionDate = LocalDateTime.now();
+        this.lastTransactionDate = LocalDateTime.now(ZoneId.systemDefault());
     }
 
     /**
@@ -100,7 +101,7 @@ public class InventoryBalance extends TimestampedEntity {
             recalculateAverageCost();
         }
 
-        this.lastTransactionDate = LocalDateTime.now();
+        this.lastTransactionDate = LocalDateTime.now(ZoneId.systemDefault());
         return costRemoved;
     }
 

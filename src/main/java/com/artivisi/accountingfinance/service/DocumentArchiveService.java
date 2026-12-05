@@ -29,6 +29,7 @@ import java.io.InputStream;
 import java.io.StringReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -151,7 +152,7 @@ public class DocumentArchiveService {
         batch.setOriginalFilename(originalFilename);
         batch.setDocumentCount(rows.size());
         batch.setImportedBy(username);
-        batch.setImportedAt(LocalDateTime.now());
+        batch.setImportedAt(LocalDateTime.now(ZoneId.systemDefault()));
         batch = batchRepository.save(batch);
 
         List<String> storedPaths = new ArrayList<>();

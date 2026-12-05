@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -75,7 +76,7 @@ public class DataSubjectService {
         // Timestamps
         personalData.put("created_at", employee.getCreatedAt());
         personalData.put("updated_at", employee.getUpdatedAt());
-        personalData.put("export_timestamp", LocalDateTime.now());
+        personalData.put("export_timestamp", LocalDateTime.now(ZoneId.systemDefault()));
 
         securityAuditService.log(AuditEventType.DATA_EXPORT,
                 "Personal data exported for employee: " + employee.getName() + " (DSAR request)");
@@ -109,7 +110,7 @@ public class DataSubjectService {
         employee.setBankAccountName(null);
         employee.setBpjsKesehatanNumber(null);
         employee.setBpjsKetenagakerjaanNumber(null);
-        employee.setNotes("Data anonymized per data subject request on " + LocalDateTime.now() + ". Reason: " + reason);
+        employee.setNotes("Data anonymized per data subject request on " + LocalDateTime.now(ZoneId.systemDefault()) + ". Reason: " + reason);
 
         // Deactivate
         employee.setActive(false);
@@ -170,7 +171,7 @@ public class DataSubjectService {
                 : null;
 
         boolean canBeDeleted = !hasFinancialRecords ||
-                (retentionEndDate != null && LocalDateTime.now().isAfter(retentionEndDate));
+                (retentionEndDate != null && LocalDateTime.now(ZoneId.systemDefault()).isAfter(retentionEndDate));
 
         return new DataRetentionStatus(
                 employeeId,

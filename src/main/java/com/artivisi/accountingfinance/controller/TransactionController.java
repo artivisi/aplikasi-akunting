@@ -53,6 +53,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -325,7 +326,7 @@ public class TransactionController {
     public ResponseEntity<RestExceptionHandler.ErrorResponse> handleIllegalState(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new RestExceptionHandler.ErrorResponse(
-                        HttpStatus.CONFLICT.value(), "Conflict", ex.getMessage(), LocalDateTime.now()));
+                        HttpStatus.CONFLICT.value(), "Conflict", ex.getMessage(), LocalDateTime.now(ZoneId.systemDefault())));
     }
 
     // REST API Endpoints
@@ -365,7 +366,7 @@ public class TransactionController {
         Map<String, BigDecimal> variables = extractVariables(params);
 
         var context = new TemplateExecutionEngine.ExecutionContext(
-                java.time.LocalDate.now(),
+                java.time.LocalDate.now(ZoneId.systemDefault()),
                 amount,
                 "Preview",
                 null,
@@ -685,7 +686,7 @@ public class TransactionController {
         transaction.setJournalTemplate(template);
         transaction.setAmount(amount);
         transaction.setDescription(description);
-        transaction.setTransactionDate(transactionDate != null ? transactionDate : LocalDate.now());
+        transaction.setTransactionDate(transactionDate != null ? transactionDate : LocalDate.now(ZoneId.systemDefault()));
         transaction.setReferenceNumber(referenceNumber);
         transaction.setNotes(notes);
 

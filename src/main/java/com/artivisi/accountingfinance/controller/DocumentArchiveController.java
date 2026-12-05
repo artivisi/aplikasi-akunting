@@ -30,6 +30,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -87,7 +88,7 @@ public class DocumentArchiveController {
         }
         try (InputStream in = file.getInputStream()) {
             DocumentArchiveService.ImportResult result = archiveService.importZip(file.getOriginalFilename(), in,
-                    authentication.getName(), LocalDate.now());
+                    authentication.getName(), LocalDate.now(ZoneId.systemDefault()));
             securityAuditService.log(AuditEventType.DATA_IMPORT, "Archive import " + file.getOriginalFilename()
                     + ": " + result.documentCount() + " documents");
             redirectAttributes.addFlashAttribute(FLASH_SUCCESS, result.documentCount() + " dokumen diimpor ke arsip");

@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
@@ -110,7 +111,7 @@ public class PayrollController {
         model.addAttribute(ATTR_RISK_CLASSES, getRiskClasses());
 
         // Suggest next period
-        YearMonth suggestedPeriod = YearMonth.now();
+        YearMonth suggestedPeriod = YearMonth.now(ZoneId.systemDefault());
         model.addAttribute("suggestedPeriod", suggestedPeriod.toString());
 
         return VIEW_FORM;
@@ -221,7 +222,7 @@ public class PayrollController {
 
     @GetMapping("/reconciliation")
     public String reconciliation(@RequestParam(required = false) Integer year, Model model) {
-        int selectedYear = year != null ? year : java.time.Year.now().getValue();
+        int selectedYear = year != null ? year : java.time.Year.now(ZoneId.systemDefault()).getValue();
         model.addAttribute("reconciliation", payrollReconciliationService.reconcileYear(selectedYear));
         model.addAttribute("selectedYear", selectedYear);
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_PAYROLL);
@@ -441,7 +442,7 @@ public class PayrollController {
             @RequestParam(required = false) Integer year,
             Model model
     ) {
-        int selectedYear = year != null ? year : java.time.Year.now().getValue();
+        int selectedYear = year != null ? year : java.time.Year.now(ZoneId.systemDefault()).getValue();
         List<UUID> employeeIds = payrollService.getEmployeesWithPayrollInYear(selectedYear);
 
         List<PayrollService.YearlyPayrollSummary> summaries = employeeIds.stream()
@@ -456,7 +457,7 @@ public class PayrollController {
             .toList();
 
         // Generate year options (current year and 2 previous years)
-        int currentYear = java.time.Year.now().getValue();
+        int currentYear = java.time.Year.now(ZoneId.systemDefault()).getValue();
         List<Integer> yearOptions = java.util.List.of(currentYear, currentYear - 1, currentYear - 2);
 
         model.addAttribute("summaries", summaries);

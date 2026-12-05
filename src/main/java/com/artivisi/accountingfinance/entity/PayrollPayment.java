@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -93,6 +94,6 @@ public class PayrollPayment {
 
     @PrePersist
     void onCreate() {
-        createdAt = LocalDateTime.now(java.time.ZoneId.systemDefault());
+        createdAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 }

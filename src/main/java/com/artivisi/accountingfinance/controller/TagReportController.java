@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -32,10 +33,10 @@ public class TagReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
 
         if (startDate == null) {
-            startDate = LocalDate.now().withDayOfMonth(1);
+            startDate = LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         }
         if (endDate == null) {
-            endDate = LocalDate.now();
+            endDate = LocalDate.now(ZoneId.systemDefault());
         }
 
         model.addAttribute("startDate", startDate);

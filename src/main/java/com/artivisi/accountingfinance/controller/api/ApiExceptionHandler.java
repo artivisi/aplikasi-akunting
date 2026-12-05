@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -256,7 +257,7 @@ public class ApiExceptionHandler {
             LocalDateTime timestamp
     ) {
         public ErrorResponse(String error, String message, Map<String, String> fieldErrors) {
-            this(error, message, fieldErrors, LocalDateTime.now());
+            this(error, message, fieldErrors, LocalDateTime.now(ZoneId.systemDefault()));
         }
     }
 }

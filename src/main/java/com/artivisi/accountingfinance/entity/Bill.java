@@ -21,6 +21,7 @@ import lombok.Setter;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -105,7 +106,7 @@ public class Bill extends TimestampedEntity {
 
     public boolean isOverdue() {
         return status == BillStatus.OVERDUE ||
-                (status == BillStatus.APPROVED && dueDate != null && LocalDate.now().isAfter(dueDate));
+                (status == BillStatus.APPROVED && dueDate != null && LocalDate.now(ZoneId.systemDefault()).isAfter(dueDate));
     }
 
     public boolean isCancelled() {

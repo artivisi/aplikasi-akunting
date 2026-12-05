@@ -40,6 +40,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -184,7 +186,7 @@ public class TaxExportApiController {
         PPNDetailData data = toPPNDetailData(report);
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "ppn-detail", LocalDateTime.now(),
+                "ppn-detail", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate),
                 data,
                 Map.of(META_DESCRIPTION, "PPN detail report with Faktur Keluaran and Masukan breakdown",
@@ -223,7 +225,7 @@ public class TaxExportApiController {
         PPh23DetailData data = toPPh23DetailData(report);
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "pph23-detail", LocalDateTime.now(),
+                "pph23-detail", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of(PARAM_START_DATE, startDate, PARAM_END_DATE, endDate),
                 data,
                 Map.of(META_DESCRIPTION, "PPh 23 withholding tax detail report",
@@ -258,7 +260,7 @@ public class TaxExportApiController {
         RekonsiliasiFiskalData data = toRekonsiliasiFiskalData(report);
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "rekonsiliasi-fiskal", LocalDateTime.now(),
+                "rekonsiliasi-fiskal", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 data,
                 Map.of(META_DESCRIPTION, "Fiscal reconciliation: commercial income \u2192 taxable income (PKP)",
@@ -282,7 +284,7 @@ public class TaxExportApiController {
                 calc.totalKreditPajak(), calc.pph29());
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "pph-badan", LocalDateTime.now(),
+                "pph-badan", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 data,
                 Map.of(META_DESCRIPTION, "PPh Badan corporate income tax calculation with Pasal 31E facility",
@@ -313,7 +315,7 @@ public class TaxExportApiController {
         }
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "spt-tahunan-l1", LocalDateTime.now(),
+                "spt-tahunan-l1", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 report,
                 Map.of(META_DESCRIPTION, "Lampiran I - Rekonsiliasi Fiskal (Coretax layout)",
@@ -342,7 +344,7 @@ public class TaxExportApiController {
         }
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "spt-tahunan-l4", LocalDateTime.now(),
+                "spt-tahunan-l4", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 report,
                 Map.of(META_DESCRIPTION, "Lampiran IV - Penghasilan yang Dikenakan PPh Final",
@@ -371,7 +373,7 @@ public class TaxExportApiController {
         }
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "spt-tahunan-transkrip-8a", LocalDateTime.now(),
+                "spt-tahunan-transkrip-8a", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 report,
                 Map.of(META_DESCRIPTION, "Transkrip Kutipan Elemen Laporan Keuangan (8A-Jasa)",
@@ -400,7 +402,7 @@ public class TaxExportApiController {
         }
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "spt-tahunan-l9", LocalDateTime.now(),
+                "spt-tahunan-l9", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 report,
                 Map.of(META_DESCRIPTION, "Lampiran 9 - Daftar Penyusutan & Amortisasi",
@@ -429,7 +431,7 @@ public class TaxExportApiController {
         }
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "ebupot-pph21", LocalDateTime.now(),
+                "ebupot-pph21", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 report,
                 Map.of(META_DESCRIPTION, "e-Bupot PPh 21 Annual (1721-A1) - all employees",
@@ -446,8 +448,8 @@ public class TaxExportApiController {
         com.artivisi.accountingfinance.entity.CompanyConfig config = companyConfigRepository.findFirst()
                 .orElseThrow(() -> new IllegalStateException("Company config not found"));
 
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
         ReportService.BalanceSheetReport balanceSheet = reportService.generateBalanceSheet(endDate);
         ReportService.IncomeStatementReport incomeStatement =
@@ -479,7 +481,7 @@ public class TaxExportApiController {
         auditAccess("spt-tahunan-lampiran", Map.of("year", String.valueOf(year)));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "spt-tahunan-lampiran", LocalDateTime.now(),
+                "spt-tahunan-lampiran", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 report,
                 Map.of(META_DESCRIPTION, "Consolidated SPT Tahunan Badan lampiran (Coretax-ready)",
@@ -499,7 +501,7 @@ public class TaxExportApiController {
         auditAccess("coretax-spt-badan", Map.of("year", String.valueOf(year)));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "coretax-spt-badan", LocalDateTime.now(),
+                "coretax-spt-badan", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("year", String.valueOf(year)),
                 export,
                 Map.of(META_DESCRIPTION, "Coretax-compatible SPT Badan export — all values plain numbers for direct entry",

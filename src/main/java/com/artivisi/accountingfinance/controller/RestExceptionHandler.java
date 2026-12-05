@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -46,7 +47,7 @@ public class RestExceptionHandler {
                         HttpStatus.NOT_FOUND.value(),
                         "Not Found",
                         "The requested resource was not found.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -59,7 +60,7 @@ public class RestExceptionHandler {
                         HttpStatus.BAD_REQUEST.value(),
                         ERR_BAD_REQUEST,
                         "The request was invalid.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -73,7 +74,7 @@ public class RestExceptionHandler {
                         HttpStatus.INTERNAL_SERVER_ERROR.value(),
                         "Configuration Error",
                         ex.getMessage(),
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -86,7 +87,7 @@ public class RestExceptionHandler {
                         HttpStatus.CONFLICT.value(),
                         "Conflict",
                         "The operation could not be completed due to a conflict.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -106,7 +107,7 @@ public class RestExceptionHandler {
                         "Validation Failed",
                         "One or more fields have validation errors",
                         errors,
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -119,7 +120,7 @@ public class RestExceptionHandler {
                         HttpStatus.BAD_REQUEST.value(),
                         "Validation Failed",
                         "One or more validation errors occurred.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -134,7 +135,7 @@ public class RestExceptionHandler {
                         HttpStatus.FORBIDDEN.value(),
                         "Forbidden",
                         "Akses ditolak. Anda tidak memiliki izin untuk mengakses resource ini.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -146,7 +147,7 @@ public class RestExceptionHandler {
                         HttpStatus.NOT_FOUND.value(),
                         "Not Found",
                         "Resource tidak ditemukan.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -158,7 +159,7 @@ public class RestExceptionHandler {
                         HttpStatus.METHOD_NOT_ALLOWED.value(),
                         "Method Not Allowed",
                         "HTTP method " + ex.getMethod() + " tidak didukung untuk endpoint ini.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -177,7 +178,7 @@ public class RestExceptionHandler {
                         HttpStatus.CONFLICT.value(),
                         "Concurrent Update Detected",
                         "Data telah diubah oleh pengguna lain. Silakan refresh halaman dan coba lagi.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -190,7 +191,7 @@ public class RestExceptionHandler {
                         HttpStatus.CONTENT_TOO_LARGE.value(),
                         "Content Too Large",
                         "Ukuran file melebihi batas maksimum 10MB.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -202,7 +203,7 @@ public class RestExceptionHandler {
                         HttpStatus.BAD_REQUEST.value(),
                         ERR_BAD_REQUEST,
                         "Parameter '" + ex.getParameterName() + "' wajib diisi.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -214,7 +215,7 @@ public class RestExceptionHandler {
                         HttpStatus.BAD_REQUEST.value(),
                         ERR_BAD_REQUEST,
                         "Parameter '" + ex.getName() + "' memiliki format yang tidak valid.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -226,7 +227,7 @@ public class RestExceptionHandler {
                         HttpStatus.BAD_REQUEST.value(),
                         ERR_BAD_REQUEST,
                         ex.getMostSpecificCause().getMessage(),
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -238,7 +239,7 @@ public class RestExceptionHandler {
                         HttpStatus.CONFLICT.value(),
                         "Conflict",
                         "Operasi gagal karena constraint data.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 
@@ -256,7 +257,7 @@ public class RestExceptionHandler {
                         HttpStatus.INTERNAL_SERVER_ERROR.value(),
                         "Internal Server Error",
                         "An unexpected error occurred. Please try again later.",
-                        LocalDateTime.now()
+                        LocalDateTime.now(ZoneId.systemDefault())
                 ));
     }
 

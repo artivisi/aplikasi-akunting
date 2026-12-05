@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -343,7 +345,7 @@ public class PayrollService {
 
         releaseBenefitsInKind(payrollRun);
         payrollRun.setStatus(PayrollStatus.CANCELLED);
-        payrollRun.setCancelledAt(LocalDateTime.now());
+        payrollRun.setCancelledAt(LocalDateTime.now(ZoneId.systemDefault()));
         payrollRun.setCancelReason(reason);
 
         if (log.isInfoEnabled()) {
@@ -433,7 +435,7 @@ public class PayrollService {
 
         // Update payroll run status
         payrollRun.setStatus(PayrollStatus.POSTED);
-        payrollRun.setPostedAt(LocalDateTime.now());
+        payrollRun.setPostedAt(LocalDateTime.now(ZoneId.systemDefault()));
         payrollRun.setTransaction(postedTransaction);
 
         log.info("Posted payroll for period {}, transaction: {}",
@@ -573,7 +575,7 @@ public class PayrollService {
             .map(d -> d.getBonus().add(d.getThr()))
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal unprocessedBenefitInKind = benefitInKindRepository.sumNotInPostedPayroll(
-            employeeId, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31));
+            employeeId, LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31));
 
         return new YearlyPayrollSummary(
             employee,

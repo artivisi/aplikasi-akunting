@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.*;
 import java.nio.file.*;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -178,7 +179,7 @@ public class DataExportService {
 
         StringBuilder manifest = new StringBuilder();
         manifest.append("# Data Export Manifest\n\n");
-        manifest.append("Export Date: ").append(LocalDateTime.now().format(DATETIME_FORMATTER)).append("\n");
+        manifest.append("Export Date: ").append(LocalDateTime.now(ZoneId.systemDefault()).format(DATETIME_FORMATTER)).append("\n");
         manifest.append("Application: Balaka\n");
         manifest.append("Format Version: 2.0\n\n");
 

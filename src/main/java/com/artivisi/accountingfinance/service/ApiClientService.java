@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
@@ -89,7 +90,7 @@ public class ApiClientService {
             throw new InvalidApiClientException();
         }
 
-        client.setLastUsedAt(LocalDateTime.now());
+        client.setLastUsedAt(LocalDateTime.now(ZoneId.systemDefault()));
         apiClientRepository.save(client);
 
         return deviceAuthService.createServiceToken(

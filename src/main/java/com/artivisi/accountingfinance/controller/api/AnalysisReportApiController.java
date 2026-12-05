@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -73,7 +74,7 @@ public class AnalysisReportApiController {
 
         ReportDto dto = toReportDto(saved);
         return ResponseEntity.status(HttpStatus.CREATED).body(new AnalysisResponse<>(
-                "analysis-report", LocalDateTime.now(),
+                "analysis-report", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("reportId", saved.getId().toString()),
                 dto,
                 Map.of(META_DESCRIPTION, "Published analysis report: " + saved.getTitle())));
@@ -94,7 +95,7 @@ public class AnalysisReportApiController {
         auditAccess("list-reports", Map.of("page", String.valueOf(page), "size", String.valueOf(size)));
 
         return ResponseEntity.ok(new AnalysisResponse<>(
-                "analysis-reports", LocalDateTime.now(),
+                "analysis-reports", LocalDateTime.now(ZoneId.systemDefault()),
                 Map.of("page", String.valueOf(page), "size", String.valueOf(size)),
                 new ReportListDto(reports,
                         reportsPage.getTotalElements(), reportsPage.getTotalPages(), page, size),

@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -72,7 +73,7 @@ public class UserService {
         // Encode password
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setPasswordChangeRequired(true);
-        user.setCredentialsChangedAt(LocalDateTime.now().truncatedTo(ChronoUnit.MICROS));
+        user.setCredentialsChangedAt(LocalDateTime.now(ZoneId.systemDefault()).truncatedTo(ChronoUnit.MICROS));
 
         // Set roles
         String currentUser = getCurrentUsername();

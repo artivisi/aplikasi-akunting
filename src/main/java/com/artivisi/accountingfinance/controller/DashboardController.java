@@ -13,6 +13,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
@@ -38,7 +39,7 @@ public class DashboardController {
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
             Model model) {
         if (month == null) {
-            month = YearMonth.now();
+            month = YearMonth.now(ZoneId.systemDefault());
         }
 
         model.addAttribute("selectedMonth", month);
@@ -55,7 +56,7 @@ public class DashboardController {
 
     @GetMapping("/dashboard/cash-bank-breakdown")
     public String cashBankBreakdown(Model model) {
-        LocalDate monthEnd = YearMonth.now().atEndOfMonth();
+        LocalDate monthEnd = YearMonth.now(ZoneId.systemDefault()).atEndOfMonth();
         model.addAttribute("cashBankItems", dashboardService.calculateCashBankBreakdown(monthEnd));
         model.addAttribute("totalCash", dashboardService.calculateCashBalance(monthEnd));
         return "fragments/cash-bank-breakdown :: breakdown";

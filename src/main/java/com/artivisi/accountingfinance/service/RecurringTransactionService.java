@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.ZoneId;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -185,7 +186,7 @@ public class RecurringTransactionService {
         // Recalculate next run date from today
         entity.setNextRunDate(calculateNextRunDate(
                 entity.getFrequency(), entity.getDayOfMonth(), entity.getDayOfWeek(),
-                LocalDate.now(), entity.isSkipWeekends()));
+                LocalDate.now(ZoneId.systemDefault()), entity.isSkipWeekends()));
         return recurringTransactionRepository.save(entity);
     }
 
@@ -249,7 +250,7 @@ public class RecurringTransactionService {
      */
     @Transactional(propagation = Propagation.SUPPORTS)
     public int processAllDue() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
         TransactionTemplate perItem = new TransactionTemplate(transactionManager);
         List<UUID> dueIds = perItem.execute(status -> recurringTransactionRepository
                 .findByStatusAndNextRunDateLessThanEqual(RecurringStatus.ACTIVE, today).stream()
@@ -277,7 +278,7 @@ public class RecurringTransactionService {
     private void recordFailure(RecurringTransaction recurring, RuntimeException e) {
         RecurringTransactionLog logEntry = new RecurringTransactionLog();
         logEntry.setScheduledDate(recurring.getNextRunDate());
-        logEntry.setExecutedAt(LocalDateTime.now());
+        logEntry.setExecutedAt(LocalDateTime.now(ZoneId.systemDefault()));
         logEntry.setStatus(RecurringLogStatus.FAILED);
         logEntry.setErrorMessage(e.getMessage());
         recurring.addLog(logEntry);
@@ -291,7 +292,7 @@ public class RecurringTransactionService {
         if (recurring.isSkipWeekends() && isWeekend(scheduledDate)) {
             RecurringTransactionLog logEntry = new RecurringTransactionLog();
             logEntry.setScheduledDate(scheduledDate);
-            logEntry.setExecutedAt(LocalDateTime.now());
+            logEntry.setExecutedAt(LocalDateTime.now(ZoneId.systemDefault()));
             logEntry.setStatus(RecurringLogStatus.SKIPPED);
             logEntry.setErrorMessage("Dilewati karena jatuh pada akhir pekan");
             recurring.addLog(logEntry);
@@ -323,7 +324,7 @@ public class RecurringTransactionService {
         // Log success
         RecurringTransactionLog logEntry = new RecurringTransactionLog();
         logEntry.setScheduledDate(recurring.getNextRunDate());
-        logEntry.setExecutedAt(LocalDateTime.now());
+        logEntry.setExecutedAt(LocalDateTime.now(ZoneId.systemDefault()));
         logEntry.setTransaction(transaction);
         logEntry.setStatus(RecurringLogStatus.SUCCESS);
         recurring.addLog(logEntry);

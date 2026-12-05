@@ -45,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -207,7 +208,7 @@ public class FixedAssetApiController {
         log.info("API: Generate depreciation entries - period={}", period != null ? period : "catch-up");
         List<DepreciationEntry> pending = period != null
                 ? fixedAssetService.generateDepreciationEntries(period)
-                : fixedAssetService.generateDepreciationCatchUp(YearMonth.now().minusMonths(1));
+                : fixedAssetService.generateDepreciationCatchUp(YearMonth.now(ZoneId.systemDefault()).minusMonths(1));
         return ResponseEntity.ok(pending.stream().map(DepreciationEntryResponse::from).toList());
     }
 

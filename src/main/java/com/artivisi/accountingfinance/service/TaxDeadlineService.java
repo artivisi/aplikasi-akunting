@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,7 +70,7 @@ public class TaxDeadlineService {
     }
 
     public List<TaxDeadlineStatus> getDeadlineStatusForPeriod(int year, int month) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
         List<TaxDeadline> deadlines = findAllActive();
         List<TaxDeadlineCompletion> completions = taxDeadlineCompletionRepository
                 .findByYearAndMonthWithDeadline(year, month);
@@ -96,7 +97,7 @@ public class TaxDeadlineService {
     }
 
     public List<TaxDeadlineStatus> getUpcomingDeadlines() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
         int currentYear = today.getYear();
         int currentMonth = today.getMonthValue();
 

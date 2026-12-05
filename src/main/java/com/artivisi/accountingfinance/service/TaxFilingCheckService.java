@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -235,7 +236,7 @@ public class TaxFilingCheckService {
         row.setPeriodMonth(period.getMonthValue());
         row.setLineCode(code.name());
         row.setExplanation(explanation.trim());
-        row.setUpdatedAt(LocalDateTime.now(java.time.ZoneId.systemDefault()));
+        row.setUpdatedAt(LocalDateTime.now(ZoneId.systemDefault()));
         row.setUpdatedBy(username);
         return explanationRepository.save(row);
     }

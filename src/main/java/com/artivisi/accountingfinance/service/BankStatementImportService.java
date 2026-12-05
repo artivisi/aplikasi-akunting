@@ -22,6 +22,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -69,7 +70,7 @@ public class BankStatementImportService {
         statement.setClosingBalance(params.closingBalance());
         statement.setOriginalFilename(params.file().getOriginalFilename());
         statement.setTotalItems(items.size());
-        statement.setImportedAt(LocalDateTime.now());
+        statement.setImportedAt(LocalDateTime.now(ZoneId.systemDefault()));
         statement.setImportedBy(params.username());
 
         // Compute totals

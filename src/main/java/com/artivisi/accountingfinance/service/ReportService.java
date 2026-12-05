@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -51,9 +52,9 @@ public class ReportService {
 
     private TrialBalanceItem calculateTrialBalanceItem(ChartOfAccount account, LocalDate asOfDate) {
         BigDecimal debit = journalEntryRepository.sumDebitByAccountAndDateRange(
-                account.getId(), LocalDate.of(1900, 1, 1), asOfDate);
+                account.getId(), LocalDate.of(1900, Month.JANUARY, 1), asOfDate);
         BigDecimal credit = journalEntryRepository.sumCreditByAccountAndDateRange(
-                account.getId(), LocalDate.of(1900, 1, 1), asOfDate);
+                account.getId(), LocalDate.of(1900, Month.JANUARY, 1), asOfDate);
 
         BigDecimal balance = calculateBalance(account.getNormalBalance(), debit, credit);
 
@@ -150,7 +151,7 @@ public class ReportService {
         List<ChartOfAccount> equityAccounts = chartOfAccountRepository
                 .findByAccountTypeAndActiveOrderByAccountCodeAsc(AccountType.EQUITY, true);
 
-        LocalDate periodStart = LocalDate.of(1900, 1, 1);
+        LocalDate periodStart = LocalDate.of(1900, Month.JANUARY, 1);
 
         List<BalanceSheetItem> assetItems = calculateBalanceSheetItems(assetAccounts, periodStart, asOfDate);
         List<BalanceSheetItem> liabilityItems = calculateBalanceSheetItems(liabilityAccounts, periodStart, asOfDate);
@@ -181,7 +182,7 @@ public class ReportService {
 
         // Calculate prior year retained earnings (all net income before current fiscal year)
         IncomeStatementReport priorYearsIncome = generateIncomeStatement(
-                LocalDate.of(1900, 1, 1), fiscalYearStart.minusDays(1));
+                LocalDate.of(1900, Month.JANUARY, 1), fiscalYearStart.minusDays(1));
         BigDecimal retainedEarnings = priorYearsIncome.netIncome();
 
         // Calculate current year earnings
@@ -326,10 +327,10 @@ public class ReportService {
         List<ChartOfAccount> cashAccounts = chartOfAccountRepository.findCashBankAccounts();
 
         // Calculate beginning cash balance (before startDate)
-        BigDecimal beginningCashBalance = calculateCashBalance(cashAccounts, LocalDate.of(1900, 1, 1), startDate.minusDays(1));
+        BigDecimal beginningCashBalance = calculateCashBalance(cashAccounts, LocalDate.of(1900, Month.JANUARY, 1), startDate.minusDays(1));
 
         // Calculate ending cash balance (up to endDate)
-        BigDecimal endingCashBalance = calculateCashBalance(cashAccounts, LocalDate.of(1900, 1, 1), endDate);
+        BigDecimal endingCashBalance = calculateCashBalance(cashAccounts, LocalDate.of(1900, Month.JANUARY, 1), endDate);
 
         // Get posted transactions in the period
         List<Transaction> transactions = transactionRepository.findPostedTransactionsBetweenDates(startDate, endDate);
@@ -386,7 +387,7 @@ public class ReportService {
         // Cash account breakdown for reconciliation
         List<CashAccountBalance> cashAccountBalances = new ArrayList<>();
         for (ChartOfAccount account : cashAccounts) {
-            BigDecimal balance = calculateAccountBalance(account, LocalDate.of(1900, 1, 1), endDate);
+            BigDecimal balance = calculateAccountBalance(account, LocalDate.of(1900, Month.JANUARY, 1), endDate);
             if (balance.compareTo(BigDecimal.ZERO) != 0) {
                 cashAccountBalances.add(new CashAccountBalance(account.getAccountName(), balance));
             }

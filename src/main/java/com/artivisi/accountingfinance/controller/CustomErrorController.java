@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.security.SecureRandom;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.Base64;
 
@@ -51,7 +52,7 @@ public class CustomErrorController implements ErrorController {
         }
 
         // HTML response
-        model.addAttribute("timestamp", LocalDateTime.now());
+        model.addAttribute("timestamp", LocalDateTime.now(ZoneId.systemDefault()));
 
         if (statusCode == HttpStatus.NOT_FOUND.value()) {
             response.setStatus(HttpStatus.NOT_FOUND.value());
@@ -87,7 +88,7 @@ public class CustomErrorController implements ErrorController {
         }
 
         return ResponseEntity.status(statusCode)
-                .body(new ErrorResponse(statusCode, error, message, LocalDateTime.now()));
+                .body(new ErrorResponse(statusCode, error, message, LocalDateTime.now(ZoneId.systemDefault())));
     }
 
     /**

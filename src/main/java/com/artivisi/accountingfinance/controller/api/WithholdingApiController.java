@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -187,7 +188,7 @@ public class WithholdingApiController {
     public List<WithholdingQueryService.MasaStatus> masaStatus(
             @RequestParam int year, @RequestParam @Min(1) @Max(12) int month,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
-        return queryService.getMasaStatus(year, month, asOf != null ? asOf : LocalDate.now());
+        return queryService.getMasaStatus(year, month, asOf != null ? asOf : LocalDate.now(ZoneId.systemDefault()));
     }
 
     @GetMapping("/undocumented-service-payments")

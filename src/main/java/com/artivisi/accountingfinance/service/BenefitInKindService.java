@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +49,7 @@ public class BenefitInKindService {
     }
 
     public List<BenefitInKind> findByYear(int year) {
-        return benefitInKindRepository.findPostedBetween(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31));
+        return benefitInKindRepository.findPostedBetween(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31));
     }
 
     @Transactional

@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.LocalDate;
 
 /**
@@ -106,7 +107,7 @@ public class TaxFiling extends TimestampedEntity {
     /** First day covered by this filing. */
     public LocalDate getPeriodStart() {
         return periodMonth == null
-                ? LocalDate.of(periodYear, 1, 1)
+                ? LocalDate.of(periodYear, Month.JANUARY, 1)
                 : LocalDate.of(periodYear, periodMonth, 1);
     }
 
@@ -114,7 +115,7 @@ public class TaxFiling extends TimestampedEntity {
     public LocalDate getPeriodEnd() {
         LocalDate start = getPeriodStart();
         return periodMonth == null
-                ? LocalDate.of(periodYear, 12, 31)
+                ? LocalDate.of(periodYear, Month.DECEMBER, 31)
                 : start.withDayOfMonth(start.lengthOfMonth());
     }
 

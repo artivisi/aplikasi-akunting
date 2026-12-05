@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.ZoneId;
 import java.time.YearMonth;
 
 import static com.artivisi.accountingfinance.controller.ViewConstants.ATTR_CURRENT_PAGE;
@@ -29,7 +30,7 @@ public class SalesTaxChainController {
     /** Exceptions do not expire with their masa, so the list runs up to the end of the selected masa. */
     @GetMapping
     public String report(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth masa, Model model) {
-        YearMonth period = masa != null ? masa : YearMonth.now();
+        YearMonth period = masa != null ? masa : YearMonth.now(ZoneId.systemDefault());
         model.addAttribute("masa", period);
         model.addAttribute("recon", chainService.getReconciliation(period.getYear(), period.getMonthValue()));
         model.addAttribute("exceptions", chainService.findExceptions(null, period.atEndOfMonth()));

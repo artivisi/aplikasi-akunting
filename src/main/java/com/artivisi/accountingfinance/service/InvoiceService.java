@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -82,7 +83,7 @@ public class InvoiceService {
     }
 
     public List<Invoice> findOverdueInvoices() {
-        return invoiceRepository.findOverdueInvoices(LocalDate.now());
+        return invoiceRepository.findOverdueInvoices(LocalDate.now(ZoneId.systemDefault()));
     }
 
     @Transactional
@@ -120,7 +121,7 @@ public class InvoiceService {
         invoice.setClient(client);
         invoice.setProject(project);
         invoice.setPaymentTerm(paymentTerm);
-        invoice.setInvoiceDate(LocalDate.now());
+        invoice.setInvoiceDate(LocalDate.now(ZoneId.systemDefault()));
 
         // Calculate due date based on trigger
         LocalDate dueDate = calculateDueDate(paymentTerm);
@@ -218,7 +219,7 @@ public class InvoiceService {
         recognizeInvoiceRevenue(invoice);
 
         invoice.setStatus(InvoiceStatus.SENT);
-        invoice.setSentAt(LocalDateTime.now());
+        invoice.setSentAt(LocalDateTime.now(ZoneId.systemDefault()));
         return invoiceRepository.save(invoice);
     }
 
@@ -307,7 +308,7 @@ public class InvoiceService {
         }
 
         invoice.setStatus(InvoiceStatus.PAID);
-        invoice.setPaidAt(LocalDateTime.now());
+        invoice.setPaidAt(LocalDateTime.now(ZoneId.systemDefault()));
         return invoiceRepository.save(invoice);
     }
 
@@ -322,7 +323,7 @@ public class InvoiceService {
 
         invoice.setTransaction(transaction);
         invoice.setStatus(InvoiceStatus.PAID);
-        invoice.setPaidAt(LocalDateTime.now());
+        invoice.setPaidAt(LocalDateTime.now(ZoneId.systemDefault()));
         return invoiceRepository.save(invoice);
     }
 
@@ -353,7 +354,7 @@ public class InvoiceService {
 
         if (totalAfterPayment.compareTo(totalAmount) == 0) {
             invoice.setStatus(InvoiceStatus.PAID);
-            invoice.setPaidAt(LocalDateTime.now());
+            invoice.setPaidAt(LocalDateTime.now(ZoneId.systemDefault()));
         } else {
             invoice.setStatus(InvoiceStatus.PARTIAL);
         }
@@ -379,7 +380,7 @@ public class InvoiceService {
 
     @Transactional
     public int updateOverdueInvoices() {
-        List<Invoice> overdueInvoices = invoiceRepository.findOverdueInvoices(LocalDate.now());
+        List<Invoice> overdueInvoices = invoiceRepository.findOverdueInvoices(LocalDate.now(ZoneId.systemDefault()));
         int count = 0;
         for (Invoice invoice : overdueInvoices) {
             invoice.setStatus(InvoiceStatus.OVERDUE);
@@ -402,7 +403,7 @@ public class InvoiceService {
     }
 
     private String generateInvoiceNumber() {
-        String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        String yearMonth = LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyyMM"));
         String prefix = "INV-" + yearMonth + "-";
         Integer maxSeq = invoiceRepository.findMaxSequenceByPrefix(prefix + "%");
         int nextSeq = (maxSeq == null ? 0 : maxSeq) + 1;
@@ -468,15 +469,15 @@ public class InvoiceService {
 
     private LocalDate calculateDueDate(ProjectPaymentTerm paymentTerm) {
         return switch (paymentTerm.getDueTrigger()) {
-            case ON_SIGNING -> LocalDate.now().plusDays(7);
+            case ON_SIGNING -> LocalDate.now(ZoneId.systemDefault()).plusDays(7);
             case ON_MILESTONE -> {
                 if (paymentTerm.getMilestone() != null && paymentTerm.getMilestone().getActualDate() != null) {
                     yield paymentTerm.getMilestone().getActualDate().plusDays(14);
                 }
-                yield LocalDate.now().plusDays(30);
+                yield LocalDate.now(ZoneId.systemDefault()).plusDays(30);
             }
-            case ON_COMPLETION -> LocalDate.now().plusDays(30);
-            case FIXED_DATE -> paymentTerm.getDueDate() != null ? paymentTerm.getDueDate() : LocalDate.now().plusDays(30);
+            case ON_COMPLETION -> LocalDate.now(ZoneId.systemDefault()).plusDays(30);
+            case FIXED_DATE -> paymentTerm.getDueDate() != null ? paymentTerm.getDueDate() : LocalDate.now(ZoneId.systemDefault()).plusDays(30);
         };
     }
 }

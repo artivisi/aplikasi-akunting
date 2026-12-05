@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -190,8 +192,8 @@ public class ProjectProfitabilityService {
                 .findByAccountTypeAndActiveOrderByAccountCodeAsc(AccountType.EXPENSE, true);
 
         BigDecimal totalSpent = BigDecimal.ZERO;
-        LocalDate startDate = LocalDate.of(1900, 1, 1);
-        LocalDate endDate = LocalDate.now();
+        LocalDate startDate = LocalDate.of(1900, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.now(ZoneId.systemDefault());
 
         for (ChartOfAccount account : expenseAccounts) {
             if (account.getIsHeader()) continue;

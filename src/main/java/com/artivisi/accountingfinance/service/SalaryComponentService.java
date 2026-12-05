@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Month;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -177,7 +178,7 @@ public class SalaryComponentService {
                                                                  java.math.BigDecimal rate,
                                                                  java.math.BigDecimal amount, String notes) {
         // Check for overlapping date range with existing assignments of the same component
-        LocalDate overlapEnd = (endDate != null) ? endDate : LocalDate.of(9999, 12, 31);
+        LocalDate overlapEnd = (endDate != null) ? endDate : LocalDate.of(9999, Month.DECEMBER, 31);
         if (employeeSalaryComponentRepository.existsOverlappingAssignment(employee, component, effectiveDate, overlapEnd)) {
             throw new IllegalArgumentException("Komponen " + component.getName()
                     + " sudah ditugaskan ke karyawan ini pada periode yang tumpang tindih");

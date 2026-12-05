@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -238,7 +239,7 @@ public class JournalTemplateService {
     public void recordUsage(UUID id) {
         JournalTemplate template = findById(id);
         template.setUsageCount(template.getUsageCount() + 1);
-        template.setLastUsedAt(LocalDateTime.now());
+        template.setLastUsedAt(LocalDateTime.now(ZoneId.systemDefault()));
         journalTemplateRepository.save(template);
     }
 

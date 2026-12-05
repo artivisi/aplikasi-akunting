@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +53,7 @@ public class TaxDetailBulkController {
 
         // Default to current month
         if (startDate == null) {
-            startDate = LocalDate.now().withDayOfMonth(1);
+            startDate = LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         }
         if (endDate == null) {
             endDate = startDate.plusMonths(1).minusDays(1);

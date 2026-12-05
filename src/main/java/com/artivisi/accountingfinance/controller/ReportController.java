@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.YearMonth;
@@ -121,7 +122,7 @@ public class ReportController {
         model.addAttribute(ATTR_REPORT_TYPE, "trial-balance");
         model.addAttribute("period", period);
 
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         model.addAttribute(ATTR_AS_OF_DATE, reportDate);
         model.addAttribute(ATTR_REPORT, reportService.generateTrialBalance(reportDate));
 
@@ -138,8 +139,8 @@ public class ReportController {
         model.addAttribute(ATTR_REPORT_TYPE, "income-statement");
         model.addAttribute("compareWith", compareWith);
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -157,7 +158,7 @@ public class ReportController {
         model.addAttribute(ATTR_REPORT_TYPE, "balance-sheet");
         model.addAttribute("compareWith", compareWith);
 
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         model.addAttribute(ATTR_AS_OF_DATE, reportDate);
         model.addAttribute(ATTR_REPORT, reportService.generateBalanceSheet(reportDate));
 
@@ -172,8 +173,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "cash-flow");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -210,7 +211,7 @@ public class ReportController {
     @ResponseBody
     public ResponseEntity<ReportService.TrialBalanceReport> apiTrialBalance(
             @RequestParam(required = false) LocalDate asOfDate) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         return ResponseEntity.ok(reportService.generateTrialBalance(reportDate));
     }
 
@@ -226,7 +227,7 @@ public class ReportController {
     @ResponseBody
     public ResponseEntity<ReportService.BalanceSheetReport> apiBalanceSheet(
             @RequestParam(required = false) LocalDate asOfDate) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         return ResponseEntity.ok(reportService.generateBalanceSheet(reportDate));
     }
 
@@ -236,7 +237,7 @@ public class ReportController {
     @GetMapping("/trial-balance/export/pdf")
     public ResponseEntity<byte[]> exportTrialBalanceToPdf(
             @RequestParam(required = false) LocalDate asOfDate) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.TrialBalanceReport report = reportService.generateTrialBalance(reportDate);
         byte[] pdfBytes = reportExportService.exportTrialBalanceToPdf(report);
 
@@ -250,7 +251,7 @@ public class ReportController {
     @GetMapping("/trial-balance/export/excel")
     public ResponseEntity<byte[]> exportTrialBalanceToExcel(
             @RequestParam(required = false) LocalDate asOfDate) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.TrialBalanceReport report = reportService.generateTrialBalance(reportDate);
         byte[] excelBytes = reportExportService.exportTrialBalanceToExcel(report);
 
@@ -265,7 +266,7 @@ public class ReportController {
     @GetMapping("/balance-sheet/export/pdf")
     public ResponseEntity<byte[]> exportBalanceSheetToPdf(
             @RequestParam(required = false) LocalDate asOfDate) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.BalanceSheetReport report = reportService.generateBalanceSheet(reportDate);
         byte[] pdfBytes = reportExportService.exportBalanceSheetToPdf(report);
 
@@ -279,7 +280,7 @@ public class ReportController {
     @GetMapping("/balance-sheet/export/excel")
     public ResponseEntity<byte[]> exportBalanceSheetToExcel(
             @RequestParam(required = false) LocalDate asOfDate) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.BalanceSheetReport report = reportService.generateBalanceSheet(reportDate);
         byte[] excelBytes = reportExportService.exportBalanceSheetToExcel(report);
 
@@ -295,8 +296,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportIncomeStatementToPdf(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.IncomeStatementReport report = reportService.generateIncomeStatement(start, end);
         byte[] pdfBytes = reportExportService.exportIncomeStatementToPdf(report);
 
@@ -311,8 +312,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportIncomeStatementToExcel(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.IncomeStatementReport report = reportService.generateIncomeStatement(start, end);
         byte[] excelBytes = reportExportService.exportIncomeStatementToExcel(report);
 
@@ -328,8 +329,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportCashFlowToPdf(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.CashFlowReport report = reportService.generateCashFlowStatement(start, end);
         byte[] pdfBytes = reportExportService.exportCashFlowToPdf(report);
 
@@ -344,8 +345,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportCashFlowToExcel(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         ReportService.CashFlowReport report = reportService.generateCashFlowStatement(start, end);
         byte[] excelBytes = reportExportService.exportCashFlowToExcel(report);
 
@@ -368,8 +369,8 @@ public class ReportController {
         model.addAttribute(ATTR_REPORT_TYPE, "project-profitability");
         model.addAttribute("projects", projectService.findActiveProjects());
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfYear(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfYear(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
         model.addAttribute("selectedProjectId", projectId);
@@ -392,8 +393,8 @@ public class ReportController {
         model.addAttribute(ATTR_REPORT_TYPE, "client-profitability");
         model.addAttribute("clients", clientService.findActiveClients());
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfYear(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfYear(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
         model.addAttribute("selectedClientId", clientId);
@@ -414,8 +415,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "client-ranking");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfYear(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfYear(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
         model.addAttribute("limit", limit);
@@ -457,7 +458,7 @@ public class ReportController {
     public String printTrialBalance(
             @RequestParam(required = false) LocalDate asOfDate,
             Model model) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         CompanyConfig company = companyConfigService.getConfig();
 
         model.addAttribute(ATTR_AS_OF_DATE, reportDate);
@@ -471,7 +472,7 @@ public class ReportController {
     public String printBalanceSheet(
             @RequestParam(required = false) LocalDate asOfDate,
             Model model) {
-        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now();
+        LocalDate reportDate = asOfDate != null ? asOfDate : LocalDate.now(ZoneId.systemDefault());
         CompanyConfig company = companyConfigService.getConfig();
 
         model.addAttribute(ATTR_AS_OF_DATE, reportDate);
@@ -486,8 +487,8 @@ public class ReportController {
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
             Model model) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         CompanyConfig company = companyConfigService.getConfig();
 
         model.addAttribute(ATTR_START_DATE, start);
@@ -503,8 +504,8 @@ public class ReportController {
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
             Model model) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         CompanyConfig company = companyConfigService.getConfig();
 
         model.addAttribute(ATTR_START_DATE, start);
@@ -525,8 +526,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "ppn-summary");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -543,8 +544,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "pph23-withholding");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -561,8 +562,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "tax-summary");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -604,8 +605,8 @@ public class ReportController {
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
             Model model) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         CompanyConfig company = companyConfigService.getConfig();
 
         model.addAttribute(ATTR_START_DATE, start);
@@ -621,8 +622,8 @@ public class ReportController {
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
             Model model) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         CompanyConfig company = companyConfigService.getConfig();
 
         model.addAttribute(ATTR_START_DATE, start);
@@ -643,8 +644,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "ppn-detail");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -661,8 +662,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "pph23-detail");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -679,8 +680,8 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "ppn-crosscheck");
 
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
 
         model.addAttribute(ATTR_START_DATE, start);
         model.addAttribute(ATTR_END_DATE, end);
@@ -696,7 +697,7 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "rekonsiliasi-fiskal");
 
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         model.addAttribute("year", reportYear);
         model.addAttribute(ATTR_REPORT, taxReportDetailService.generateRekonsiliasiFiskal(reportYear));
         model.addAttribute("categories", FiscalAdjustmentCategory.values());
@@ -771,8 +772,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportPpnDetailToPdf(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         var report = taxReportDetailService.generatePPNDetailReport(start, end);
         byte[] pdfBytes = reportExportService.exportPpnDetailToPdf(report);
 
@@ -787,8 +788,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportPpnDetailToExcel(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         var report = taxReportDetailService.generatePPNDetailReport(start, end);
         byte[] excelBytes = reportExportService.exportPpnDetailToExcel(report);
 
@@ -803,8 +804,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportPph23DetailToPdf(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         var report = taxReportDetailService.generatePPh23DetailReport(start, end);
         byte[] pdfBytes = reportExportService.exportPph23DetailToPdf(report);
 
@@ -819,8 +820,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportPph23DetailToExcel(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         var report = taxReportDetailService.generatePPh23DetailReport(start, end);
         byte[] excelBytes = reportExportService.exportPph23DetailToExcel(report);
 
@@ -835,8 +836,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportPpnCrosscheckToPdf(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         var report = taxReportDetailService.generatePPNCrossCheckReport(start, end);
         byte[] pdfBytes = reportExportService.exportPpnCrosscheckToPdf(report);
 
@@ -851,8 +852,8 @@ public class ReportController {
     public ResponseEntity<byte[]> exportPpnCrosscheckToExcel(
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
-        LocalDate start = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
-        LocalDate end = endDate != null ? endDate : LocalDate.now();
+        LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
+        LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
         var report = taxReportDetailService.generatePPNCrossCheckReport(start, end);
         byte[] excelBytes = reportExportService.exportPpnCrosscheckToExcel(report);
 
@@ -866,7 +867,7 @@ public class ReportController {
     @GetMapping("/rekonsiliasi-fiskal/export/pdf")
     public ResponseEntity<byte[]> exportRekonsiliasiFiskalToPdf(
             @RequestParam(required = false) Integer year) {
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         var report = taxReportDetailService.generateRekonsiliasiFiskal(reportYear);
         byte[] pdfBytes = reportExportService.exportRekonsiliasiFiskalToPdf(report);
 
@@ -880,7 +881,7 @@ public class ReportController {
     @GetMapping("/rekonsiliasi-fiskal/export/excel")
     public ResponseEntity<byte[]> exportRekonsiliasiFiskalToExcel(
             @RequestParam(required = false) Integer year) {
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         var report = taxReportDetailService.generateRekonsiliasiFiskal(reportYear);
         byte[] excelBytes = reportExportService.exportRekonsiliasiFiskalToExcel(report);
 
@@ -900,7 +901,7 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "depreciation");
 
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         model.addAttribute("year", reportYear);
         model.addAttribute(ATTR_REPORT, depreciationReportService.generateReport(reportYear));
 
@@ -911,7 +912,7 @@ public class ReportController {
     public String printDepreciationReport(
             @RequestParam(required = false) Integer year,
             Model model) {
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         CompanyConfig company = companyConfigService.getConfig();
 
         model.addAttribute("year", reportYear);
@@ -925,14 +926,14 @@ public class ReportController {
     @ResponseBody
     public ResponseEntity<DepreciationReportService.DepreciationReport> apiDepreciationReport(
             @RequestParam(required = false) Integer year) {
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         return ResponseEntity.ok(depreciationReportService.generateReport(reportYear));
     }
 
     @GetMapping("/depreciation/export/pdf")
     public ResponseEntity<byte[]> exportDepreciationToPdf(
             @RequestParam(required = false) Integer year) {
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         DepreciationReportService.DepreciationReport report = depreciationReportService.generateReport(reportYear);
         byte[] pdfBytes = reportExportService.exportDepreciationToPdf(report);
 
@@ -946,7 +947,7 @@ public class ReportController {
     @GetMapping("/depreciation/export/excel")
     public ResponseEntity<byte[]> exportDepreciationToExcel(
             @RequestParam(required = false) Integer year) {
-        int reportYear = year != null ? year : LocalDate.now().getYear();
+        int reportYear = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         DepreciationReportService.DepreciationReport report = depreciationReportService.generateReport(reportYear);
         byte[] excelBytes = reportExportService.exportDepreciationToExcel(report);
 
@@ -966,7 +967,7 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "fiscal-closing");
 
-        int currentYear = LocalDate.now().getYear();
+        int currentYear = LocalDate.now(ZoneId.systemDefault()).getYear();
         int closingYear = year != null ? year : currentYear - 1;
         model.addAttribute("year", closingYear);
         // The last six years, plus the displayed year when it lies outside them

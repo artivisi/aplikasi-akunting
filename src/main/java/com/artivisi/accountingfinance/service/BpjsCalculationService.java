@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Month;
 import java.time.YearMonth;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -44,12 +45,12 @@ public class BpjsCalculationService {
      * is overdue in this table and a warning is logged on every calculation until it is added.
      */
     /** Jaminan Pensiun started 1 July 2015 (PP 45/2015 Pasal 47); earlier periods carry no JP contribution. */
-    public static final YearMonth JP_PROGRAM_START = YearMonth.of(2015, 7);
+    public static final YearMonth JP_PROGRAM_START = YearMonth.of(2015, Month.JULY);
 
     private static final NavigableMap<YearMonth, BigDecimal> JP_WAGE_CEILINGS = new TreeMap<>(Map.of(
-        YearMonth.of(2024, 3), new BigDecimal("10042300"),
-        YearMonth.of(2025, 3), new BigDecimal("10547400"),
-        YearMonth.of(2026, 3), new BigDecimal("11086300")
+        YearMonth.of(2024, Month.MARCH), new BigDecimal("10042300"),
+        YearMonth.of(2025, Month.MARCH), new BigDecimal("10547400"),
+        YearMonth.of(2026, Month.MARCH), new BigDecimal("11086300")
     ));
 
     // BPJS Kesehatan rates

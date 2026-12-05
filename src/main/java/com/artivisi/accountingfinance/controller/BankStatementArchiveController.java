@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -49,15 +50,15 @@ public class BankStatementArchiveController {
 
     @GetMapping
     public String grid(@RequestParam(required = false) Integer year, Model model) {
-        int selected = year != null ? year : LocalDate.now().getYear();
+        int selected = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         int graceDays = graceDays();
         model.addAttribute("year", selected);
         model.addAttribute("graceDays", graceDays);
-        model.addAttribute("rows", archiveService.yearGrid(selected, LocalDate.now(), graceDays));
+        model.addAttribute("rows", archiveService.yearGrid(selected, LocalDate.now(ZoneId.systemDefault()), graceDays));
         model.addAttribute("archives", archiveService.archivesForYear(selected));
         model.addAttribute("bankAccounts", bankAccountRepository.findByActiveTrueOrderByBankNameAsc());
         model.addAttribute("retentionYears", archiveService.retentionYears());
-        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("today", LocalDate.now(ZoneId.systemDefault()));
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_EVIDENCE);
         return "evidence/bank-statements";
     }
@@ -70,7 +71,7 @@ public class BankStatementArchiveController {
                          Authentication authentication,
                          RedirectAttributes redirectAttributes) {
         try {
-            archiveService.archive(bankAccountId, month, file, authentication.getName(), LocalDate.now());
+            archiveService.archive(bankAccountId, month, file, authentication.getName(), LocalDate.now(ZoneId.systemDefault()));
             redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Rekening koran " + month + " diarsipkan");
         } catch (IllegalArgumentException | EntityNotFoundException | IOException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
@@ -82,7 +83,7 @@ public class BankStatementArchiveController {
     @PreAuthorize("hasAuthority('" + Permission.EVIDENCE_MANAGE + "')")
     public String delete(@PathVariable UUID id, @RequestParam int year, RedirectAttributes redirectAttributes) {
         try {
-            archiveService.delete(id, LocalDate.now());
+            archiveService.delete(id, LocalDate.now(ZoneId.systemDefault()));
             redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Arsip rekening koran dihapus");
         } catch (IllegalStateException | IOException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());

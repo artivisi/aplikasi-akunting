@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
@@ -215,7 +216,7 @@ public class ProductionOrderService {
         order.setTotalComponentCost(totalCost);
         order.setUnitCost(unitCost);
         order.setStatus(ProductionOrderStatus.COMPLETED);
-        order.setActualCompletionDate(LocalDate.now());
+        order.setActualCompletionDate(LocalDate.now(ZoneId.systemDefault()));
         order.setCompletedBy(getCurrentUsername());
 
         log.info("Completed production order {}. Total cost: {}, Unit cost: {}",
@@ -267,7 +268,7 @@ public class ProductionOrderService {
     }
 
     private String generateOrderNumber() {
-        String year = String.valueOf(Year.now().getValue());
+        String year = String.valueOf(Year.now(ZoneId.systemDefault()).getValue());
         Integer maxNumber = orderRepository.findMaxOrderNumberForYear(year);
         int nextNumber = (maxNumber == null ? 0 : maxNumber) + 1;
         return String.format("PO-%s-%04d", year, nextNumber);

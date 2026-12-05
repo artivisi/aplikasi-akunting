@@ -20,6 +20,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -76,6 +77,6 @@ public class AuditLog {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 }

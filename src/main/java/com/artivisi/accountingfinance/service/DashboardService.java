@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -154,9 +156,9 @@ public class DashboardService {
 
     private BigDecimal calculateAccountBalanceByEntity(ChartOfAccount account, LocalDate asOfDate) {
         BigDecimal debit = journalEntryRepository.sumDebitByAccountAndDateRange(
-                account.getId(), LocalDate.of(1900, 1, 1), asOfDate);
+                account.getId(), LocalDate.of(1900, Month.JANUARY, 1), asOfDate);
         BigDecimal credit = journalEntryRepository.sumCreditByAccountAndDateRange(
-                account.getId(), LocalDate.of(1900, 1, 1), asOfDate);
+                account.getId(), LocalDate.of(1900, Month.JANUARY, 1), asOfDate);
 
         if (account.getNormalBalance() == NormalBalance.DEBIT) {
             return debit.subtract(credit);
@@ -212,7 +214,7 @@ public class DashboardService {
     ) {}
 
     public List<RecentTransaction> getRecentTransactions(int limit) {
-        LocalDate endDate = LocalDate.now();
+        LocalDate endDate = LocalDate.now(ZoneId.systemDefault());
         LocalDate startDate = endDate.minusMonths(1);
         
         return transactionRepository.findPostedTransactionsBetweenDates(startDate, endDate)
@@ -241,8 +243,8 @@ public class DashboardService {
      * Shows pending entries count, overdue count, and upcoming entries due this month.
      */
     public AmortizationSummary getAmortizationSummary() {
-        LocalDate today = LocalDate.now();
-        LocalDate endOfMonth = YearMonth.now().atEndOfMonth();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
+        LocalDate endOfMonth = YearMonth.now(ZoneId.systemDefault()).atEndOfMonth();
 
         // Total pending entries
         long totalPending = amortizationEntryRepository.countPendingEntries();

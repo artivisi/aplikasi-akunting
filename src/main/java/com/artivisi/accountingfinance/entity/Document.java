@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 
 @Entity
@@ -91,12 +92,12 @@ public class Document extends TimestampedEntity {
     protected void initTimestamps() {
         super.initTimestamps();
         if (this.uploadedAt == null) {
-            this.uploadedAt = LocalDateTime.now();
+            this.uploadedAt = LocalDateTime.now(ZoneId.systemDefault());
         }
     }
 
     public void softDelete() {
-        this.deletedAt = LocalDateTime.now();
+        this.deletedAt = LocalDateTime.now(ZoneId.systemDefault());
     }
 
     public boolean isDeleted() {

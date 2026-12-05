@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -35,13 +36,13 @@ public class AssetVerificationController {
 
     @GetMapping
     public String checklist(@RequestParam(required = false) Integer year, Model model) {
-        int selected = year != null ? year : LocalDate.now().getYear();
+        int selected = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         List<ChecklistRow> rows = verificationService.checklist(selected);
         model.addAttribute("year", selected);
         model.addAttribute("rows", rows);
         model.addAttribute("exceptions", rows.stream().filter(ChecklistRow::hasExceptions).toList());
         model.addAttribute("verifiedCount", rows.stream().filter(r -> r.verification() != null).count());
-        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("today", LocalDate.now(ZoneId.systemDefault()));
         model.addAttribute("conditions", AssetCondition.values());
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ASSETS);
         return "assets/verification";

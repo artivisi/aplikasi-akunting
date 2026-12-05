@@ -28,6 +28,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -84,7 +86,7 @@ public class AlertService {
     public void acknowledge(UUID eventId, String username) {
         AlertEvent event = alertEventRepository.findById(eventId)
                 .orElseThrow(() -> new EntityNotFoundException("Alert event not found: " + eventId));
-        event.setAcknowledgedAt(LocalDateTime.now());
+        event.setAcknowledgedAt(LocalDateTime.now(ZoneId.systemDefault()));
         event.setAcknowledgedBy(username);
         alertEventRepository.save(event);
     }
@@ -139,7 +141,7 @@ public class AlertService {
             throw new IllegalStateException("Aturan peringatan " + rule.getAlertType() + " gagal dievaluasi: " + e.getMessage(), e);
         }
 
-        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.systemDefault());
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
         Optional<AlertEvent> open = alertEventRepository.findOpenByRuleId(rule.getId());
 
         if (evaluated == null) {
@@ -187,7 +189,7 @@ public class AlertService {
     }
 
     private AlertEvent evaluateCashLow(AlertRule rule) {
-        BigDecimal cashBalance = dashboardService.calculateCashBalance(YearMonth.now().atEndOfMonth());
+        BigDecimal cashBalance = dashboardService.calculateCashBalance(YearMonth.now(ZoneId.systemDefault()).atEndOfMonth());
 
         if (cashBalance.compareTo(rule.getThreshold()) < 0) {
             AlertSeverity severity = cashBalance.compareTo(BigDecimal.ZERO) <= 0
@@ -204,7 +206,7 @@ public class AlertService {
     }
 
     private AlertEvent evaluateReceivableOverdue(AlertRule rule) {
-        List<Invoice> overdueInvoices = invoiceRepository.findOverdueInvoices(LocalDate.now());
+        List<Invoice> overdueInvoices = invoiceRepository.findOverdueInvoices(LocalDate.now(ZoneId.systemDefault()));
 
         if (overdueInvoices.isEmpty()) {
             return null;
@@ -233,7 +235,7 @@ public class AlertService {
     }
 
     private AlertEvent evaluateExpenseSpike(AlertRule rule) {
-        YearMonth currentMonth = YearMonth.now();
+        YearMonth currentMonth = YearMonth.now(ZoneId.systemDefault());
         BigDecimal currentExpense = monthExpense(currentMonth);
 
         // Calculate average of previous 3 months
@@ -301,8 +303,8 @@ public class AlertService {
         boolean hasNegativeMargin = false;
         StringBuilder details = new StringBuilder();
 
-        LocalDate startDate = LocalDate.of(1900, 1, 1);
-        LocalDate endDate = LocalDate.now();
+        LocalDate startDate = LocalDate.of(1900, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.now(ZoneId.systemDefault());
 
         for (Project project : activeProjects) {
             ProjectProfitabilityService.ProjectProfitabilityReport report =
@@ -339,7 +341,7 @@ public class AlertService {
         List<Invoice> paidInvoices = invoiceRepository.findByStatus(InvoiceStatus.PAID);
 
         // Filter to last 6 months and calculate avg days
-        LocalDateTime sixMonthsAgo = LocalDateTime.now().minusMonths(6);
+        LocalDateTime sixMonthsAgo = LocalDateTime.now(ZoneId.systemDefault()).minusMonths(6);
         List<Invoice> recentPaid = paidInvoices.stream()
                 .filter(i -> i.getPaidAt() != null && i.getSentAt() != null)
                 .filter(i -> i.getPaidAt().isAfter(sixMonthsAgo))
@@ -367,7 +369,7 @@ public class AlertService {
 
     /** Threshold: days after the period end. Until posted, PPh 21 and 1721-A1 do not see the run. */
     private AlertEvent evaluatePayrollUnposted(AlertRule rule) {
-        LocalDate cutoff = LocalDate.now().minusDays(rule.getThreshold().longValue());
+        LocalDate cutoff = LocalDate.now(ZoneId.systemDefault()).minusDays(rule.getThreshold().longValue());
         List<String> periods = payrollRunRepository
                 .findByStatusAndPeriodEndBeforeOrderByPayrollPeriod(PayrollStatus.APPROVED, cutoff).stream()
                 .map(PayrollRun::getPayrollPeriod)
@@ -386,7 +388,7 @@ public class AlertService {
     /** Threshold: days after the month end. One event lists every account with missing months. */
     private AlertEvent evaluateBankStatementMissing(AlertRule rule) {
         List<BankStatementArchiveService.MissingStatement> missing =
-                bankStatementArchiveService.missingStatements(LocalDate.now(), rule.getThreshold().intValue());
+                bankStatementArchiveService.missingStatements(LocalDate.now(ZoneId.systemDefault()), rule.getThreshold().intValue());
         if (missing.isEmpty()) {
             return null;
         }
@@ -411,7 +413,7 @@ public class AlertService {
     /** Threshold: months without a posted line on a liability account that still has a balance, as of today. */
     private AlertEvent evaluateLiabilityUnmoved(AlertRule rule) {
         List<CloseCheckService.UnmovedLiability> unmoved =
-                closeCheckService.unmovedLiabilities(LocalDate.now(), closeCheckService.configuredUnmovedMonths());
+                closeCheckService.unmovedLiabilities(LocalDate.now(ZoneId.systemDefault()), closeCheckService.configuredUnmovedMonths());
         if (unmoved.isEmpty()) {
             return null;
         }
@@ -428,7 +430,7 @@ public class AlertService {
     }
 
     private AlertEvent evaluateClientConcentration(AlertRule rule) {
-        LocalDate endDate = LocalDate.now();
+        LocalDate endDate = LocalDate.now(ZoneId.systemDefault());
         LocalDate startDate = endDate.minusMonths(12);
 
         List<ProjectProfitabilityService.ClientRankingItem> rankings =

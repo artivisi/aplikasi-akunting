@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -64,7 +65,7 @@ public class FiscalPeriodController {
     @GetMapping("/new")
     @PreAuthorize("hasAuthority('" + Permission.FISCAL_PERIOD_MANAGE + "')")
     public String newForm(Model model) {
-        int currentYear = LocalDate.now().getYear();
+        int currentYear = LocalDate.now(ZoneId.systemDefault()).getYear();
         model.addAttribute("currentYear", currentYear);
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_FISCAL_PERIODS);
         return "fiscal-periods/form";

@@ -46,6 +46,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -217,8 +218,8 @@ public class FixedAssetController {
         FixedAssetForm form = new FixedAssetForm();
         form.setDepreciationMethod(DepreciationMethod.STRAIGHT_LINE);
         form.setResidualValue(BigDecimal.ZERO);
-        form.setPurchaseDate(LocalDate.now());
-        form.setDepreciationStartDate(LocalDate.now().withDayOfMonth(1));
+        form.setPurchaseDate(LocalDate.now(ZoneId.systemDefault()));
+        form.setDepreciationStartDate(LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1));
 
         model.addAttribute(ATTR_ASSET, form);
         addFormAttributes(model);

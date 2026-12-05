@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -111,8 +112,8 @@ public class AmortizationEntryService {
         entry.setJournalEntryId(firstEntry.getId());
         entry.setJournalNumber(firstEntry.getJournalNumber());
         entry.setStatus(AmortizationEntryStatus.POSTED);
-        entry.setPostedAt(LocalDateTime.now());
-        entry.setGeneratedAt(LocalDateTime.now());
+        entry.setPostedAt(LocalDateTime.now(ZoneId.systemDefault()));
+        entry.setGeneratedAt(LocalDateTime.now(ZoneId.systemDefault()));
 
         AmortizationEntry savedEntry = entryRepository.save(entry);
 

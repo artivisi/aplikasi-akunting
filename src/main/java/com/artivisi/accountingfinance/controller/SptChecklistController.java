@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.Comparator;
@@ -51,7 +53,7 @@ public class SptChecklistController {
             @RequestParam(required = false) Integer year,
             Model model) {
 
-        int targetYear = year != null ? year : Year.now().getValue() - 1;
+        int targetYear = year != null ? year : Year.now(ZoneId.systemDefault()).getValue() - 1;
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_SPT_CHECKLIST);
         model.addAttribute("year", targetYear);
 
@@ -64,7 +66,7 @@ public class SptChecklistController {
                 .toList());
 
         // The three previous years, plus the displayed year when it lies outside them
-        int currentYear = Year.now().getValue();
+        int currentYear = Year.now(ZoneId.systemDefault()).getValue();
         TreeSet<Integer> availableYears = new TreeSet<>(Comparator.reverseOrder());
         availableYears.addAll(List.of(currentYear - 1, currentYear - 2, currentYear - 3, targetYear));
         model.addAttribute("availableYears", List.copyOf(availableYears));
@@ -73,8 +75,8 @@ public class SptChecklistController {
     }
 
     private ChecklistResult generateChecklist(int year) {
-        LocalDate startDate = LocalDate.of(year, 1, 1);
-        LocalDate endDate = LocalDate.of(year, 12, 31);
+        LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
+        LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
         Map<String, String> errors = new LinkedHashMap<>();
 
         // 1. Financial statements available

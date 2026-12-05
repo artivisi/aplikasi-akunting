@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.ZoneId;
 import java.time.LocalDate;
 
 @Entity
@@ -72,6 +73,6 @@ public class ProjectMilestone extends TimestampedEntity {
     public boolean isOverdue() {
         return targetDate != null &&
                status != MilestoneStatus.COMPLETED &&
-               LocalDate.now().isAfter(targetDate);
+               LocalDate.now(ZoneId.systemDefault()).isAfter(targetDate);
     }
 }

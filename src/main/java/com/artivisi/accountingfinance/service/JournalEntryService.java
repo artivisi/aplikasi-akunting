@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Year;
@@ -387,7 +388,7 @@ public class JournalEntryService {
 
         validateBalance(entries);
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
         String username = getCurrentUsername();
 
         // Update transaction status
@@ -438,7 +439,7 @@ public class JournalEntryService {
             throw new IllegalStateException("Cannot void journal entry with status: " + transaction.getStatus());
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
         String username = getCurrentUsername();
 
         // Update transaction status (using VoidReason.OTHER since we have a custom reason)
@@ -507,7 +508,7 @@ public class JournalEntryService {
      * Generate next journal number in format JE-YYYY-NNNN
      */
     private String generateJournalNumber() {
-        String year = String.valueOf(Year.now().getValue());
+        String year = String.valueOf(Year.now(ZoneId.systemDefault()).getValue());
         String prefix = "JE-" + year + "-%";
 
         Integer maxSeq = journalEntryRepository.findMaxSequenceByPrefix(prefix);
@@ -520,7 +521,7 @@ public class JournalEntryService {
      * Generate next transaction number in format MJ-YYYY-NNNN (MJ = Manual Journal)
      */
     private String generateTransactionNumber() {
-        int year = LocalDate.now().getYear();
+        int year = LocalDate.now(ZoneId.systemDefault()).getYear();
         TransactionSequence sequence = transactionSequenceRepository
                 .findBySequenceTypeAndYearForUpdate("MANUAL_JOURNAL", year)
                 .orElseGet(() -> {

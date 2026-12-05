@@ -38,6 +38,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Month;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -107,7 +109,7 @@ public class FixedAssetService {
         }
         return fixedAssetRepository.findByFiltersAndPurchaseDateRange(
                 status, categoryId,
-                LocalDate.of(purchaseYear, 1, 1), LocalDate.of(purchaseYear, 12, 31),
+                LocalDate.of(purchaseYear, Month.JANUARY, 1), LocalDate.of(purchaseYear, Month.DECEMBER, 31),
                 pageable);
     }
 
@@ -288,7 +290,7 @@ public class FixedAssetService {
         existing.setModel(AssetMovementRecorder.normalize(assetData.getModel()));
         existing.setSerialNumber(AssetMovementRecorder.normalize(assetData.getSerialNumber()));
         movementRecorder.apply(existing, assetData.getCustodian(), assetData.getLocation(), assetData.getCondition(),
-                LocalDate.now(), AssetMovementSource.EDIT, CurrentUser::name);
+                LocalDate.now(ZoneId.systemDefault()), AssetMovementSource.EDIT, CurrentUser::name);
 
         // autoPost is an operational flag (scheduler posts vs. leaves PENDING), not a
         // financial attribute — togglable in both branches even after depreciation history.
@@ -494,7 +496,7 @@ public class FixedAssetService {
                 entry.setAccumulatedDepreciation(asset.getAccumulatedDepreciation().add(depreciationAmount));
                 entry.setBookValue(asset.getBookValue().subtract(depreciationAmount));
                 entry.setStatus(DepreciationEntryStatus.PENDING);
-                entry.setGeneratedAt(LocalDateTime.now());
+                entry.setGeneratedAt(LocalDateTime.now(ZoneId.systemDefault()));
 
                 created.add(depreciationEntryRepository.save(entry));
                 log.debug("Generated depreciation entry for asset {}: {}", asset.getAssetCode(), depreciationAmount);
@@ -624,7 +626,7 @@ public class FixedAssetService {
         // Update entry
         entry.setStatus(DepreciationEntryStatus.POSTED);
         entry.setTransaction(postedTransaction);
-        entry.setPostedAt(LocalDateTime.now());
+        entry.setPostedAt(LocalDateTime.now(ZoneId.systemDefault()));
 
         // Update asset
         asset.recordDepreciation(entry.getDepreciationAmount(), entry.getPeriodEnd());
