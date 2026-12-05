@@ -38,6 +38,10 @@ import java.util.Map;
 @Slf4j
 public class ApiExceptionHandler {
 
+    private static final String INVALID_REQUEST = "INVALID_REQUEST";
+    private static final String CONFLICT = "CONFLICT";
+    private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+
     /**
      * Handle validation errors (Bean Validation).
      */
@@ -84,7 +88,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
         ErrorResponse error = new ErrorResponse(
-                "INVALID_REQUEST",
+                INVALID_REQUEST,
                 ex.getMostSpecificCause().getMessage(),
                 null
         );
@@ -139,7 +143,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
         ErrorResponse error = new ErrorResponse(
-                "INVALID_REQUEST",
+                INVALID_REQUEST,
                 ex.getMessage(),
                 null
         );
@@ -152,7 +156,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         log.warn("API type mismatch for parameter '{}': {}", ex.getName(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse(
-                "INVALID_REQUEST",
+                INVALID_REQUEST,
                 "Parameter '" + ex.getName() + "' has an invalid format",
                 null));
     }
@@ -163,7 +167,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleIllegalStateException(IllegalStateException ex) {
         ErrorResponse error = new ErrorResponse(
-                "CONFLICT",
+                CONFLICT,
                 ex.getMessage(),
                 null
         );
@@ -176,7 +180,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> handleOptimisticLocking(OptimisticLockingFailureException ex) {
         log.warn("API optimistic locking conflict: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(
-                "CONFLICT",
+                CONFLICT,
                 "The resource was modified concurrently; reload it and retry",
                 null));
     }
@@ -185,7 +189,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         log.warn("API data integrity violation: {}", ex.getMostSpecificCause().getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(
-                "CONFLICT",
+                CONFLICT,
                 "The operation violates a data constraint",
                 null));
     }
@@ -227,7 +231,7 @@ public class ApiExceptionHandler {
         }
 
         ErrorResponse error = new ErrorResponse(
-                "INTERNAL_ERROR",
+                INTERNAL_ERROR,
                 "An unexpected error occurred",
                 null
         );
@@ -241,9 +245,9 @@ public class ApiExceptionHandler {
             case 401 -> "UNAUTHORIZED";
             case 403 -> "FORBIDDEN";
             case 404 -> "NOT_FOUND";
-            case 409 -> "CONFLICT";
-            case 500 -> "INTERNAL_ERROR";
-            default -> status.is4xxClientError() ? "INVALID_REQUEST" : "INTERNAL_ERROR";
+            case 409 -> CONFLICT;
+            case 500 -> INTERNAL_ERROR;
+            default -> status.is4xxClientError() ? INVALID_REQUEST : INTERNAL_ERROR;
         };
     }
 

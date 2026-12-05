@@ -58,8 +58,11 @@ import java.util.zip.ZipInputStream;
 @Transactional(readOnly = true)
 public class DocumentArchiveService {
 
+    private static final String COL_SOURCE = "source";
+    private static final String FILE_PREFIX = "file ";
+
     public static final String MANIFEST = "manifest.csv";
-    public static final List<String> REQUIRED_COLUMNS = List.of("file", "year", "type", "source", "downloaded_on");
+    public static final List<String> REQUIRED_COLUMNS = List.of("file", "year", "type", COL_SOURCE, "downloaded_on");
     public static final List<String> OPTIONAL_COLUMNS = List.of("doc_number", "counterparty", "amount", "description",
             "transaction_number", "account_code");
     private static final int MIN_YEAR = 1983;
@@ -294,18 +297,18 @@ public class DocumentArchiveService {
         if (path == null) {
             errors.add("kolom file kosong");
         } else if (!listed.add(path)) {
-            errors.add("file " + path + " tercantum lebih dari sekali");
+            errors.add(FILE_PREFIX + path + " tercantum lebih dari sekali");
         } else if (!files.containsKey(path)) {
-            errors.add("file " + path + " tidak ada di ZIP");
+            errors.add(FILE_PREFIX + path + " tidak ada di ZIP");
         } else {
             content = files.get(path);
             contentType = CONTENT_TYPES.get(extension(path));
             if (contentType == null) {
                 errors.add("jenis file " + path + " tidak didukung (PDF, JPG, PNG, GIF)");
             } else if (content.length == 0) {
-                errors.add("file " + path + " kosong");
+                errors.add(FILE_PREFIX + path + " kosong");
             } else if (content.length > maxFileBytes) {
-                errors.add("file " + path + " melebihi " + maxFileBytes + " byte");
+                errors.add(FILE_PREFIX + path + " melebihi " + maxFileBytes + " byte");
             } else if (!fileValidationService.validateMagicBytes(content, contentType)) {
                 errors.add("isi file " + path + " tidak sesuai jenisnya (" + contentType + ")");
             }
@@ -327,7 +330,7 @@ public class DocumentArchiveService {
             }
         }
         ArchiveDocumentType type = enumValue(ArchiveDocumentType.class, value(csvRow, "type"), "type", errors);
-        ArchiveSource source = enumValue(ArchiveSource.class, value(csvRow, "source"), "source", errors);
+        ArchiveSource source = enumValue(ArchiveSource.class, value(csvRow, COL_SOURCE), COL_SOURCE, errors);
 
         LocalDate downloadedOn = null;
         String downloaded = value(csvRow, "downloaded_on");

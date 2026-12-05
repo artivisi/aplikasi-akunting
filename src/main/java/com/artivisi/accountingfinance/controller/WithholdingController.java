@@ -55,6 +55,8 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.PAGE_WITHH
 @PreAuthorize("hasAuthority('" + Permission.TAX_REPORT_VIEW + "')")
 public class WithholdingController {
 
+    private static final String PARAM_MASA = "?masa=";
+
     private static final String ATTR_SUCCESS = "successMessage";
     private static final String ATTR_ERROR = "errorMessage";
     private static final String REDIRECT = "redirect:/withholding";
@@ -203,7 +205,7 @@ public class WithholdingController {
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
-        return REDIRECT + "?masa=" + masaParam;
+        return REDIRECT + PARAM_MASA + masaParam;
     }
 
     @PostMapping("/deposits/{id}/post")
@@ -216,7 +218,7 @@ public class WithholdingController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
-        return REDIRECT + "?masa=" + masaParam;
+        return REDIRECT + PARAM_MASA + masaParam;
     }
 
     @PostMapping("/deposits/{id}/cancel")
@@ -229,7 +231,7 @@ public class WithholdingController {
         } catch (IllegalStateException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
-        return REDIRECT + "?masa=" + masaParam;
+        return REDIRECT + PARAM_MASA + masaParam;
     }
 
     @GetMapping("/export/bp21")

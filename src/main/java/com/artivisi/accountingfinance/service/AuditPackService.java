@@ -44,6 +44,8 @@ import java.util.zip.ZipOutputStream;
 @Transactional(readOnly = true)
 public class AuditPackService {
 
+    private static final String DOCUMENT_DIR = "dokumen";
+
     static final String README = "README.txt";
 
     private final EvidenceQueryService evidenceQueryService;
@@ -196,7 +198,7 @@ public class AuditPackService {
 
     private byte[] evidenceIndex(AuditPackPlan plan) {
         Csv csv = new Csv("nomor_transaksi", "tanggal", "keterangan", "nilai", "template", "bukti_wajib", "bukti_ada",
-                "bukti_kurang", "dokumen", "catatan");
+                "bukti_kurang", DOCUMENT_DIR, "catatan");
         for (TransactionEvidence e : plan.index()) {
             csv.row(e.transactionNumber(), e.transactionDate(), e.description(), e.amount(), e.templateName(),
                     e.required().stream().map(r -> r.evidenceType().name()).collect(Collectors.joining(" ")),
@@ -213,7 +215,7 @@ public class AuditPackService {
     }
 
     private byte[] statementIndex(AuditPackPlan plan) {
-        Csv csv = new Csv("bank", "nama_rekening", "bulan", "status", "dokumen", "sha256", "disimpan_sampai", "diunggah_oleh");
+        Csv csv = new Csv("bank", "nama_rekening", "bulan", "status", DOCUMENT_DIR, "sha256", "disimpan_sampai", "diunggah_oleh");
         for (BankStatementArchive a : plan.statements()) {
             csv.row(a.getBankAccount().getBankName(), a.getBankAccount().getAccountName(), a.getYearMonth(), a.getStatus(),
                     statementFilePath(a), a.getDocument().getChecksumSha256(), a.getRetentionUntil(), a.getUploadedBy());
@@ -222,7 +224,7 @@ public class AuditPackService {
     }
 
     private byte[] contractIndex(AuditPackPlan plan) {
-        Csv csv = new Csv("nomor_kontrak", "judul", "jenis_pihak", "pihak", "mulai", "berakhir", "nilai", "dokumen");
+        Csv csv = new Csv("nomor_kontrak", "judul", "jenis_pihak", "pihak", "mulai", "berakhir", "nilai", DOCUMENT_DIR);
         for (ContractSummary c : plan.contracts()) {
             String file = plan.files().entrySet().stream()
                     .filter(f -> c.documentId() != null && f.getValue().documentId().equals(c.documentId())

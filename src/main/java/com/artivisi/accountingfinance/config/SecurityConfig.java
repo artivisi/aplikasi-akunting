@@ -41,6 +41,8 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 @EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
+    private static final String API_PREFIX = "/api/";
+
     private static final AccessDeniedHandlerImpl WEB_ACCESS_DENIED = new AccessDeniedHandlerImpl();
 
     @Value("${transaction.api.require-auth:true}")
@@ -120,7 +122,7 @@ public class SecurityConfig {
                     },
                     // The OpenAPI spec is read by API clients with a Bearer token, or by Swagger UI
                     // with the session; Swagger UI itself redirects to /login.
-                    request -> request.getRequestURI().startsWith("/api/")
+                    request -> request.getRequestURI().startsWith(API_PREFIX)
                             || request.getRequestURI().startsWith("/v3/api-docs")
                 )
                 // CsrfFilter runs before any /api request is authenticated: a POST without a Bearer
@@ -135,7 +137,7 @@ public class SecurityConfig {
                                 ? "{\"error\":\"unauthorized\",\"message\":\"Authentication required\"}"
                                 : "{\"error\":\"forbidden\",\"message\":\"Access denied\"}");
                     },
-                    request -> request.getRequestURI().startsWith("/api/")
+                    request -> request.getRequestURI().startsWith(API_PREFIX)
                 )
                 // A handler registered for one matcher alone becomes the handler of every request, so
                 // web requests need their own. An anonymous one is typically a form posted with the
@@ -150,7 +152,7 @@ public class SecurityConfig {
                             WEB_ACCESS_DENIED.handle(request, response, accessDeniedException);
                         }
                     },
-                    request -> !request.getRequestURI().startsWith("/api/")
+                    request -> !request.getRequestURI().startsWith(API_PREFIX)
                 )
             )
             // Security headers configuration
@@ -213,7 +215,7 @@ public class SecurityConfig {
 
     private static boolean isBearerApiRequest(HttpServletRequest request) {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-        return request.getRequestURI().startsWith("/api/")
+        return request.getRequestURI().startsWith(API_PREFIX)
                 && authorization != null
                 && authorization.startsWith("Bearer ");
     }

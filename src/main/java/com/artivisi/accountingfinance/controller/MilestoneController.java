@@ -39,6 +39,8 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.*;
 @PreAuthorize("hasAuthority('" + Permission.PROJECT_VIEW + "')")
 public class MilestoneController {
 
+    private static final String ATTR_SEQUENCE = "sequence";
+
     private static final String REDIRECT_PROJECT_PREFIX = "redirect:/projects/";
     private static final String MILESTONES_FRAGMENT_SUFFIX = "/milestones-fragment";
     private static final String VIEW_FORM = "milestones/form";
@@ -117,7 +119,7 @@ public class MilestoneController {
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Milestone berhasil ditambahkan");
             return REDIRECT_PROJECT_PREFIX + projectCode;
         } catch (IllegalArgumentException e) {
-            bindingResult.rejectValue("sequence", "duplicate", e.getMessage());
+            bindingResult.rejectValue(ATTR_SEQUENCE, "duplicate", e.getMessage());
             Project project = projectService.findByCode(projectCode);
             model.addAttribute(ATTR_PROJECT, project);
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_PROJECTS);
@@ -152,7 +154,7 @@ public class MilestoneController {
             RedirectAttributes redirectAttributes) {
 
         if (form.getSequence() == null) {
-            bindingResult.rejectValue("sequence", "required", "Urutan wajib diisi");
+            bindingResult.rejectValue(ATTR_SEQUENCE, "required", "Urutan wajib diisi");
         }
 
         if (bindingResult.hasErrors()) {
@@ -169,7 +171,7 @@ public class MilestoneController {
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Milestone berhasil diperbarui");
             return REDIRECT_PROJECT_PREFIX + projectCode;
         } catch (IllegalArgumentException e) {
-            bindingResult.rejectValue("sequence", "duplicate", e.getMessage());
+            bindingResult.rejectValue(ATTR_SEQUENCE, "duplicate", e.getMessage());
             Project project = projectService.findByCode(projectCode);
             form.setId(id);
             model.addAttribute(ATTR_PROJECT, project);

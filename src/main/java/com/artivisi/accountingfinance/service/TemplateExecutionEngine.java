@@ -25,6 +25,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TemplateExecutionEngine {
 
+    private static final String ERR_TEMPLATE_REQUIRED = "Template is required";
+
     private final JournalEntryService journalEntryService;
     private final JournalTemplateService journalTemplateService;
     private final FormulaEvaluator formulaEvaluator;
@@ -36,7 +38,7 @@ public class TemplateExecutionEngine {
      */
     @Transactional
     public ExecutionResult execute(JournalTemplate template, ExecutionContext context) {
-        Objects.requireNonNull(template, "Template is required");
+        Objects.requireNonNull(template, ERR_TEMPLATE_REQUIRED);
         List<String> validationErrors = validate(template, context);
         if (!validationErrors.isEmpty()) {
             throw new IllegalArgumentException("Template validation failed: " + String.join(", ", validationErrors));
@@ -70,7 +72,7 @@ public class TemplateExecutionEngine {
      * Preview template execution without saving.
      */
     public PreviewResult preview(JournalTemplate template, ExecutionContext context) {
-        Objects.requireNonNull(template, "Template is required");
+        Objects.requireNonNull(template, ERR_TEMPLATE_REQUIRED);
         List<String> validationErrors = validate(template, context);
         if (!validationErrors.isEmpty()) {
             return new PreviewResult(false, validationErrors, List.of(), BigDecimal.ZERO, BigDecimal.ZERO);
@@ -140,7 +142,7 @@ public class TemplateExecutionEngine {
         List<String> errors = new ArrayList<>();
 
         if (template == null) {
-            errors.add("Template is required");
+            errors.add(ERR_TEMPLATE_REQUIRED);
             return errors;
         }
 

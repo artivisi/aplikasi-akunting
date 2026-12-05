@@ -53,6 +53,8 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.*;
 @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('" + com.artivisi.accountingfinance.security.Permission.REPORT_VIEW + "')")
 public class ReportController {
 
+    private static final String REDIRECT_FISCAL_RECONCILIATION = "redirect:/reports/rekonsiliasi-fiskal?year=";
+
     private static final String ATTR_REPORT_TYPE = "reportType";
     private static final String ATTR_START_DATE = "startDate";
     private static final String ATTR_END_DATE = "endDate";
@@ -715,7 +717,7 @@ public class ReportController {
         redirectAttributes.addFlashAttribute("unclassifiedAccounts", result.unclassifiedAccounts());
         redirectAttributes.addFlashAttribute("taggedWithoutRecipient", result.taggedTransactionsWithoutRecipient());
         redirectAttributes.addFlashAttribute("flagsCoveredByAccount", result.flagsCoveredByAccount());
-        return "redirect:/reports/rekonsiliasi-fiskal?year=" + year;
+        return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
     @PostMapping("/rekonsiliasi-fiskal/adjustments/{id}/confirm")
@@ -727,7 +729,7 @@ public class ReportController {
             RedirectAttributes redirectAttributes) {
         fiscalAdjustmentDraftService.confirm(id, amount);
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal dikonfirmasi");
-        return "redirect:/reports/rekonsiliasi-fiskal?year=" + year;
+        return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
     @PostMapping("/rekonsiliasi-fiskal/adjustments")
@@ -752,7 +754,7 @@ public class ReportController {
 
         taxReportDetailService.saveAdjustment(adjustment);
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal berhasil ditambahkan");
-        return "redirect:/reports/rekonsiliasi-fiskal?year=" + year;
+        return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
     @PostMapping("/rekonsiliasi-fiskal/adjustments/{id}/delete")
@@ -763,7 +765,7 @@ public class ReportController {
             RedirectAttributes redirectAttributes) {
         taxReportDetailService.deleteAdjustment(id);
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal berhasil dihapus");
-        return "redirect:/reports/rekonsiliasi-fiskal?year=" + year;
+        return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
     // Tax Detail Export Endpoints

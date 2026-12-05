@@ -65,11 +65,11 @@ public enum TaxObjectCode {
     // ========================================
     // PPh Pasal 26 - rate comes from WithholdingProperties or the payee's treaty rate.
     // ========================================
-    PPH26_SEWA("27-100-01", "Sewa dan Penghasilan Lain Sehubungan dengan Penggunaan Harta", new BigDecimal("20.00"), TaxType.PPH_26),
-    PPH26_DIVIDEN("27-101-01", "Dividen", new BigDecimal("20.00"), TaxType.PPH_26),
-    PPH26_BUNGA("27-102-01", "Bunga selain Bunga Obligasi", new BigDecimal("20.00"), TaxType.PPH_26),
-    PPH26_ROYALTI("27-103-01", "Royalti", new BigDecimal("20.00"), TaxType.PPH_26),
-    PPH26_IMBALAN_JASA("27-104-01", "Imbalan Sehubungan dengan Jasa, Pekerjaan, dan Kegiatan", new BigDecimal("20.00"), TaxType.PPH_26),
+    PPH26_SEWA("27-100-01", "Sewa dan Penghasilan Lain Sehubungan dengan Penggunaan Harta", Rates.TWENTY, TaxType.PPH_26),
+    PPH26_DIVIDEN("27-101-01", "Dividen", Rates.TWENTY, TaxType.PPH_26),
+    PPH26_BUNGA("27-102-01", "Bunga selain Bunga Obligasi", Rates.TWENTY, TaxType.PPH_26),
+    PPH26_ROYALTI("27-103-01", "Royalti", Rates.TWENTY, TaxType.PPH_26),
+    PPH26_IMBALAN_JASA("27-104-01", "Imbalan Sehubungan dengan Jasa, Pekerjaan, dan Kegiatan", Rates.TWENTY, TaxType.PPH_26),
 
     // ========================================
     // PPh Pasal 21 - Bukan Pegawai (rate: 50% of gross at Pasal 17 rates)
@@ -78,6 +78,14 @@ public enum TaxObjectCode {
     PPH21_PENASIHAT_PENGAJAR("21-100-18", "Penasihat, Pengajar, Pelatih, Penceramah, Penyuluh, dan Moderator", new BigDecimal("0.00"), TaxType.PPH_21),
     PPH21_PENGARANG_PENELITI("21-100-19", "Pengarang, Peneliti, dan Penerjemah", new BigDecimal("0.00"), TaxType.PPH_21),
     PPH21_PEMBERI_JASA("21-100-20", "Pemberi Jasa dalam Segala Bidang", new BigDecimal("0.00"), TaxType.PPH_21);
+
+    /** Rates shared by several codes; enum constants cannot read the enum's own static fields. */
+    private static final class Rates {
+        static final BigDecimal TWENTY = new BigDecimal("20.00");
+
+        private Rates() {
+        }
+    }
 
     private final String code;
     private final String description;

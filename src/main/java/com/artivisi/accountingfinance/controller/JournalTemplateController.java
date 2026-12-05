@@ -52,12 +52,14 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.*;
 @Controller
 @RequestMapping("/templates")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('" + Permission.TEMPLATE_VIEW + "')")
+@PreAuthorize(JournalTemplateController.HAS_AUTHORITY + Permission.TEMPLATE_VIEW + "')")
 public class JournalTemplateController {
 
-    private static final String HAS_CREATE = "hasAuthority('" + Permission.TEMPLATE_CREATE + "')";
-    private static final String HAS_EDIT = "hasAuthority('" + Permission.TEMPLATE_EDIT + "')";
-    private static final String HAS_DELETE = "hasAuthority('" + Permission.TEMPLATE_DELETE + "')";
+    static final String HAS_AUTHORITY = "hasAuthority('";
+
+    private static final String HAS_CREATE = HAS_AUTHORITY + Permission.TEMPLATE_CREATE + "')";
+    private static final String HAS_EDIT = HAS_AUTHORITY + Permission.TEMPLATE_EDIT + "')";
+    private static final String HAS_DELETE = HAS_AUTHORITY + Permission.TEMPLATE_DELETE + "')";
 
     private static final String ATTR_TEMPLATE = "template";
     private static final String ATTR_CATEGORIES = "categories";
@@ -406,7 +408,7 @@ public class JournalTemplateController {
     }
 
     @PostMapping("/api/{id}/execute")
-    @PreAuthorize("hasAuthority('" + Permission.TRANSACTION_CREATE + "')")
+    @PreAuthorize(HAS_AUTHORITY + Permission.TRANSACTION_CREATE + "')")
     @ResponseBody
     public ResponseEntity<TemplateExecutionEngine.ExecutionResult> apiExecute(
             @PathVariable UUID id,

@@ -41,6 +41,13 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.*;
 @PreAuthorize("hasAuthority('" + Permission.ACCOUNT_VIEW + "')")
 public class ChartOfAccountsController {
 
+    private static final String ATTR_IS_CASH_BANK = "isCashBank";
+    private static final String CODE_INVALID = "invalid";
+    private static final String ATTR_SELF_TEST_ROLES = "selfTestRoles";
+    private static final String ATTR_CLOSE_CHECK_ROLES = "closeCheckRoles";
+    private static final String ATTR_FISCAL_TREATMENTS = "fiscalTreatments";
+    private static final String ATTR_ACCOUNT_TYPE = "accountType";
+
     private static final String ATTR_SUCCESS_MESSAGE = "successMessage";
     private static final String ATTR_ERROR_MESSAGE = "errorMessage";
     private static final String ATTR_ACCOUNT_TYPES = "accountTypes";
@@ -117,7 +124,7 @@ public class ChartOfAccountsController {
 
     private ChartOfAccount toEntity(AccountForm form) {
         ChartOfAccount entity = new ChartOfAccount();
-        BeanUtils.copyProperties(form, entity, "id", "parent", "isHeader", "permanent", "active", "isCashBank");
+        BeanUtils.copyProperties(form, entity, "id", "parent", "isHeader", "permanent", "active", ATTR_IS_CASH_BANK);
         entity.setIsHeader(FormUtils.checkboxValue(form.getIsHeader()));
         entity.setPermanent(FormUtils.checkboxValue(form.getPermanent()));
         entity.setActive(FormUtils.checkboxValue(form.getActive()));
@@ -149,9 +156,9 @@ public class ChartOfAccountsController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
         model.addAttribute("account", new AccountForm());
         model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-        model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-        model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-        model.addAttribute("selfTestRoles", SelfTestRole.values());
+        model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+        model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+        model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
         model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
         model.addAttribute(ATTR_HAS_CHILDREN, false);
         model.addAttribute(ATTR_HAS_PARENT, false);
@@ -166,14 +173,14 @@ public class ChartOfAccountsController {
                        Model model,
                        RedirectAttributes redirectAttributes) {
         if (parentId == null && form.getAccountType() == null) {
-            bindingResult.rejectValue("accountType", "required", "Tipe akun harus diisi untuk akun tanpa induk");
+            bindingResult.rejectValue(ATTR_ACCOUNT_TYPE, "required", "Tipe akun harus diisi untuk akun tanpa induk");
         }
         if (bindingResult.hasErrors()) {
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
             model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-            model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-            model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-        model.addAttribute("selfTestRoles", SelfTestRole.values());
+            model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+            model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+        model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
             model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
             model.addAttribute(ATTR_HAS_CHILDREN, false);
             model.addAttribute(ATTR_HAS_PARENT, parentId != null);
@@ -195,12 +202,12 @@ public class ChartOfAccountsController {
                                 + " - " + account.getAccountName());
             }
         } catch (InvalidCashBankAccountException e) {
-            bindingResult.rejectValue("isCashBank", "invalid", e.getMessage());
+            bindingResult.rejectValue(ATTR_IS_CASH_BANK, CODE_INVALID, e.getMessage());
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
             model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-            model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-            model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-            model.addAttribute("selfTestRoles", SelfTestRole.values());
+            model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+            model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+            model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
             model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
             model.addAttribute(ATTR_HAS_CHILDREN, false);
             model.addAttribute(ATTR_HAS_PARENT, parentId != null);
@@ -209,9 +216,9 @@ public class ChartOfAccountsController {
             bindingResult.rejectValue("accountCode", "duplicate", e.getMessage());
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
             model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-            model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-            model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-        model.addAttribute("selfTestRoles", SelfTestRole.values());
+            model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+            model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+        model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
             model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
             model.addAttribute(ATTR_HAS_CHILDREN, false);
             model.addAttribute(ATTR_HAS_PARENT, parentId != null);
@@ -229,9 +236,9 @@ public class ChartOfAccountsController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
         model.addAttribute("account", toForm(existing));
         model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-        model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-        model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-        model.addAttribute("selfTestRoles", SelfTestRole.values());
+        model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+        model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+        model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
         model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
         model.addAttribute(ATTR_HAS_CHILDREN, !existing.getChildren().isEmpty());
         model.addAttribute(ATTR_HAS_PARENT, existing.getParent() != null);
@@ -255,7 +262,7 @@ public class ChartOfAccountsController {
             form.setAccountType(existing.getAccountType());
         }
         if (!hasParent && form.getAccountType() == null) {
-            bindingResult.rejectValue("accountType", "required", "Tipe akun harus diisi untuk akun tanpa induk");
+            bindingResult.rejectValue(ATTR_ACCOUNT_TYPE, "required", "Tipe akun harus diisi untuk akun tanpa induk");
         }
         if (bindingResult.hasErrors()) {
             form.setId(id);
@@ -266,9 +273,9 @@ public class ChartOfAccountsController {
             }
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
             model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-            model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-            model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-        model.addAttribute("selfTestRoles", SelfTestRole.values());
+            model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+            model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+        model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
             model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
             model.addAttribute(ATTR_HAS_CHILDREN, hasChildren);
             model.addAttribute(ATTR_HAS_PARENT, hasParent);
@@ -290,13 +297,13 @@ public class ChartOfAccountsController {
                                 + ": " + account.getAccountCode() + " - " + account.getAccountName());
             }
         } catch (InvalidCashBankAccountException e) {
-            bindingResult.rejectValue("isCashBank", "invalid", e.getMessage());
+            bindingResult.rejectValue(ATTR_IS_CASH_BANK, CODE_INVALID, e.getMessage());
             form.setId(id);
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
             model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-            model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-            model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-            model.addAttribute("selfTestRoles", SelfTestRole.values());
+            model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+            model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+            model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
             model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
             model.addAttribute(ATTR_HAS_CHILDREN, hasChildren);
             model.addAttribute(ATTR_HAS_PARENT, hasParent);
@@ -306,21 +313,21 @@ public class ChartOfAccountsController {
             form.setId(id);
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
             model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-            model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-            model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-        model.addAttribute("selfTestRoles", SelfTestRole.values());
+            model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+            model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+        model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
             model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
             model.addAttribute(ATTR_HAS_CHILDREN, hasChildren);
             model.addAttribute(ATTR_HAS_PARENT, hasParent);
             return VIEW_FORM;
         } catch (IllegalStateException e) {
-            bindingResult.rejectValue("accountType", "invalid", e.getMessage());
+            bindingResult.rejectValue(ATTR_ACCOUNT_TYPE, CODE_INVALID, e.getMessage());
             form.setId(id);
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
             model.addAttribute(ATTR_ACCOUNT_TYPES, AccountType.values());
-            model.addAttribute("fiscalTreatments", FiscalTreatment.values());
-            model.addAttribute("closeCheckRoles", CloseCheckRole.values());
-        model.addAttribute("selfTestRoles", SelfTestRole.values());
+            model.addAttribute(ATTR_FISCAL_TREATMENTS, FiscalTreatment.values());
+            model.addAttribute(ATTR_CLOSE_CHECK_ROLES, CloseCheckRole.values());
+        model.addAttribute(ATTR_SELF_TEST_ROLES, SelfTestRole.values());
             model.addAttribute(ATTR_PARENT_ACCOUNTS, chartOfAccountService.findAll());
             model.addAttribute(ATTR_HAS_CHILDREN, hasChildren);
             model.addAttribute(ATTR_HAS_PARENT, hasParent);

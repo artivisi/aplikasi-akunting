@@ -44,6 +44,8 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.PAGE_DOCUM
 @PreAuthorize("hasAuthority('" + Permission.TAX_AUDIT_VIEW + "')")
 public class DocumentArchiveController {
 
+    private static final String REDIRECT_ARCHIVE_IMPORT = "redirect:/tax-audit/archive/import";
+
     private static final String FLASH_SUCCESS = "successMessage";
     private static final String FLASH_ERROR = "errorMessage";
     private static final String MANAGE = "hasAuthority('" + Permission.TAX_AUDIT_MANAGE + "')";
@@ -84,7 +86,7 @@ public class DocumentArchiveController {
                             RedirectAttributes redirectAttributes) throws IOException {
         if (file.isEmpty()) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, "Pilih file ZIP");
-            return "redirect:/tax-audit/archive/import";
+            return REDIRECT_ARCHIVE_IMPORT;
         }
         try (InputStream in = file.getInputStream()) {
             DocumentArchiveService.ImportResult result = archiveService.importZip(file.getOriginalFilename(), in,
@@ -96,10 +98,10 @@ public class DocumentArchiveController {
         } catch (ArchiveImportException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, "Impor ditolak, tidak ada dokumen yang disimpan.");
             redirectAttributes.addFlashAttribute("importErrors", e.getErrors());
-            return "redirect:/tax-audit/archive/import";
+            return REDIRECT_ARCHIVE_IMPORT;
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
-            return "redirect:/tax-audit/archive/import";
+            return REDIRECT_ARCHIVE_IMPORT;
         }
     }
 

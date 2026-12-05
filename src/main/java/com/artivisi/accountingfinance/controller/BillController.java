@@ -49,6 +49,8 @@ import static com.artivisi.accountingfinance.security.Permission.BILL_VIEW;
 @PreAuthorize("hasAuthority('" + BILL_VIEW + "')")
 public class BillController {
 
+    private static final String ATTR_BILL_NUMBER = "billNumber";
+
     private static final String ATTR_BILL = "bill";
     private static final String ATTR_SUCCESS_MESSAGE = "successMessage";
     private static final String ATTR_ERROR_MESSAGE = "errorMessage";
@@ -180,7 +182,7 @@ public class BillController {
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tagihan berhasil dibuat");
             return REDIRECT_BILLS + saved.getBillNumber();
         } catch (IllegalArgumentException e) {
-            bindingResult.rejectValue("billNumber", "duplicate", e.getMessage());
+            bindingResult.rejectValue(ATTR_BILL_NUMBER, "duplicate", e.getMessage());
             form.setLines(lines);
             populateFormModel(model);
             return VIEW_FORM;
@@ -231,7 +233,7 @@ public class BillController {
                 quantities, unitPrices, taxRates, expenseAccountIds);
         validateVendorAndLines(form, lines, bindingResult);
         if (form.getBillNumber() == null || form.getBillNumber().isBlank()) {
-            bindingResult.rejectValue("billNumber", "required", "Nomor tagihan wajib diisi");
+            bindingResult.rejectValue(ATTR_BILL_NUMBER, "required", "Nomor tagihan wajib diisi");
         }
 
         if (bindingResult.hasErrors()) {
@@ -251,7 +253,7 @@ public class BillController {
             return REDIRECT_BILLS + form.getBillNumber();
         } catch (IllegalArgumentException | IllegalStateException e) {
             if (e.getMessage().contains("sudah digunakan")) {
-                bindingResult.rejectValue("billNumber", "duplicate", e.getMessage());
+                bindingResult.rejectValue(ATTR_BILL_NUMBER, "duplicate", e.getMessage());
             } else {
                 bindingResult.reject("error", e.getMessage());
             }

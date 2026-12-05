@@ -36,6 +36,8 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.PAGE_ASSET
 @PreAuthorize("hasAuthority('" + Permission.ASSET_VIEW + "')")
 public class AssetDisposalController {
 
+    private static final String ATTR_PROMPT = "prompt";
+
     private static final String REDIRECT_DISPOSALS = "redirect:/assets/disposals/";
     private static final String ATTR_ERROR = "errorMessage";
     private static final String ATTR_SUCCESS = "successMessage";
@@ -65,15 +67,15 @@ public class AssetDisposalController {
                           @RequestParam(required = false) BigDecimal proceeds,
                           Model model) {
         if (disposalType == DisposalType.SOLD && proceeds == null) {
-            model.addAttribute("prompt", "Isi hasil penjualan untuk melihat laba/rugi.");
+            model.addAttribute(ATTR_PROMPT, "Isi hasil penjualan untuk melihat laba/rugi.");
         } else if (disposalType == null) {
-            model.addAttribute("prompt", "Pilih tipe pelepasan untuk melihat laba/rugi dan pengaruh pajak.");
+            model.addAttribute(ATTR_PROMPT, "Pilih tipe pelepasan untuk melihat laba/rugi dan pengaruh pajak.");
         } else {
             try {
                 model.addAttribute("effect", disposalService.preview(id, disposalType,
                         disposalType == DisposalType.SOLD ? proceeds : null));
             } catch (IllegalArgumentException e) {
-                model.addAttribute("prompt", e.getMessage());
+                model.addAttribute(ATTR_PROMPT, e.getMessage());
             }
         }
         return "assets/fragments/disposal-effect :: preview";

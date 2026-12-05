@@ -44,6 +44,12 @@ import java.util.List;
 @Slf4j
 public class CoretaxExportService {
 
+    private static final String COL_RECIPIENT_NAME = "RecipientName";
+    private static final String COL_TAX_OBJECT_CODE = "TaxObjectCode";
+    private static final String COL_GROSS_AMOUNT = "GrossAmount";
+    private static final String COL_TAX_RATE = "TaxRate";
+    private static final String COL_TAX_AMOUNT = "TaxAmount";
+
     private final TaxTransactionDetailRepository taxTransactionDetailRepository;
     private final CompanyConfigRepository companyConfigRepository;
 
@@ -278,11 +284,11 @@ public class CoretaxExportService {
                 "RecipientIdType",   // TIN or NIK
                 "RecipientIdNumber", // Vendor NPWP
                 "RecipientNitku",    // Vendor NITKU
-                "RecipientName",     // Vendor name
-                "TaxObjectCode",     // e.g., 24-104-01
-                "GrossAmount",       // Jumlah Bruto
-                "TaxRate",           // Tarif (%)
-                "TaxAmount",         // PPh dipotong
+                COL_RECIPIENT_NAME,     // Vendor name
+                COL_TAX_OBJECT_CODE,     // e.g., 24-104-01
+                COL_GROSS_AMOUNT,       // Jumlah Bruto
+                COL_TAX_RATE,           // Tarif (%)
+                COL_TAX_AMOUNT,         // PPh dipotong
                 "FacilityType"       // SKB/DTP/None
         };
 
@@ -326,7 +332,7 @@ public class CoretaxExportService {
         Sheet sheet = workbook.createSheet("PPH26");
         CellStyle headerStyle = createHeaderStyle(workbook);
         CellStyle numberStyle = createNumberStyle(workbook);
-        String[] headers = {"RecipientName", "Country", "ForeignTin", "DgtFormNumber", "TaxObjectCode", "GrossAmount", "TaxRate", "TaxAmount"};
+        String[] headers = {COL_RECIPIENT_NAME, "Country", "ForeignTin", "DgtFormNumber", COL_TAX_OBJECT_CODE, COL_GROSS_AMOUNT, COL_TAX_RATE, COL_TAX_AMOUNT};
         writeHeader(sheet, headers, headerStyle);
 
         int rowNum = 1;
@@ -351,7 +357,7 @@ public class CoretaxExportService {
         CellStyle headerStyle = createHeaderStyle(workbook);
         CellStyle numberStyle = createNumberStyle(workbook);
         String[] headers = {"BupotNumber", "BupotDate", "CutterTaxId", "CutterNitku", "RecipientIdType", "RecipientIdNumber",
-                "RecipientName", "RecipientAddress", "TaxObjectCode", "GrossAmount", "Dpp", "TaxRate", "TaxAmount"};
+                COL_RECIPIENT_NAME, "RecipientAddress", COL_TAX_OBJECT_CODE, COL_GROSS_AMOUNT, "Dpp", COL_TAX_RATE, COL_TAX_AMOUNT};
         writeHeader(sheet, headers, headerStyle);
 
         int rowNum = 1;
