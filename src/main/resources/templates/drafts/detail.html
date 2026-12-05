@@ -13,7 +13,7 @@
         <!-- Back Link -->
         <div class="mb-4">
             <a id="link-back-to-list" th:href="@{/drafts}" class="inline-flex items-center text-sm text-gray-600 hover:text-gray-900">
-                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
                 Kembali ke Daftar Draft
@@ -70,7 +70,7 @@
 
                         <button type="submit" id="btn-approve"
                                 class="w-full inline-flex justify-center items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             Approve & Buat Transaksi
@@ -90,7 +90,7 @@
 
                         <button type="submit" id="btn-reject"
                                 class="w-full inline-flex justify-center items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                             Tolak Draft
@@ -134,7 +134,7 @@
                             <dt class="text-sm font-medium text-gray-500">Sumber</dt>
                             <dd class="mt-1 text-sm text-gray-900">
                                 <span th:if="${draft.source.name() == 'TELEGRAM'}" class="inline-flex items-center">
-                                    <svg class="w-4 h-4 mr-1 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                                    <svg aria-hidden="true" class="w-4 h-4 mr-1 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
                                         <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.121l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.538-.194 1.006.128.832.942z"/>
                                     </svg>
                                     Telegram
@@ -230,7 +230,7 @@
                         <a th:href="@{/transactions/{id}(id=${draft.transaction.id})}"
                            class="inline-flex items-center text-primary-600 hover:text-primary-800">
                             <span th:text="${draft.transaction.transactionNumber}">TRX-2024-0001</span>
-                            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                             </svg>
                         </a>
@@ -258,7 +258,7 @@
                         <a th:href="@{/templates/{id}(id=${draft.suggestedTemplate.id})}"
                            class="inline-flex items-center text-sm text-primary-600 hover:text-primary-800 mt-2">
                             Lihat Template
-                            <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                             </svg>
                         </a>

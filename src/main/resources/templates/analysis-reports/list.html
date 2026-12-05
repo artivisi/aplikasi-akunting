@@ -16,7 +16,7 @@
 
         <!-- Empty State -->
         <div th:if="${reports == null || reports.isEmpty()}" class="text-center py-16">
-            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
             </svg>
             <h3 class="mt-2 text-sm font-medium text-gray-900">Belum ada laporan analisis</h3>
@@ -47,7 +47,7 @@
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 flex-shrink-0">
                             <!-- Period -->
                             <span th:if="${report.periodStart != null && report.periodEnd != null}" class="inline-flex items-center">
-                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg aria-hidden="true" class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                 </svg>
                                 <span th:text="|${#temporals.format(report.periodStart, 'dd/MM/yy')} - ${#temporals.format(report.periodEnd, 'dd/MM/yy')}|">01/01 - 31/01</span>
@@ -55,7 +55,7 @@
 
                             <!-- AI Source -->
                             <span th:if="${report.aiSource != null}" class="inline-flex items-center">
-                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg aria-hidden="true" class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                                 </svg>
                                 <span data-testid="report-ai-source" th:text="${report.aiSource}">claude-code</span>
@@ -63,7 +63,7 @@
 
                             <!-- Created -->
                             <span class="inline-flex items-center" data-testid="report-created-at">
-                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg aria-hidden="true" class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                                 <span th:text="${#temporals.format(report.createdAt, 'dd MMM yyyy HH:mm')}">01 Jan 2026 10:00</span>

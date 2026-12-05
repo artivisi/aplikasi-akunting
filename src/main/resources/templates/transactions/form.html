@@ -13,7 +13,7 @@
             <!-- Breadcrumb -->
             <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
                 <a th:href="@{/transactions}" class="hover:text-primary-600 transition-colors">Transaksi</a>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                 </svg>
                 <span class="text-gray-900" th:text="${isEdit} ? 'Edit Transaksi' : 'Transaksi Baru'">Transaksi</span>
@@ -23,7 +23,7 @@
             <div th:if="${selectedTemplate == null and !isEdit}" class="mb-6">
                 <div class="p-4 bg-amber-50 rounded-lg border border-amber-200 mb-4">
                     <div class="flex items-center">
-                        <svg class="w-5 h-5 text-amber-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg aria-hidden="true" class="w-5 h-5 text-amber-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                         </svg>
                         <h3 class="text-sm font-semibold text-amber-800">Pilih Template Jurnal</h3>
@@ -60,7 +60,7 @@
                  th:classappend="${selectedTemplate.category.name() == 'INCOME'} ? 'bg-green-50 border-green-200' : (${selectedTemplate.category.name() == 'EXPENSE'} ? 'bg-red-50 border-red-200' : (${selectedTemplate.category.name() == 'TRANSFER'} ? 'bg-purple-50 border-purple-200' : 'bg-blue-50 border-blue-200'))">
                 <div class="flex items-start">
                     <div class="flex-shrink-0">
-                        <svg th:classappend="${selectedTemplate.category.name() == 'INCOME'} ? 'text-green-600' : (${selectedTemplate.category.name() == 'EXPENSE'} ? 'text-red-600' : (${selectedTemplate.category.name() == 'TRANSFER'} ? 'text-purple-600' : 'text-blue-600'))"
+                        <svg aria-hidden="true" th:classappend="${selectedTemplate.category.name() == 'INCOME'} ? 'text-green-600' : (${selectedTemplate.category.name() == 'EXPENSE'} ? 'text-red-600' : (${selectedTemplate.category.name() == 'TRANSFER'} ? 'text-purple-600' : 'text-blue-600'))"
                              class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6z"/>
                         </svg>
@@ -94,7 +94,7 @@
                 <div th:if="${invoice != null}" class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
                     <div class="flex items-start">
                         <div class="flex-shrink-0">
-                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
                         </div>
@@ -368,7 +368,7 @@
                         </div>
 
                         <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center bg-gray-50">
-                            <svg class="mx-auto h-10 w-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="mx-auto h-10 w-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
                             <p class="mt-2 text-sm text-gray-600">Simpan transaksi terlebih dahulu untuk mengunggah dokumen</p>
@@ -389,11 +389,11 @@
                                     :disabled="submitting"
                                     class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                                 <span class="flex items-center">
-                                    <svg :class="{ 'hidden': notSubmitting }" class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
+                                    <svg aria-hidden="true" :class="{ 'hidden': notSubmitting }" class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    <svg :class="{ 'hidden': submitting }" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg aria-hidden="true" :class="{ 'hidden': submitting }" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
                                     </svg>
                                     <span x-text="getSubmitButtonText()">Simpan Draft</span>
@@ -405,11 +405,11 @@
                                     :disabled="submitting"
                                     class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                                 <span class="flex items-center">
-                                    <svg :class="{ 'hidden': notSubmitting }" class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
+                                    <svg aria-hidden="true" :class="{ 'hidden': notSubmitting }" class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    <svg :class="{ 'hidden': submitting }" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg aria-hidden="true" :class="{ 'hidden': submitting }" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                                     </svg>
                                     <span x-text="getSubmitPostButtonText()">Simpan &amp; Posting</span>
@@ -424,7 +424,7 @@
             <div x-data="toggleState" class="mt-6 mb-8" th:if="${selectedTemplate != null or isEdit}">
                 <button @click="toggle"
                         class="flex items-center text-sm text-gray-600 hover:text-gray-900 transition-colors">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     Bantuan Pengisian Transaksi

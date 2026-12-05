@@ -13,7 +13,7 @@
         <!-- Breadcrumb -->
         <nav class="flex items-center text-sm text-gray-500">
             <a th:href="@{/tags/types}" class="hover:text-primary-600">Label Transaksi</a>
-            <svg class="w-4 h-4 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="w-4 h-4 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
             </svg>
             <span class="text-gray-900" th:text="${tagType.name}">Tipe</span>
@@ -35,7 +35,7 @@
                            hx-trigger="keyup changed delay:300ms"
                            hx-target="#tag-table"
                            hx-swap="outerHTML">
-                    <svg class="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                 </div>
@@ -45,7 +45,7 @@
                 <a sec:authorize="hasAuthority('TAG_CREATE')" th:href="@{/tags/types/{id}/tags/new(id=${tagType.id})}"
                    id="btn-new-tag"
                    class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                     </svg>
                     Label Baru

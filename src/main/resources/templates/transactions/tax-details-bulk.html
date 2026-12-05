@@ -14,7 +14,7 @@
             <!-- Success Message -->
             <div th:if="${successMessage}" class="mb-6 p-4 rounded-lg bg-green-50 border border-green-200">
                 <div class="flex items-center">
-                    <svg class="w-5 h-5 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="w-5 h-5 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                     </svg>
                     <span class="text-sm font-medium text-green-800" th:text="${successMessage}">Success</span>
@@ -24,7 +24,7 @@
             <!-- Breadcrumb -->
             <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
                 <a th:href="@{/transactions}" class="hover:text-primary-600 transition-colors">Transaksi</a>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                 </svg>
                 <span class="text-gray-900">Input Detail Pajak</span>
@@ -63,7 +63,7 @@
 
                     <!-- Empty State -->
                     <div th:if="${#lists.isEmpty(transactions)}" class="text-center py-12">
-                        <svg class="mx-auto h-12 w-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg aria-hidden="true" class="mx-auto h-12 w-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                         </svg>
                         <h3 class="mt-2 text-sm font-medium text-gray-900">Semua transaksi sudah memiliki detail pajak</h3>
@@ -152,7 +152,7 @@
                     <div th:unless="${#lists.isEmpty(transactions)}" class="px-4 py-3 bg-gray-50 border-t border-gray-200 flex justify-end">
                         <button sec:authorize="hasAuthority('TAX_EXPORT') and hasAuthority('TRANSACTION_EDIT')" type="submit" data-testid="btn-bulk-save"
                                 class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
-                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             Simpan Semua

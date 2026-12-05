@@ -75,7 +75,7 @@
                 <div th:class="'flex flex-col items-center ' + (${period.status.name() == 'OPEN'} ? 'text-green-600' : 'text-gray-400')">
                     <div th:class="'w-10 h-10 rounded-full flex items-center justify-center ' +
                         (${period.status.name() == 'OPEN'} ? 'bg-green-100' : 'bg-gray-100')">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
                         </svg>
                     </div>
@@ -86,7 +86,7 @@
                 <div th:class="'flex flex-col items-center ' + (${period.status.name() == 'MONTH_CLOSED'} ? 'text-yellow-600' : 'text-gray-400')">
                     <div th:class="'w-10 h-10 rounded-full flex items-center justify-center ' +
                         (${period.status.name() == 'MONTH_CLOSED'} ? 'bg-yellow-100' : 'bg-gray-100')">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                         </svg>
                     </div>
@@ -97,7 +97,7 @@
                 <div th:class="'flex flex-col items-center ' + (${period.status.name() == 'TAX_FILED'} ? 'text-blue-600' : 'text-gray-400')">
                     <div th:class="'w-10 h-10 rounded-full flex items-center justify-center ' +
                         (${period.status.name() == 'TAX_FILED'} ? 'bg-blue-100' : 'bg-gray-100')">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
                     </div>

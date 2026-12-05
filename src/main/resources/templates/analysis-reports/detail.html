@@ -13,7 +13,7 @@
         <!-- Back Link + Actions -->
         <div class="flex items-center justify-between">
             <a id="link-back-to-list" th:href="@{/analysis-reports}" class="inline-flex items-center text-sm text-gray-600 hover:text-gray-900">
-                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
                 Kembali ke Daftar
@@ -22,7 +22,7 @@
                   id="form-delete">
                 <button type="submit" data-testid="btn-delete"
                         class="inline-flex items-center px-3 py-1.5 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
-                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                     </svg>
                     Hapus
@@ -85,15 +85,15 @@
                               class="inline-flex items-center text-xs font-semibold ml-2"
                               th:classappend="${metric['status'] == 'positive'} ? 'text-emerald-600' : (${metric['status'] == 'negative'} ? 'text-red-600' : (${metric['status'] == 'warning'} ? 'text-amber-600' : 'text-gray-500'))">
                             <!-- Up arrow -->
-                            <svg th:if="${metric['status'] == 'positive'}" class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" th:if="${metric['status'] == 'positive'}" class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/>
                             </svg>
                             <!-- Down arrow -->
-                            <svg th:if="${metric['status'] == 'negative'}" class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" th:if="${metric['status'] == 'negative'}" class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
                             </svg>
                             <!-- Warning -->
-                            <svg th:if="${metric['status'] == 'warning'}" class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" th:if="${metric['status'] == 'warning'}" class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/>
                             </svg>
                             <span th:text="${metric['change']}">+12.5%</span>
