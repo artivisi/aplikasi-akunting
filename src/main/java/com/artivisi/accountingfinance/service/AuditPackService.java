@@ -269,10 +269,17 @@ public class AuditPackService {
             row((Object[]) header);
         }
 
+        private static String cellText(Object v) {
+            if (v == null) {
+                return "";
+            }
+            return v instanceof BigDecimal b ? b.toPlainString() : v.toString();
+        }
+
         void row(Object... values) {
             List<String> cells = new ArrayList<>(values.length);
             for (Object v : values) {
-                String s = v == null ? "" : v instanceof BigDecimal b ? b.toPlainString() : v.toString();
+                String s = cellText(v);
                 // Text that a spreadsheet would read as a formula is prefixed so that it stays text.
                 if (v instanceof String && !s.isEmpty() && "=+-@".indexOf(s.charAt(0)) >= 0) {
                     s = "'" + s;

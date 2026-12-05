@@ -295,8 +295,8 @@ public class FixedAssetApiController {
         asset.setCustodian(request.custodian());
         asset.setCondition(request.condition());
         asset.setNotes(request.notes());
-        // null means "take the category default" (resolved in FixedAsset.initializeFromCategory);
-        // for updates the category default is applied here since update() does not re-initialize
+        // A missing depreciation method, useful life or rate takes the category default. On create the entity
+        // resolves it when initialised from the category; an update does not re-initialise, so it is applied here.
         asset.setDepreciationMethod(request.depreciationMethod() != null
                 ? request.depreciationMethod() : category.getDepreciationMethod());
         asset.setUsefulLifeMonths(request.usefulLifeMonths() != null

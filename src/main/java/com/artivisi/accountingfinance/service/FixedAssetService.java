@@ -130,7 +130,7 @@ public class FixedAssetService {
 
     @Transactional
     public FixedAsset create(FixedAsset asset) {
-        return create(asset, null);
+        return createAsset(asset, null);
     }
 
     /**
@@ -141,6 +141,10 @@ public class FixedAssetService {
      */
     @Transactional
     public FixedAsset create(FixedAsset asset, UUID purchaseTransactionId) {
+        return createAsset(asset, purchaseTransactionId);
+    }
+
+    private FixedAsset createAsset(FixedAsset asset, UUID purchaseTransactionId) {
         validateAsset(asset, null);
         asset.setBrand(AssetMovementRecorder.normalize(asset.getBrand()));
         asset.setModel(AssetMovementRecorder.normalize(asset.getModel()));
@@ -354,7 +358,7 @@ public class FixedAssetService {
     // ============================================
 
     /** Stores the photo through the document store and replaces any earlier one. */
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public FixedAsset attachPhoto(UUID id, MultipartFile file, String uploadedBy) throws IOException {
         FixedAsset asset = findById(id);
         if (file == null || file.getContentType() == null || !PHOTO_CONTENT_TYPES.contains(file.getContentType())) {
@@ -367,7 +371,7 @@ public class FixedAssetService {
         return fixedAssetRepository.save(asset);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public void removePhoto(UUID id) throws IOException {
         FixedAsset asset = findById(id);
         if (asset.getPhotoDocument() == null) {
@@ -440,7 +444,7 @@ public class FixedAssetService {
      */
     @Transactional
     public List<DepreciationEntry> generateDepreciationEntries(YearMonth period) {
-        generatePeriodEntries(period);
+        generateEntries(period);
         return depreciationEntryRepository.findAllPendingWithDetails();
     }
 
@@ -451,6 +455,10 @@ public class FixedAssetService {
      */
     @Transactional
     public List<DepreciationEntry> generatePeriodEntries(YearMonth period) {
+        return generateEntries(period);
+    }
+
+    private List<DepreciationEntry> generateEntries(YearMonth period) {
         LocalDate periodStart = period.atDay(1);
         LocalDate periodEnd = period.atEndOfMonth();
 
@@ -534,7 +542,7 @@ public class FixedAssetService {
             log.info("Depreciation catch-up: generating {} through {}", earliest, upToPeriod);
         }
         for (YearMonth period = earliest; !period.isAfter(upToPeriod); period = period.plusMonths(1)) {
-            generatePeriodEntries(period);
+            generateEntries(period);
         }
         return depreciationEntryRepository.findAllPendingWithDetails();
     }

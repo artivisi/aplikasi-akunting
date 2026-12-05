@@ -84,7 +84,7 @@ public class BankStatementArchiveService {
         return month.atEndOfMonth().plusYears(retentionYears);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public BankStatementArchive archive(UUID bankAccountId, YearMonth month, MultipartFile file, String username,
                                         LocalDate today) throws IOException {
         CompanyBankAccount account = bankAccountRepository.findById(bankAccountId)
@@ -121,7 +121,7 @@ public class BankStatementArchiveService {
     }
 
     /** Removes an archived statement and its file. Refused while the retention date has not passed. */
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public void delete(UUID archiveId, LocalDate today) throws IOException {
         BankStatementArchive archive = archiveRepository.findById(archiveId)
                 .orElseThrow(() -> new EntityNotFoundException("Arsip rekening koran tidak ditemukan: " + archiveId));

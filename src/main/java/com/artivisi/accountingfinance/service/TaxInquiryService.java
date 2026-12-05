@@ -63,6 +63,10 @@ import java.util.zip.ZipOutputStream;
 @Transactional(readOnly = true)
 public class TaxInquiryService {
 
+    /** Disclosure ZIP layout: entry names use "/" whatever the platform. */
+    private static final String ZIP_SEPARATOR = "/";
+    private static final String DOCUMENT_DIR = "dokumen";
+
     public static final String EXPORT_INDEX = "index.csv";
     private static final Set<TaxInquiryEntryType> FREE_ENTRY_TYPES =
             Set.of(TaxInquiryEntryType.REPLY, TaxInquiryEntryType.MEETING, TaxInquiryEntryType.NOTE);
@@ -471,7 +475,8 @@ public class TaxInquiryService {
             if (!checksum.equals(d.getChecksumSha256())) {
                 throw new IllegalStateException("Isi file " + d.getFilename() + " berbeda dengan yang tercatat saat diserahkan");
             }
-            String path = "dokumen/" + d.getItem().getItemNo() + "/" + d.getDocument().getId() + "-" + safe(d.getFilename());
+            String path = String.join(ZIP_SEPARATOR, DOCUMENT_DIR, String.valueOf(d.getItem().getItemNo()),
+                    d.getDocument().getId() + "-" + safe(d.getFilename()));
             files.put(path, content);
             ArchiveDocument a = d.getArchiveDocument();
             String origin = a != null ? "Arsip " + a.getDocType().getIndonesianName() + " " + a.getDocYear() + " ("
@@ -554,10 +559,17 @@ public class TaxInquiryService {
             row((Object[]) header);
         }
 
+        private static String cellText(Object v) {
+            if (v == null) {
+                return "";
+            }
+            return v instanceof BigDecimal b ? b.toPlainString() : v.toString();
+        }
+
         void row(Object... values) {
             List<String> cells = new ArrayList<>(values.length);
             for (Object v : values) {
-                String s = v == null ? "" : v instanceof BigDecimal b ? b.toPlainString() : v.toString();
+                String s = cellText(v);
                 if (v instanceof String && !s.isEmpty() && "=+-@".indexOf(s.charAt(0)) >= 0) {
                     s = "'" + s;
                 }

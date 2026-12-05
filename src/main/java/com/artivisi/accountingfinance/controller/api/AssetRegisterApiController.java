@@ -129,7 +129,7 @@ public class AssetRegisterApiController {
     @ApiResponse(responseCode = "409", description = "Asset is disposed")
     public ResponseEntity<VerificationResponse> verify(@PathVariable UUID id, @Valid @RequestBody VerificationRequest request,
                                                        Principal principal) {
-        AssetVerification saved = verificationService.record(new AssetVerificationService.RecordVerification(
+        AssetVerification saved = verificationService.recordVerification(new AssetVerificationService.RecordVerification(
                 id, request.year(), request.date(), request.result(), request.condition(), request.location(),
                 request.custodian(), request.notes(), principal.getName()));
         return ResponseEntity.ok(VerificationResponse.from(saved));

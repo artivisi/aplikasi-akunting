@@ -32,6 +32,9 @@ public class BpjsCalculationService {
     // BPJS Kesehatan ceiling (updated annually)
     public static final BigDecimal BPJS_KESEHATAN_CEILING = new BigDecimal("12000000");
 
+    /** Jaminan Pensiun started 1 July 2015 (PP 45/2015 Pasal 47); earlier periods carry no JP contribution. */
+    public static final YearMonth JP_PROGRAM_START = YearMonth.of(2015, Month.JULY);
+
     /**
      * JP wage ceiling (batas upah Jaminan Pensiun), PP 45/2015 Pasal 29: adjusted every March by the
      * previous year's GDP growth and announced by BPJS Ketenagakerjaan. Key: first payroll period in force.
@@ -44,9 +47,6 @@ public class BpjsCalculationService {
      * after the latest entry uses it. Twelve or more periods after the latest entry the next announcement
      * is overdue in this table and a warning is logged on every calculation until it is added.
      */
-    /** Jaminan Pensiun started 1 July 2015 (PP 45/2015 Pasal 47); earlier periods carry no JP contribution. */
-    public static final YearMonth JP_PROGRAM_START = YearMonth.of(2015, Month.JULY);
-
     private static final NavigableMap<YearMonth, BigDecimal> JP_WAGE_CEILINGS = new TreeMap<>(Map.of(
         YearMonth.of(2024, Month.MARCH), new BigDecimal("10042300"),
         YearMonth.of(2025, Month.MARCH), new BigDecimal("10547400"),

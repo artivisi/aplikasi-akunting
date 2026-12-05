@@ -179,7 +179,7 @@ public class TaxFilingService {
                         "Dokumen pajak tidak ditemukan: " + taxDocumentId));
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public TaxDocument addDocument(UUID filingId, MultipartFile file, TaxDocument metadata, String uploadedBy)
             throws IOException {
         TaxFiling filing = findById(filingId);
@@ -200,7 +200,7 @@ public class TaxFilingService {
         return documentService.loadAsResource(taxDocument.getDocument().getId());
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public void deleteDocument(UUID filingId, UUID taxDocumentId) throws IOException {
         TaxDocument taxDocument = findDocument(filingId, taxDocumentId);
         UUID documentId = taxDocument.getDocument().getId();

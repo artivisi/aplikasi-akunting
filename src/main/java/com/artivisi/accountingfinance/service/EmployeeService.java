@@ -58,6 +58,10 @@ public class EmployeeService {
 
     @Transactional
     public Employee update(UUID id, Employee updatedEmployee) {
+        return applyUpdate(id, updatedEmployee);
+    }
+
+    private Employee applyUpdate(UUID id, Employee updatedEmployee) {
         Employee existing = findById(id);
         validateUpdatedEmployee(existing, updatedEmployee);
 
@@ -87,7 +91,7 @@ public class EmployeeService {
 
     @Transactional
     public Employee updateWithUserLink(UUID id, Employee updatedEmployee) {
-        Employee saved = update(id, updatedEmployee);
+        Employee saved = applyUpdate(id, updatedEmployee);
         saved.setUser(updatedEmployee.getUser());
         return employeeRepository.save(saved);
     }

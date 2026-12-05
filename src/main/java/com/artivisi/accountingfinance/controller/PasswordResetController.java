@@ -44,7 +44,7 @@ public class PasswordResetController {
                           HttpServletResponse response, Model model) {
         try {
             passwordResetService.requestReset(email, request.getRemoteAddr());
-        } catch (PasswordResetUnavailableException e) {
+        } catch (PasswordResetUnavailableException _) {
             return unavailable(response, model, VIEW_REQUEST);
         } catch (PasswordResetRateLimitedException e) {
             response.setStatus(429);
@@ -78,7 +78,7 @@ public class PasswordResetController {
                         HttpServletResponse response, Model model) {
         try {
             passwordResetService.completeReset(token, newPassword, confirmPassword);
-        } catch (PasswordResetUnavailableException e) {
+        } catch (PasswordResetUnavailableException _) {
             return unavailable(response, model, VIEW_RESET);
         } catch (PasswordResetTokenException e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

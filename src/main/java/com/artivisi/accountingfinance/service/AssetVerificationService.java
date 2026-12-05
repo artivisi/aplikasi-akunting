@@ -52,7 +52,7 @@ public class AssetVerificationService {
      * FOUND writes condition, location and custodian to the register and moves the last verified date.
      * NOT_FOUND changes nothing on the register; the asset leaves the books only through the disposal flow.
      */
-    public AssetVerification record(RecordVerification command) {
+    public AssetVerification recordVerification(RecordVerification command) {
         FixedAsset asset = fixedAssetRepository.findById(command.assetId())
                 .orElseThrow(() -> new EntityNotFoundException("Aset tidak ditemukan"));
         if (asset.isDisposed()) {
@@ -102,6 +102,10 @@ public class AssetVerificationService {
 
     @Transactional(readOnly = true)
     public List<ChecklistRow> checklist(int year) {
+        return buildChecklist(year);
+    }
+
+    private List<ChecklistRow> buildChecklist(int year) {
         LocalDate yearEnd = LocalDate.of(year, Month.DECEMBER, 31);
         Map<UUID, AssetVerification> byAsset = verificationRepository.findByYear(year).stream()
                 .collect(Collectors.toMap(v -> v.getFixedAsset().getId(), Function.identity()));
@@ -115,7 +119,7 @@ public class AssetVerificationService {
 
     @Transactional(readOnly = true)
     public List<ChecklistRow> exceptions(int year) {
-        return checklist(year).stream().filter(ChecklistRow::hasExceptions).toList();
+        return buildChecklist(year).stream().filter(ChecklistRow::hasExceptions).toList();
     }
 
     @Transactional(readOnly = true)

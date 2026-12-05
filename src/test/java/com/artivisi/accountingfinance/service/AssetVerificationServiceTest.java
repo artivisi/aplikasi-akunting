@@ -102,7 +102,7 @@ class AssetVerificationServiceTest {
         assertThat(exceptionsOf(asset, 2180)).contains(AssetVerificationFinding.MAJOR_DAMAGE);
         assertThat(exceptionsOf(asset, 2181)).contains(AssetVerificationFinding.NOT_VERIFIED);
 
-        verificationService.record(new AssetVerificationService.RecordVerification(asset.getId(), 2181, LocalDate.of(2181, 11, 1),
+        verificationService.recordVerification(new AssetVerificationService.RecordVerification(asset.getId(), 2181, LocalDate.of(2181, 11, 1),
                 AssetVerificationResult.NOT_FOUND, null, null, null, "Hilang", "tester"));
         entityManager.flush();
         assertThat(exceptionsOf(asset, 2181)).contains(AssetVerificationFinding.NOT_FOUND);
@@ -295,7 +295,7 @@ class AssetVerificationServiceTest {
     }
 
     private AssetVerification verify(FixedAsset asset, int year, LocalDate date, AssetCondition condition, String location, String custodian) {
-        return verificationService.record(new AssetVerificationService.RecordVerification(asset.getId(), year, date,
+        return verificationService.recordVerification(new AssetVerificationService.RecordVerification(asset.getId(), year, date,
                 AssetVerificationResult.FOUND, condition, location, custodian, null, "tester"));
     }
 

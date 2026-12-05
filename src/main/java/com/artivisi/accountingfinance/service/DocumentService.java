@@ -61,14 +61,19 @@ public class DocumentService {
         return documentRepository.countByTransactionId(transactionId);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public Document uploadForTransaction(UUID transactionId, MultipartFile file, String uploadedBy) throws IOException {
-        return uploadForTransaction(transactionId, file, uploadedBy, null);
+        return storeForTransaction(transactionId, file, uploadedBy, null);
     }
 
     /** evidenceType null leaves the file unclassified: it then satisfies no evidence requirement. */
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public Document uploadForTransaction(UUID transactionId, MultipartFile file, String uploadedBy,
+                                         EvidenceType evidenceType) throws IOException {
+        return storeForTransaction(transactionId, file, uploadedBy, evidenceType);
+    }
+
+    private Document storeForTransaction(UUID transactionId, MultipartFile file, String uploadedBy,
                                          EvidenceType evidenceType) throws IOException {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new EntityNotFoundException("Transaction not found with id: " + transactionId));
@@ -84,7 +89,7 @@ public class DocumentService {
         return saved;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public Document uploadForJournalEntry(UUID journalEntryId, MultipartFile file, String uploadedBy) throws IOException {
         JournalEntry journalEntry = journalEntryRepository.findById(journalEntryId)
                 .orElseThrow(() -> new EntityNotFoundException("Journal entry not found with id: " + journalEntryId));
@@ -99,7 +104,7 @@ public class DocumentService {
         return saved;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public Document uploadForInvoice(UUID invoiceId, MultipartFile file, String uploadedBy) throws IOException {
         Invoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new EntityNotFoundException("Invoice not found with id: " + invoiceId));
@@ -119,14 +124,14 @@ public class DocumentService {
      * the tax filing register, which links documents through its own tax_documents
      * metadata table rather than through a foreign key on this row.
      */
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public Document upload(MultipartFile file, String uploadedBy) throws IOException {
         Document saved = documentRepository.save(createDocument(file, uploadedBy));
         log.info("Uploaded standalone document {}", LogSanitizer.sanitize(saved.getId().toString()));
         return saved;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public void delete(UUID id) throws IOException {
         Document document = findById(id);
 

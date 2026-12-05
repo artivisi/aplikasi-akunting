@@ -59,11 +59,11 @@ class TagReportTest extends PlaywrightTestBase {
         Tag alpha = saveTag(type, "A" + id, "Alpha " + id);
         Tag beta = saveTag(type, "B" + id, "Beta " + id);
 
-        record(alpha, "Pendapatan Jasa Training", "2104-03-05", "5000000", true);
-        record(alpha, "Bayar Beban Listrik", "2104-03-12", "1200000", true);
-        record(beta, "Bayar Beban Listrik", "2104-03-20", "800000", true);
-        record(alpha, "Pendapatan Jasa Training", "2104-03-25", "9999999", false);
-        record(alpha, "Pendapatan Jasa Training", "2104-04-01", "7000000", true);
+        recordTransaction(alpha, "Pendapatan Jasa Training", "2104-03-05", "5000000", true);
+        recordTransaction(alpha, "Bayar Beban Listrik", "2104-03-12", "1200000", true);
+        recordTransaction(beta, "Bayar Beban Listrik", "2104-03-20", "800000", true);
+        recordTransaction(alpha, "Pendapatan Jasa Training", "2104-03-25", "9999999", false);
+        recordTransaction(alpha, "Pendapatan Jasa Training", "2104-04-01", "7000000", true);
 
         loginAsAdmin();
         navigateTo("/reports/tag-summary?" + MARCH);
@@ -109,7 +109,7 @@ class TagReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#page-title")).hasText("Ringkasan per Label");
     }
 
-    private void record(Tag tag, String templateName, String date, String amount, boolean post) {
+    private void recordTransaction(Tag tag, String templateName, String date, String amount, boolean post) {
         JournalTemplate template = templateRepository.findByTemplateNameWithLines(templateName)
                 .orElseThrow(() -> new IllegalStateException("Seeded template missing: " + templateName));
         JournalTemplateLine bankLine = template.getLines().stream()

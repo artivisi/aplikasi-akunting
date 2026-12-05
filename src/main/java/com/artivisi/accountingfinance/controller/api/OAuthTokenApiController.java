@@ -81,7 +81,7 @@ public class OAuthTokenApiController {
                             "token_type", "Bearer",
                             "expires_in", apiClientService.getTokenExpiryMinutes() * 60L,
                             "scope", token.getScopes()));
-        } catch (InvalidApiClientException e) {
+        } catch (InvalidApiClientException _) {
             return oauthError(HttpStatus.UNAUTHORIZED, "invalid_client", "Client authentication failed");
         }
     }
@@ -102,7 +102,7 @@ public class OAuthTokenApiController {
                 return null;
             }
             return new String[]{decoded.substring(0, separator), decoded.substring(separator + 1)};
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             log.warn("Malformed Basic authorization header on token endpoint");
             return null;
         }

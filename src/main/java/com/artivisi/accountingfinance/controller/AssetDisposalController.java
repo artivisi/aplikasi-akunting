@@ -124,7 +124,7 @@ public class AssetDisposalController {
     }
 
     @GetMapping("/disposals/{disposalId}")
-    public String record(@PathVariable UUID disposalId, Model model) {
+    public String disposalRecord(@PathVariable UUID disposalId, Model model) {
         AssetDisposal disposal = disposalService.findById(disposalId);
         model.addAttribute("disposal", disposal);
         model.addAttribute("effect", disposalService.taxEffect(disposal));

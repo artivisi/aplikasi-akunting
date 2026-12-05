@@ -80,9 +80,7 @@ final class JournalBalancer {
 
         if (diff.abs().compareTo(BigDecimal.valueOf(entries.size())) > 0) return entries;
 
-        int targetIdx = diff.signum() > 0
-                ? pickPreviewAbsorber(entries, formulas, true)
-                : pickPreviewAbsorber(entries, formulas, false);
+        int targetIdx = pickPreviewAbsorber(entries, formulas, diff.signum() > 0);
         if (targetIdx < 0) return entries;
 
         List<TemplateExecutionEngine.PreviewEntry> adjusted = new ArrayList<>(entries);
@@ -100,44 +98,27 @@ final class JournalBalancer {
     }
 
     private static int pickAbsorberForCreditIncrease(List<JournalEntry> entries, List<String> formulas) {
-        int bestIdx = -1;
-        BigDecimal bestValue = null;
-        for (int i = 0; i < entries.size(); i++) {
-            if (isInputFormula(formulas.get(i))) continue;
-            BigDecimal value = entries.get(i).getCreditAmount();
-            if (value == null || value.signum() == 0) continue;
-            if (bestValue == null || bestValue.compareTo(value) < 0) {
-                bestValue = value;
-                bestIdx = i;
-            }
-        }
-        return bestIdx;
+        return largestNonInput(entries.stream().map(JournalEntry::getCreditAmount).toList(), formulas);
     }
 
     private static int pickAbsorberForDebitIncrease(List<JournalEntry> entries, List<String> formulas) {
-        int bestIdx = -1;
-        BigDecimal bestValue = null;
-        for (int i = 0; i < entries.size(); i++) {
-            if (isInputFormula(formulas.get(i))) continue;
-            BigDecimal value = entries.get(i).getDebitAmount();
-            if (value == null || value.signum() == 0) continue;
-            if (bestValue == null || bestValue.compareTo(value) < 0) {
-                bestValue = value;
-                bestIdx = i;
-            }
-        }
-        return bestIdx;
+        return largestNonInput(entries.stream().map(JournalEntry::getDebitAmount).toList(), formulas);
     }
 
     private static int pickPreviewAbsorber(List<TemplateExecutionEngine.PreviewEntry> entries,
                                             List<String> formulas, boolean creditSide) {
+        return largestNonInput(entries.stream()
+                .map(e -> creditSide ? e.creditAmount() : e.debitAmount()).toList(), formulas);
+    }
+
+    /** Index of the largest non-zero value whose line is not an input formula, or -1 when there is none. */
+    private static int largestNonInput(List<BigDecimal> values, List<String> formulas) {
         int bestIdx = -1;
         BigDecimal bestValue = null;
-        for (int i = 0; i < entries.size(); i++) {
-            if (isInputFormula(formulas.get(i))) continue;
-            BigDecimal value = creditSide ? entries.get(i).creditAmount() : entries.get(i).debitAmount();
-            if (value == null || value.signum() == 0) continue;
-            if (bestValue == null || bestValue.compareTo(value) < 0) {
+        for (int i = 0; i < values.size(); i++) {
+            BigDecimal value = values.get(i);
+            boolean candidate = !isInputFormula(formulas.get(i)) && value != null && value.signum() != 0;
+            if (candidate && (bestValue == null || bestValue.compareTo(value) < 0)) {
                 bestValue = value;
                 bestIdx = i;
             }

@@ -103,10 +103,6 @@ public class MfaEnforcementFilter extends OncePerRequestFilter {
     }
 
     /**
-     * An HTMX request follows a 302 by swapping the redirect target's body into the
-     * current fragment; HX-Redirect makes the browser navigate instead.
-     */
-    /**
      * An htmx request is refused rather than redirected: the layout loads fragments with
      * hx-trigger="load", and a redirect (or HX-Redirect) to the pending page would load that page,
      * fire the same request again and reload without end.

@@ -124,7 +124,7 @@ public class DataImportService {
      * Only truncates and replaces tables that have actual data in the CSV files.
      * Tables with empty CSV (header only) are left untouched.
      */
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public ImportResult importAllData(byte[] zipData) throws IOException {
         log.info("Starting data import");
         long startTime = System.currentTimeMillis();
@@ -552,15 +552,16 @@ public class DataImportService {
     }
 
     private int processUnquotedChar(CsvParseState state, String content, int i, char c) {
-        if (c == '"') {
-            state.inQuotes = true;
-        } else if (c == ',') {
-            state.currentRow.add(state.field.toString());
-            state.field = new StringBuilder();
-        } else if (c == '\n' || c == '\r') {
-            i = handleNewline(state, content, i, c);
-        } else {
-            state.field.append(c);
+        switch (c) {
+            case '"' -> state.inQuotes = true;
+            case ',' -> {
+                state.currentRow.add(state.field.toString());
+                state.field = new StringBuilder();
+            }
+            case '\n', '\r' -> {
+                return handleNewline(state, content, i, c);
+            }
+            default -> state.field.append(c);
         }
         return i;
     }

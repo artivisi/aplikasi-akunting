@@ -43,7 +43,7 @@ public class TelegramBotService {
     private final UserRepository userRepository;
     private final DraftTransactionService draftService;
     private final DocumentService documentService;
-    private TelegramApiClient telegramApiClient;
+    private final TelegramApiClient telegramApiClient;
 
     public TelegramBotService(
             TelegramConfig config,

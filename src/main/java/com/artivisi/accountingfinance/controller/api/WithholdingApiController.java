@@ -217,13 +217,6 @@ public class WithholdingApiController {
         return vendor;
     }
 
-    private static String mask(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return "****" + value.substring(Math.max(0, value.length() - 4));
-    }
-
     public record PayeeRequest(
             @NotBlank @Size(max = 50) String code,
             @NotBlank @Size(max = 255) String name,
@@ -248,6 +241,13 @@ public class WithholdingApiController {
             return new PayeeResponse(v.getId(), v.getCode(), v.getName(), v.getPayeeType(), v.getDefaultWithholding(),
                     v.getDefaultTaxObjectCode(), mask(v.getNpwp()), mask(v.getNik()), v.hasTaxId(), v.getCountryCode(),
                     v.getForeignTin(), v.getTreatyRate(), v.getDgtFormNumber(), v.getDgtValidUntil(), v.isActive());
+        }
+
+        private static String mask(String value) {
+            if (value == null || value.isBlank()) {
+                return null;
+            }
+            return "****" + value.substring(Math.max(0, value.length() - 4));
         }
     }
 

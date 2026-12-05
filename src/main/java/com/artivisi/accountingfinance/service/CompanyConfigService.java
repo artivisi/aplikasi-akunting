@@ -21,12 +21,16 @@ public class CompanyConfigService {
 
     @Transactional
     public CompanyConfig getConfig() {
+        return loadConfig();
+    }
+
+    private CompanyConfig loadConfig() {
         return companyConfigRepository.findFirst()
                 .orElseGet(this::createDefaultConfig);
     }
 
     public ChartOfAccount requireReceivableAccount() {
-        ChartOfAccount account = getConfig().getReceivableAccount();
+        ChartOfAccount account = loadConfig().getReceivableAccount();
         if (account == null) {
             throw new MissingConfigurationException(
                     "Akun Piutang Usaha belum dikonfigurasi di Pengaturan Perusahaan");
@@ -35,7 +39,7 @@ public class CompanyConfigService {
     }
 
     public ChartOfAccount requirePayableAccount() {
-        ChartOfAccount account = getConfig().getPayableAccount();
+        ChartOfAccount account = loadConfig().getPayableAccount();
         if (account == null) {
             throw new MissingConfigurationException(
                     "Akun Hutang Usaha belum dikonfigurasi di Pengaturan Perusahaan");

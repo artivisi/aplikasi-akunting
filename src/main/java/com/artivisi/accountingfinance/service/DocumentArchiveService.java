@@ -238,7 +238,7 @@ public class DocumentArchiveService {
 
     private List<ValidRow> validate(byte[] manifest, Map<String, byte[]> files, LocalDate today, List<String> errors) {
         String text = new String(manifest, StandardCharsets.UTF_8);
-        if (text.startsWith("﻿")) {
+        if (text.startsWith("\uFEFF")) {
             text = text.substring(1);
         }
         List<ValidRow> rows = new ArrayList<>();
@@ -261,10 +261,10 @@ public class DocumentArchiveService {
             }
             Set<String> listed = new HashSet<>();
             Map<String, Integer> checksums = new HashMap<>();
-            for (CSVRecord record : parser) {
-                int rowNo = (int) record.getRecordNumber() + 1;
+            for (CSVRecord csvRow : parser) {
+                int rowNo = (int) csvRow.getRecordNumber() + 1;
                 List<String> rowErrors = new ArrayList<>();
-                ValidRow row = validateRow(rowNo, record, files, today, listed, checksums, rowErrors);
+                ValidRow row = validateRow(rowNo, csvRow, files, today, listed, checksums, rowErrors);
                 rowErrors.forEach(e -> errors.add("Baris " + rowNo + ": " + e));
                 if (row != null && rowErrors.isEmpty()) {
                     rows.add(row);
@@ -286,9 +286,9 @@ public class DocumentArchiveService {
         return rows;
     }
 
-    private ValidRow validateRow(int rowNo, CSVRecord record, Map<String, byte[]> files, LocalDate today,
+    private ValidRow validateRow(int rowNo, CSVRecord csvRow, Map<String, byte[]> files, LocalDate today,
                                  Set<String> listed, Map<String, Integer> checksums, List<String> errors) {
-        String path = value(record, "file");
+        String path = value(csvRow, "file");
         byte[] content = null;
         String contentType = null;
         if (path == null) {
@@ -312,7 +312,7 @@ public class DocumentArchiveService {
         }
 
         Integer year = null;
-        String yearText = value(record, "year");
+        String yearText = value(csvRow, "year");
         if (yearText == null) {
             errors.add("kolom year kosong");
         } else {
@@ -322,15 +322,15 @@ public class DocumentArchiveService {
                     errors.add("tahun " + yearText + " di luar " + MIN_YEAR + "-" + Math.min(MAX_YEAR, today.getYear()));
                     year = null;
                 }
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 errors.add("tahun bukan angka: " + yearText);
             }
         }
-        ArchiveDocumentType type = enumValue(ArchiveDocumentType.class, value(record, "type"), "type", errors);
-        ArchiveSource source = enumValue(ArchiveSource.class, value(record, "source"), "source", errors);
+        ArchiveDocumentType type = enumValue(ArchiveDocumentType.class, value(csvRow, "type"), "type", errors);
+        ArchiveSource source = enumValue(ArchiveSource.class, value(csvRow, "source"), "source", errors);
 
         LocalDate downloadedOn = null;
-        String downloaded = value(record, "downloaded_on");
+        String downloaded = value(csvRow, "downloaded_on");
         if (downloaded == null) {
             errors.add("kolom downloaded_on kosong");
         } else {
@@ -339,13 +339,13 @@ public class DocumentArchiveService {
                 if (downloadedOn.isAfter(today)) {
                     errors.add("downloaded_on " + downloaded + " setelah hari ini");
                 }
-            } catch (DateTimeParseException e) {
+            } catch (DateTimeParseException _) {
                 errors.add("downloaded_on bukan tanggal YYYY-MM-DD: " + downloaded);
             }
         }
 
         BigDecimal amount = null;
-        String amountText = value(record, "amount");
+        String amountText = value(csvRow, "amount");
         if (amountText != null) {
             if (!amountText.matches("\\d+(\\.\\d{1,2})?")) {
                 errors.add("amount harus angka tanpa pemisah ribuan, desimal dengan titik: " + amountText);
@@ -354,19 +354,19 @@ public class DocumentArchiveService {
             }
         }
 
-        String docNumber = value(record, "doc_number");
+        String docNumber = value(csvRow, "doc_number");
         if (docNumber != null && docNumber.length() > 100) {
             errors.add("doc_number lebih dari 100 karakter");
         }
-        String counterparty = value(record, "counterparty");
+        String counterparty = value(csvRow, "counterparty");
         if (counterparty != null && counterparty.length() > 255) {
             errors.add("counterparty lebih dari 255 karakter");
         }
 
         Transaction transaction = null;
         JournalEntry line = null;
-        String transactionNumber = value(record, "transaction_number");
-        String accountCode = value(record, "account_code");
+        String transactionNumber = value(csvRow, "transaction_number");
+        String accountCode = value(csvRow, "account_code");
         if (transactionNumber != null) {
             try {
                 transaction = postedTransaction(transactionNumber);
@@ -400,14 +400,14 @@ public class DocumentArchiveService {
         // year is set whenever errors is empty
         return new ValidRow(rowNo, path, content, contentType, java.util.Objects.requireNonNull(year, "year"), type,
                 source, downloadedOn, docNumber, counterparty,
-                amount, value(record, "description"), transaction, line, extraction, checksum);
+                amount, value(csvRow, "description"), transaction, line, extraction, checksum);
     }
 
-    private static String value(CSVRecord record, String column) {
-        if (!record.isMapped(column) || !record.isSet(column)) {
+    private static String value(CSVRecord csvRow, String column) {
+        if (!csvRow.isMapped(column) || !csvRow.isSet(column)) {
             return null;
         }
-        String v = record.get(column);
+        String v = csvRow.get(column);
         return v == null || v.isBlank() ? null : v.strip();
     }
 
@@ -418,7 +418,7 @@ public class DocumentArchiveService {
         }
         try {
             return Enum.valueOf(type, raw.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             List<String> allowed = java.util.Arrays.stream(type.getEnumConstants()).map(Enum::name).toList();
             errors.add(column + " tidak dikenal: " + raw + " (pilihan: " + String.join(", ", allowed) + ")");
             return null;

@@ -42,6 +42,10 @@ public class ContractService {
 
     @Transactional(readOnly = true)
     public Contract findById(UUID id) {
+        return loadContract(id);
+    }
+
+    private Contract loadContract(UUID id) {
         return contractRepository.findWithParties(id)
                 .orElseThrow(() -> new EntityNotFoundException("Kontrak tidak ditemukan: " + id));
     }
@@ -70,7 +74,7 @@ public class ContractService {
     }
 
     public Contract update(UUID id, ContractData data) {
-        Contract contract = findById(id);
+        Contract contract = loadContract(id);
         String number = requireText(data.contractNumber(), "Nomor kontrak wajib diisi");
         if (contractRepository.existsByContractNumberAndIdNot(number, id)) {
             throw new IllegalStateException("Nomor kontrak " + number + " sudah terdaftar");
@@ -86,7 +90,7 @@ public class ContractService {
 
     /** Stores the contract file. A replaced file stays stored and keeps its history in the documents table. */
     public Contract attachFile(UUID id, MultipartFile file, String username) throws IOException {
-        Contract contract = findById(id);
+        Contract contract = loadContract(id);
         Document document = documentService.upload(file, username);
         document.setEvidenceType(EvidenceType.CONTRACT);
         contract.setDocument(document);
@@ -94,7 +98,7 @@ public class ContractService {
     }
 
     public void linkInvoice(UUID contractId, String invoiceNumber) {
-        Contract contract = findById(contractId);
+        Contract contract = loadContract(contractId);
         if (contract.getClient() == null) {
             throw new IllegalStateException("Invoice hanya dapat ditautkan ke kontrak klien");
         }
@@ -122,7 +126,7 @@ public class ContractService {
     }
 
     public void linkTransaction(UUID contractId, String transactionNumber) {
-        Contract contract = findById(contractId);
+        Contract contract = loadContract(contractId);
         Transaction transaction = transactionRepository.findByTransactionNumber(
                         requireText(transactionNumber, "Nomor transaksi wajib diisi"))
                 .orElseThrow(() -> new EntityNotFoundException("Transaksi " + transactionNumber.trim() + " tidak ditemukan"));

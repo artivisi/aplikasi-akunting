@@ -125,7 +125,7 @@ public class AssetDisposalService {
 
     /** Removes the draft journal; the record stays as CANCELLED and the register unlocks. */
     public AssetDisposal cancel(UUID disposalId) {
-        AssetDisposal disposal = findById(disposalId);
+        AssetDisposal disposal = loadDisposal(disposalId);
         if (!disposal.isDraft()) {
             throw new IllegalStateException("Hanya pelepasan berstatus draf yang dapat dibatalkan. "
                     + "Pelepasan yang sudah diposting dibatalkan dengan void jurnalnya.");
@@ -182,6 +182,10 @@ public class AssetDisposalService {
 
     @Transactional(readOnly = true)
     public AssetDisposal findById(UUID id) {
+        return loadDisposal(id);
+    }
+
+    private AssetDisposal loadDisposal(UUID id) {
         return disposalRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new EntityNotFoundException("Catatan pelepasan tidak ditemukan"));
     }

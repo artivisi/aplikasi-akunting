@@ -61,7 +61,7 @@ public class SetupController {
     }
 
     @PostMapping
-    @Transactional
+    @Transactional(rollbackFor = IOException.class)
     public String submit(@RequestParam String username,
                          @RequestParam String password,
                          @RequestParam String fullName,

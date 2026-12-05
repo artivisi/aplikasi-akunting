@@ -50,7 +50,7 @@ public class AssetVerificationController {
 
     @PostMapping("/{assetId}")
     @PreAuthorize("hasAuthority('" + Permission.ASSET_EDIT + "')")
-    public String record(@PathVariable UUID assetId,
+    public String recordVerification(@PathVariable UUID assetId,
                          @RequestParam int year,
                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate verifiedDate,
                          @RequestParam AssetVerificationResult result,
@@ -61,7 +61,7 @@ public class AssetVerificationController {
                          Authentication authentication,
                          RedirectAttributes redirectAttributes) {
         try {
-            verificationService.record(new AssetVerificationService.RecordVerification(assetId, year, verifiedDate, result,
+            verificationService.recordVerification(new AssetVerificationService.RecordVerification(assetId, year, verifiedDate, result,
                     condition, location, custodian, notes, authentication.getName()));
             redirectAttributes.addFlashAttribute("successMessage", "Hasil verifikasi tersimpan");
         } catch (IllegalArgumentException | IllegalStateException e) {
