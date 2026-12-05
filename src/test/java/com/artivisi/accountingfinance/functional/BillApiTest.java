@@ -96,7 +96,17 @@ class BillApiTest extends PlaywrightTestBase {
         assertThat(created.get("taxAmount").decimalValue()).isEqualByComparingTo("275000");
         assertThat(created.get("approvedAt").isNull()).isTrue();
 
-        JsonNode lines = created.get("lines");
+        assertAtkLine(created.get("lines"));
+
+        Bill saved = billService.findByBillNumber(created.get("billNumber").asText());
+        assertThat(saved.getId().toString()).isEqualTo(created.get("id").asText());
+        assertThat(saved.getVendor().getId()).isEqualTo(vendor.getId());
+        assertThat(saved.getAmount()).isEqualByComparingTo("2500000");
+        assertThat(saved.getTaxAmount()).isEqualByComparingTo("275000");
+        assertThat(saved.getStatus()).isEqualTo(BillStatus.DRAFT);
+    }
+
+    private void assertAtkLine(JsonNode lines) {
         assertThat(lines.size()).isEqualTo(1);
         assertThat(lines.get(0).get("description").asText()).isEqualTo("Pembelian ATK");
         assertThat(lines.get(0).get("quantity").decimalValue()).isEqualByComparingTo("10");
@@ -106,13 +116,6 @@ class BillApiTest extends PlaywrightTestBase {
         assertThat(lines.get(0).get("amount").decimalValue()).isEqualByComparingTo("2500000");
         assertThat(lines.get(0).get("expenseAccountCode").asText()).isEqualTo("5.1.09");
         assertThat(lines.get(0).get("expenseAccountName").asText()).isEqualTo("Beban ATK");
-
-        Bill saved = billService.findByBillNumber(created.get("billNumber").asText());
-        assertThat(saved.getId().toString()).isEqualTo(created.get("id").asText());
-        assertThat(saved.getVendor().getId()).isEqualTo(vendor.getId());
-        assertThat(saved.getAmount()).isEqualByComparingTo("2500000");
-        assertThat(saved.getTaxAmount()).isEqualByComparingTo("275000");
-        assertThat(saved.getStatus()).isEqualTo(BillStatus.DRAFT);
     }
 
     @Test

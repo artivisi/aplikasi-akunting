@@ -328,6 +328,10 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
         assertThat(lampiran.pphBadan().pphTerutang()).isEqualByComparingTo("2585000");
         assertThat(lampiran.pphBadan().pph29KurangBayar()).isEqualByComparingTo("2585000");
 
+        assertCoretaxIndukAfterLossCompensation();
+    }
+
+    private void assertCoretaxIndukAfterLossCompensation() {
         var induk = sptTahunanExportService.generateCoretaxExport(YEAR).induk();
         assertThat(induk.penghasilanNetoFiskal()).isEqualByComparingTo("31000000");
         assertThat(induk.kompensasiKerugian()).isEqualByComparingTo("7500000");

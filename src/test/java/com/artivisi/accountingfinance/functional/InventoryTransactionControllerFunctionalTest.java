@@ -98,6 +98,51 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
         Product product = createProduct("WA", "kg", CostingMethod.WEIGHTED_AVERAGE, "5", null);
         loginAsAdmin();
 
+        openPurchaseFormFromMenu(product);
+
+        submitPurchase(product, "2050-02-01", "10", "10000", "PO-" + product.getCode(), "Pembelian awal");
+        assertFirstPurchaseDetail(product);
+        InventoryTransaction purchase = latest(product);
+        assertEquals("2050-02-01|PURCHASE|10.0000|10000.0000|100000.00|10.0000|100000.00|PO-" + product.getCode()
+                + "|Pembelian awal|admin", movement(purchase));
+        assertBalance(product, "10", "100000", "10000");
+        assertJournal(purchase, "Pembelian Persediaan", "100000", "Pembelian " + product.getCode() + " - 10 x kg",
+                List.of("DEBIT:1.1.20"), Map.of("amount", "100000", "cogsAmount", "100000"));
+
+        navigateTo("/inventory/purchase");
+        waitForPageLoad();
+        submitPurchase(product, "2050-02-03", "5", "13000", "PO2-" + product.getCode(), "Pembelian kedua");
+        assertThat(info("Saldo Setelah Transaksi")).hasText("15.00 kg");
+        assertBalance(product, "15", "165000", "11000");
+
+        recordWeightedAverageSale(product);
+
+        InventoryTransaction adjustmentOut = recordAdjustmentOut(product);
+
+        navigateTo("/inventory/adjustment");
+        waitForPageLoad();
+        fillMovement(product, "2050-02-08", "2", "ADJ-IN-" + product.getCode(), "Selisih stock opname");
+        page.locator("#unitCost").fill("12500");
+        page.locator("#btn-submit").click();
+        page.waitForURL(TRANSACTION_DETAIL_URL);
+        assertThat(page.getByTestId("transaction-type")).hasText("Penyesuaian Masuk");
+        assertThat(info("Kuantitas")).hasText("+2.00 kg");
+        assertThat(info("Saldo Setelah Transaksi")).hasText("10.00 kg");
+        InventoryTransaction adjustmentIn = latest(product);
+        assertEquals("2050-02-08|ADJUSTMENT_IN|2.0000|12500.0000|25000.00|10.0000|113000.00|ADJ-IN-" + product.getCode()
+                + "|Selisih stock opname|admin", movement(adjustmentIn));
+        assertBalance(product, "10", "113000", "11300");
+        assertJournal(adjustmentIn, "Penyesuaian Persediaan Masuk", "25000",
+                "Penyesuaian Masuk " + product.getCode() + " - 2 x kg", List.of("DEBIT:1.1.20"),
+                Map.of("amount", "25000", "cogsAmount", "25000"));
+
+        transactionService.post(adjustmentOut.getTransaction().getId(), "admin");
+        transactionService.post(adjustmentIn.getTransaction().getId(), "admin");
+        assertEquals(List.of("DEBIT:8.1:11000.00", "CREDIT:1.1.20:11000.00"), journalEntries(adjustmentOut));
+        assertEquals(List.of("DEBIT:1.1.20:25000.00", "CREDIT:7.1:25000.00"), journalEntries(adjustmentIn));
+    }
+
+    private void openPurchaseFormFromMenu(Product product) {
         navigateTo("/dashboard");
         waitForPageLoad();
         assertThat(page.locator("#nav-inventory")).hasAttribute("href", "/inventory/transactions");
@@ -123,8 +168,9 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#transactionDate")).hasValue(LocalDate.now().toString());
         assertThat(page.locator("#productId option[value='" + product.getId() + "']"))
                 .hasText(product.getCode() + " - " + product.getName() + " (kg)");
+    }
 
-        submitPurchase(product, "2050-02-01", "10", "10000", "PO-" + product.getCode(), "Pembelian awal");
+    private void assertFirstPurchaseDetail(Product product) {
         assertThat(page.getByTestId("flash-success")).hasText("Pembelian berhasil dicatat");
         assertThat(page.locator("#page-title")).hasText("Detail Transaksi Persediaan");
         assertThat(page.getByTestId("transaction-type")).hasText("Pembelian");
@@ -139,19 +185,9 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(info("Catatan")).hasText("Pembelian awal");
         assertThat(page.locator("text=Dibuat oleh:")).hasText("Dibuat oleh: admin");
         assertThat(info("Harga Jual")).hasCount(0);
-        InventoryTransaction purchase = latest(product);
-        assertEquals("2050-02-01|PURCHASE|10.0000|10000.0000|100000.00|10.0000|100000.00|PO-" + product.getCode()
-                + "|Pembelian awal|admin", movement(purchase));
-        assertBalance(product, "10", "100000", "10000");
-        assertJournal(purchase, "Pembelian Persediaan", "100000", "Pembelian " + product.getCode() + " - 10 x kg",
-                List.of("DEBIT:1.1.20"), Map.of("amount", "100000", "cogsAmount", "100000"));
+    }
 
-        navigateTo("/inventory/purchase");
-        waitForPageLoad();
-        submitPurchase(product, "2050-02-03", "5", "13000", "PO2-" + product.getCode(), "Pembelian kedua");
-        assertThat(info("Saldo Setelah Transaksi")).hasText("15.00 kg");
-        assertBalance(product, "15", "165000", "11000");
-
+    private void recordWeightedAverageSale(Product product) {
         navigateTo("/inventory/sale");
         waitForPageLoad();
         assertThat(page.locator("#page-title")).hasText("Penjualan Persediaan");
@@ -176,7 +212,9 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
         assertJournal(sale, "Penjualan Persediaan", "66000", "Penjualan " + product.getCode() + " - 6 x kg",
                 List.of("DEBIT:5.1.01", "CREDIT:4.1.01", "CREDIT:1.1.20"),
                 Map.of("amount", "66000", "cogsAmount", "66000", "revenueAmount", "90000"));
+    }
 
+    private InventoryTransaction recordAdjustmentOut(Product product) {
         navigateTo("/inventory/adjustment");
         waitForPageLoad();
         assertThat(page.locator("#page-title")).hasText("Penyesuaian Persediaan");
@@ -197,28 +235,7 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
         assertJournal(adjustmentOut, "Penyesuaian Persediaan Keluar", "11000",
                 "Penyesuaian Keluar " + product.getCode() + " - 1 x kg", List.of("CREDIT:1.1.20"),
                 Map.of("amount", "11000", "cogsAmount", "11000"));
-
-        navigateTo("/inventory/adjustment");
-        waitForPageLoad();
-        fillMovement(product, "2050-02-08", "2", "ADJ-IN-" + product.getCode(), "Selisih stock opname");
-        page.locator("#unitCost").fill("12500");
-        page.locator("#btn-submit").click();
-        page.waitForURL(TRANSACTION_DETAIL_URL);
-        assertThat(page.getByTestId("transaction-type")).hasText("Penyesuaian Masuk");
-        assertThat(info("Kuantitas")).hasText("+2.00 kg");
-        assertThat(info("Saldo Setelah Transaksi")).hasText("10.00 kg");
-        InventoryTransaction adjustmentIn = latest(product);
-        assertEquals("2050-02-08|ADJUSTMENT_IN|2.0000|12500.0000|25000.00|10.0000|113000.00|ADJ-IN-" + product.getCode()
-                + "|Selisih stock opname|admin", movement(adjustmentIn));
-        assertBalance(product, "10", "113000", "11300");
-        assertJournal(adjustmentIn, "Penyesuaian Persediaan Masuk", "25000",
-                "Penyesuaian Masuk " + product.getCode() + " - 2 x kg", List.of("DEBIT:1.1.20"),
-                Map.of("amount", "25000", "cogsAmount", "25000"));
-
-        transactionService.post(adjustmentOut.getTransaction().getId(), "admin");
-        transactionService.post(adjustmentIn.getTransaction().getId(), "admin");
-        assertEquals(List.of("DEBIT:8.1:11000.00", "CREDIT:1.1.20:11000.00"), journalEntries(adjustmentOut));
-        assertEquals(List.of("DEBIT:1.1.20:25000.00", "CREDIT:7.1:25000.00"), journalEntries(adjustmentIn));
+        return adjustmentOut;
     }
 
     // ==================== FIFO FLOW & STOCK CARD ====================
@@ -255,6 +272,19 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
 
         page.locator("a:text-is('Lihat Kartu Stok')").click();
         waitForPageLoad();
+        assertFifoStockCard(product, sale);
+
+        Product average = createProduct("AVG", "kg", CostingMethod.WEIGHTED_AVERAGE, "0", null);
+        inventoryService.recordPurchase(average.getId(), LocalDate.of(2050, 3, 1), new BigDecimal("2"),
+                new BigDecimal("500"), null, null);
+        navigateTo("/inventory/stock/" + average.getId());
+        waitForPageLoad();
+        assertThat(card("Metode Perhitungan")).hasText("Rata-rata Tertimbang");
+        assertThat(page.locator("h3:text-is('Layer FIFO')")).hasCount(0);
+        assertThat(card("Stok Saat Ini")).hasText("2.00 kg");
+    }
+
+    private void assertFifoStockCard(Product product, InventoryTransaction sale) {
         assertThat(page).hasURL(baseUrl() + "/inventory/stock/" + product.getId());
         assertThat(page.locator("#page-title")).hasText("Kartu Stok");
         assertThat(page.getByTestId("stock-card-product-name")).hasText(product.getName());
@@ -284,15 +314,6 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("section a[href='/inventory/purchase']")).isVisible();
         assertThat(page.locator("section a[href='/inventory/sale']")).isVisible();
         assertThat(page.locator("section a[href='/inventory/adjustment']")).isVisible();
-
-        Product average = createProduct("AVG", "kg", CostingMethod.WEIGHTED_AVERAGE, "0", null);
-        inventoryService.recordPurchase(average.getId(), LocalDate.of(2050, 3, 1), new BigDecimal("2"),
-                new BigDecimal("500"), null, null);
-        navigateTo("/inventory/stock/" + average.getId());
-        waitForPageLoad();
-        assertThat(card("Metode Perhitungan")).hasText("Rata-rata Tertimbang");
-        assertThat(page.locator("h3:text-is('Layer FIFO')")).hasCount(0);
-        assertThat(card("Stok Saat Ini")).hasText("2.00 kg");
     }
 
     // ==================== REJECTIONS ====================
@@ -378,17 +399,7 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
                 new BigDecimal("1.5"), new BigDecimal("4000"), "JUAL-" + product.getCode(), null);
         loginAsAdmin();
 
-        navigateTo("/inventory/transactions?productId=" + busy.getId());
-        waitForPageLoad();
-        assertThat(page.locator("#product-filter")).hasValue(busy.getId().toString());
-        assertThat(rows()).hasCount(20);
-        assertThat(page.locator("#transaction-table p.text-sm")).hasText("Menampilkan 1 - 20 dari 21 data");
-        assertThat(rows().first().locator("td").first()).hasText("21/05/2050");
-        page.locator("#transaction-table a:text-is('Selanjutnya')").click();
-        waitForPageLoad();
-        assertThat(page).hasURL(Pattern.compile(".*page=1.*productId=" + busy.getId() + ".*"));
-        assertThat(rows()).hasCount(1);
-        assertThat(rows().first().locator("td").nth(6)).hasText("R1");
+        assertBusyProductPagination(busy);
 
         navigateTo("/inventory/transactions");
         waitForPageLoad();
@@ -423,18 +434,36 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/inventory/transactions?productId=" + product.getId()
                 + "&transactionType=SALE&startDate=2050-06-05&endDate=2050-06-30");
         waitForPageLoad();
-        assertThat(page.locator("#product-filter")).hasValue(product.getId().toString());
-        assertThat(page.locator("#transaction-type-filter")).hasValue("SALE");
-        assertThat(page.locator("#start-date")).hasValue("2050-06-05");
-        assertThat(page.locator("#end-date")).hasValue("2050-06-30");
-        assertThat(rows()).hasCount(1);
-        assertThat(row(sale)).isVisible();
+        assertFiltersPrefilledFromUrl(product, sale);
 
         row(sale).locator("td").nth(7).locator("a").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/inventory/transactions/" + sale.getId());
         assertThat(info("Kuantitas")).hasText("-1.50 pcs");
         assertThat(info("Saldo Setelah Transaksi")).hasText("2.50 pcs");
+    }
+
+    private void assertBusyProductPagination(Product busy) {
+        navigateTo("/inventory/transactions?productId=" + busy.getId());
+        waitForPageLoad();
+        assertThat(page.locator("#product-filter")).hasValue(busy.getId().toString());
+        assertThat(rows()).hasCount(20);
+        assertThat(page.locator("#transaction-table p.text-sm")).hasText("Menampilkan 1 - 20 dari 21 data");
+        assertThat(rows().first().locator("td").first()).hasText("21/05/2050");
+        page.locator("#transaction-table a:text-is('Selanjutnya')").click();
+        waitForPageLoad();
+        assertThat(page).hasURL(Pattern.compile(".*page=1.*productId=" + busy.getId() + ".*"));
+        assertThat(rows()).hasCount(1);
+        assertThat(rows().first().locator("td").nth(6)).hasText("R1");
+    }
+
+    private void assertFiltersPrefilledFromUrl(Product product, InventoryTransaction sale) {
+        assertThat(page.locator("#product-filter")).hasValue(product.getId().toString());
+        assertThat(page.locator("#transaction-type-filter")).hasValue("SALE");
+        assertThat(page.locator("#start-date")).hasValue("2050-06-05");
+        assertThat(page.locator("#end-date")).hasValue("2050-06-30");
+        assertThat(rows()).hasCount(1);
+        assertThat(row(sale)).isVisible();
     }
 
     // ==================== STOCK LIST ====================

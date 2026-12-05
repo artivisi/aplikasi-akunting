@@ -112,15 +112,7 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='chain-bupots']")).containsText("DRAFT");
         assertThat(page.locator("[data-testid='chain-exceptions']")).hasCount(0);
 
-        navigateTo("/sales-tax-chain?masa=" + YEAR + "-02");
-        waitForPageLoad();
-        assertThat(page.locator("#recon-line-REVENUE_NO_FAKTUR [data-col='amount']")).hasText("0");
-        assertThat(page.locator("#recon-dpp")).hasText("10.000.000");
-        assertThat(page.locator("#effect-ppn")).hasText("1.100.000");
-        assertThat(page.locator("#effect-invoice-value")).hasText("11.100.000");
-        assertThat(page.locator("#effect-pph23")).hasText("0");
-        assertThat(page.locator("#effect-pph23-receipts")).hasText("200.000");
-        assertThat(exceptionRows(invoice)).hasCount(0);
+        assertFebruaryReportReconciled(invoice);
 
         postRevenue(invoice);
 
@@ -130,6 +122,18 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#effect-pph23-ledger")).hasText("200.000");
         assertThat(page.locator("#effect-pph23-diff")).hasText("0");
         assertThat(page.locator("#effect-net")).hasText("10.900.000");
+    }
+
+    private void assertFebruaryReportReconciled(Invoice invoice) {
+        navigateTo("/sales-tax-chain?masa=" + YEAR + "-02");
+        waitForPageLoad();
+        assertThat(page.locator("#recon-line-REVENUE_NO_FAKTUR [data-col='amount']")).hasText("0");
+        assertThat(page.locator("#recon-dpp")).hasText("10.000.000");
+        assertThat(page.locator("#effect-ppn")).hasText("1.100.000");
+        assertThat(page.locator("#effect-invoice-value")).hasText("11.100.000");
+        assertThat(page.locator("#effect-pph23")).hasText("0");
+        assertThat(page.locator("#effect-pph23-receipts")).hasText("200.000");
+        assertThat(exceptionRows(invoice)).hasCount(0);
     }
 
     @Test

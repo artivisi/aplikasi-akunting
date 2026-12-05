@@ -204,24 +204,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page).hasURL(baseUrl() + "/assets/" + asset.getId());
         assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil ditambahkan");
 
-        assertThat(asset.getName()).isEqualTo(name);
-        assertThat(asset.getCategory().getId()).isEqualTo(category("KOMPUTER").getId());
-        assertThat(asset.getPurchaseDate()).isEqualTo(LocalDate.of(YEAR, 1, 15));
-        assertThat(asset.getPurchaseCost()).isEqualByComparingTo("24000000");
-        assertThat(asset.getDepreciationStartDate()).isEqualTo(LocalDate.of(YEAR, 1, 1));
-        assertThat(asset.getDepreciationMethod()).isEqualTo(DepreciationMethod.STRAIGHT_LINE);
-        assertThat(asset.getUsefulLifeMonths()).isEqualTo(48);
-        assertThat(asset.getResidualValue()).isEqualByComparingTo("0");
-        assertThat(asset.getBookValue()).isEqualByComparingTo("24000000");
-        assertThat(asset.getAccumulatedDepreciation()).isEqualByComparingTo("0");
-        assertThat(asset.getStatus()).isEqualTo(AssetStatus.ACTIVE);
-        assertThat(asset.isAutoPost()).isTrue();
-        assertThat(asset.getSupplier()).isEqualTo("iBox");
-        assertThat(asset.getSerialNumber()).isEqualTo("SN-" + code);
-        assertThat(asset.getAssetAccount().getId()).isEqualTo(account(COMPUTER_ASSET).getId());
-        assertThat(asset.getAccumulatedDepreciationAccount().getId()).isEqualTo(account(COMPUTER_ACCUM).getId());
-        assertThat(asset.getDepreciationExpenseAccount().getId()).isEqualTo(account(DEPRECIATION_EXPENSE).getId());
-        assertThat(asset.getFundingAccount().getId()).isEqualTo(account(BANK).getId());
+        assertPersistedComputerAsset(asset, code, name);
 
         List<Transaction> drafts = transactionRepository
                 .findBySourceDocumentTypeAndSourceDocumentIdOrderByTransactionDateAsc("ASSET", asset.getId());
@@ -243,6 +226,27 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(section).containsText("1.2.02 - Akum. Penyusutan Peralatan Komputer");
         assertThat(section).containsText("5.1.12 - Beban Penyusutan");
         assertThat(section).containsText("Belum ada riwayat penyusutan");
+    }
+
+    private void assertPersistedComputerAsset(FixedAsset asset, String code, String name) {
+        assertThat(asset.getName()).isEqualTo(name);
+        assertThat(asset.getCategory().getId()).isEqualTo(category("KOMPUTER").getId());
+        assertThat(asset.getPurchaseDate()).isEqualTo(LocalDate.of(YEAR, 1, 15));
+        assertThat(asset.getPurchaseCost()).isEqualByComparingTo("24000000");
+        assertThat(asset.getDepreciationStartDate()).isEqualTo(LocalDate.of(YEAR, 1, 1));
+        assertThat(asset.getDepreciationMethod()).isEqualTo(DepreciationMethod.STRAIGHT_LINE);
+        assertThat(asset.getUsefulLifeMonths()).isEqualTo(48);
+        assertThat(asset.getResidualValue()).isEqualByComparingTo("0");
+        assertThat(asset.getBookValue()).isEqualByComparingTo("24000000");
+        assertThat(asset.getAccumulatedDepreciation()).isEqualByComparingTo("0");
+        assertThat(asset.getStatus()).isEqualTo(AssetStatus.ACTIVE);
+        assertThat(asset.isAutoPost()).isTrue();
+        assertThat(asset.getSupplier()).isEqualTo("iBox");
+        assertThat(asset.getSerialNumber()).isEqualTo("SN-" + code);
+        assertThat(asset.getAssetAccount().getId()).isEqualTo(account(COMPUTER_ASSET).getId());
+        assertThat(asset.getAccumulatedDepreciationAccount().getId()).isEqualTo(account(COMPUTER_ACCUM).getId());
+        assertThat(asset.getDepreciationExpenseAccount().getId()).isEqualTo(account(DEPRECIATION_EXPENSE).getId());
+        assertThat(asset.getFundingAccount().getId()).isEqualTo(account(BANK).getId());
     }
 
     @Test
@@ -472,23 +476,10 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
             waitForPageLoad();
             assertThat(page.getByTestId("flash-success")).hasText("Penyusutan untuk " + asset.getName() + " berhasil di-posting");
 
-            DepreciationEntry posted = entryRepository.findById(entry.getId()).orElseThrow();
-            assertThat(posted.getStatus()).isEqualTo(DepreciationEntryStatus.POSTED);
-            Posting journal = posting(posted);
-            assertThat(journal.date()).isEqualTo(month(m).atEndOfMonth());
-            assertThat(journal.reference()).isEqualTo("DEP-" + asset.getAssetCode() + "-" + m);
-            assertThat(journal.description()).isEqualTo("Penyusutan " + asset.getName() + " - " + expected[m - 1][3] + " " + YEAR);
-            assertThat(journal.status()).isEqualTo(TransactionStatus.POSTED);
-            assertThat(journal.lines()).containsExactlyInAnyOrder(
-                    "5.1.12 D" + expected[m - 1][0] + " C0.00", "1.2.02 D0.00 C" + expected[m - 1][0]);
+            assertPostedStraightLineJournal(asset, entry, m, expected);
         }
 
-        FixedAsset done = asset(asset.getAssetCode());
-        assertThat(done.getStatus()).isEqualTo(AssetStatus.FULLY_DEPRECIATED);
-        assertThat(done.getAccumulatedDepreciation()).isEqualByComparingTo("10000000");
-        assertThat(done.getBookValue()).isEqualByComparingTo("0");
-        assertThat(done.getDepreciationPeriodsCompleted()).isEqualTo(3);
-        assertThat(done.getLastDepreciationDate()).isEqualTo(month(3).atEndOfMonth());
+        assertFullyDepreciated(asset);
 
         fixedAssetService.generateDepreciationEntries(month(4));
         assertThat(entryRepository.findByAssetIdAndPeriodEnd(asset.getId(), month(4).atEndOfMonth())).isEmpty();
@@ -501,6 +492,27 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(history.nth(2).locator("td")).hasText(new String[]{"3", "Maret " + YEAR, "3,333,333", "10,000,000", "0", "Posted"});
         assertThat(page.locator("#monthly-depreciation")).hasText("Rp 0");
         assertThat(page.locator("#btn-delete")).hasCount(0);
+    }
+
+    private void assertPostedStraightLineJournal(FixedAsset asset, DepreciationEntry entry, int m, String[][] expected) {
+        DepreciationEntry posted = entryRepository.findById(entry.getId()).orElseThrow();
+        assertThat(posted.getStatus()).isEqualTo(DepreciationEntryStatus.POSTED);
+        Posting journal = posting(posted);
+        assertThat(journal.date()).isEqualTo(month(m).atEndOfMonth());
+        assertThat(journal.reference()).isEqualTo("DEP-" + asset.getAssetCode() + "-" + m);
+        assertThat(journal.description()).isEqualTo("Penyusutan " + asset.getName() + " - " + expected[m - 1][3] + " " + YEAR);
+        assertThat(journal.status()).isEqualTo(TransactionStatus.POSTED);
+        assertThat(journal.lines()).containsExactlyInAnyOrder(
+                "5.1.12 D" + expected[m - 1][0] + " C0.00", "1.2.02 D0.00 C" + expected[m - 1][0]);
+    }
+
+    private void assertFullyDepreciated(FixedAsset asset) {
+        FixedAsset done = asset(asset.getAssetCode());
+        assertThat(done.getStatus()).isEqualTo(AssetStatus.FULLY_DEPRECIATED);
+        assertThat(done.getAccumulatedDepreciation()).isEqualByComparingTo("10000000");
+        assertThat(done.getBookValue()).isEqualByComparingTo("0");
+        assertThat(done.getDepreciationPeriodsCompleted()).isEqualTo(3);
+        assertThat(done.getLastDepreciationDate()).isEqualTo(month(3).atEndOfMonth());
     }
 
     @Test

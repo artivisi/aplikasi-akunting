@@ -199,21 +199,7 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
         Fixture f = fixture();
         loginAs(Role.AUDITOR);
 
-        navigateTo("/invoices/" + f.invoice.getInvoiceNumber());
-        waitForPageLoad();
-        assertThat(page.getByText(f.invoice.getInvoiceNumber()).first()).isVisible();
-        assertThat(page.locator("#form-send, #form-cancel, #form-delete, [data-testid='payment-form-section']"))
-                .hasCount(0);
-        assertThat(page.locator("a[href$='/edit']")).hasCount(0);
-        navigateTo("/invoices");
-        waitForPageLoad();
-        assertThat(page.locator("#btn-new-invoice")).hasCount(0);
-
-        navigateTo("/bills/" + f.bill.getBillNumber());
-        waitForPageLoad();
-        assertThat(page.getByText(f.bill.getBillNumber()).first()).isVisible();
-        assertThat(page.locator("form[action^='/bills/']")).hasCount(0);
-        assertThat(page.locator("a[href$='/edit']")).hasCount(0);
+        assertInvoiceAndBillWriteControlsHidden(f);
 
         navigateTo("/clients/" + f.client.getCode());
         waitForPageLoad();
@@ -228,21 +214,7 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
         assertThat(page.locator("form[action^='/projects/']")).hasCount(0);
         assertThat(page.locator("a[href$='/edit'], a[href$='/new']")).hasCount(0);
 
-        navigateTo("/payroll/" + f.payrollRun.getId());
-        waitForPageLoad();
-        assertThat(page.locator("#page-title")).containsText("Detail Payroll");
-        assertThat(page.locator("form[action^='/payroll/']")).hasCount(0);
-        navigateTo("/payroll");
-        waitForPageLoad();
-        assertThat(page.locator("a[href='/payroll/new']")).hasCount(0);
-
-        navigateTo("/fiscal-periods/" + f.fiscalPeriod.getId());
-        waitForPageLoad();
-        assertThat(page.locator("form[action^='/fiscal-periods/']")).hasCount(0);
-        navigateTo("/fiscal-periods");
-        waitForPageLoad();
-        assertThat(page.locator("form[action='/fiscal-periods/generate-year'], a[href='/fiscal-periods/new']"))
-                .hasCount(0);
+        assertPayrollAndFiscalPeriodWriteControlsHidden(f);
 
         navigateTo("/amortization/" + f.schedule.getId());
         waitForPageLoad();
@@ -272,6 +244,42 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("[data-testid='document-list']")).isVisible();
         assertThat(page.locator("[data-testid='document-upload-form'], [hx-delete^='/documents/']")).hasCount(0);
+    }
+
+    private void assertInvoiceAndBillWriteControlsHidden(Fixture f) {
+        navigateTo("/invoices/" + f.invoice.getInvoiceNumber());
+        waitForPageLoad();
+        assertThat(page.getByText(f.invoice.getInvoiceNumber()).first()).isVisible();
+        assertThat(page.locator("#form-send, #form-cancel, #form-delete, [data-testid='payment-form-section']"))
+                .hasCount(0);
+        assertThat(page.locator("a[href$='/edit']")).hasCount(0);
+        navigateTo("/invoices");
+        waitForPageLoad();
+        assertThat(page.locator("#btn-new-invoice")).hasCount(0);
+
+        navigateTo("/bills/" + f.bill.getBillNumber());
+        waitForPageLoad();
+        assertThat(page.getByText(f.bill.getBillNumber()).first()).isVisible();
+        assertThat(page.locator("form[action^='/bills/']")).hasCount(0);
+        assertThat(page.locator("a[href$='/edit']")).hasCount(0);
+    }
+
+    private void assertPayrollAndFiscalPeriodWriteControlsHidden(Fixture f) {
+        navigateTo("/payroll/" + f.payrollRun.getId());
+        waitForPageLoad();
+        assertThat(page.locator("#page-title")).containsText("Detail Payroll");
+        assertThat(page.locator("form[action^='/payroll/']")).hasCount(0);
+        navigateTo("/payroll");
+        waitForPageLoad();
+        assertThat(page.locator("a[href='/payroll/new']")).hasCount(0);
+
+        navigateTo("/fiscal-periods/" + f.fiscalPeriod.getId());
+        waitForPageLoad();
+        assertThat(page.locator("form[action^='/fiscal-periods/']")).hasCount(0);
+        navigateTo("/fiscal-periods");
+        waitForPageLoad();
+        assertThat(page.locator("form[action='/fiscal-periods/generate-year'], a[href='/fiscal-periods/new']"))
+                .hasCount(0);
     }
 
     // ==================== cases ====================

@@ -226,16 +226,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page).hasURL(baseUrl() + "/inventory/production");
         assertThat(page.getByTestId("flash-success"))
                 .hasText("Production order " + order.getOrderNumber() + " berhasil dibuat");
-        assertTrue(Pattern.matches("PO-" + Year.now().getValue() + "-\\d{4}", order.getOrderNumber()),
-                order.getOrderNumber());
-        assertEquals(ProductionOrderStatus.DRAFT, order.getStatus());
-        assertEquals(0, new BigDecimal("8").compareTo(order.getQuantity()));
-        assertEquals(ORDER_DATE, order.getOrderDate());
-        assertEquals(LocalDate.of(2026, 3, 23), order.getPlannedCompletionDate());
-        assertNull(order.getActualCompletionDate());
-        assertEquals("Batch pagi", order.getNotes());
-        assertEquals("admin", order.getCreatedBy());
-        assertEquals(0, BigDecimal.ZERO.compareTo(order.getTotalComponentCost()));
+        assertSavedDraftOrder(order);
 
         page.locator("[data-testid='order-detail-link-" + order.getOrderNumber() + "']").click();
         waitForPageLoad();
@@ -251,6 +242,23 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(info("Dibuat oleh")).hasText("admin");
         assertThat(page.locator("dt:text-is('Tanggal Selesai')")).hasCount(0);
         assertThat(page.getByTestId("order-total-cost")).hasCount(0);
+        assertDraftRequirementsAndActions(f);
+    }
+
+    private static void assertSavedDraftOrder(ProductionOrder order) {
+        assertTrue(Pattern.matches("PO-" + Year.now().getValue() + "-\\d{4}", order.getOrderNumber()),
+                order.getOrderNumber());
+        assertEquals(ProductionOrderStatus.DRAFT, order.getStatus());
+        assertEquals(0, new BigDecimal("8").compareTo(order.getQuantity()));
+        assertEquals(ORDER_DATE, order.getOrderDate());
+        assertEquals(LocalDate.of(2026, 3, 23), order.getPlannedCompletionDate());
+        assertNull(order.getActualCompletionDate());
+        assertEquals("Batch pagi", order.getNotes());
+        assertEquals("admin", order.getCreatedBy());
+        assertEquals(0, BigDecimal.ZERO.compareTo(order.getTotalComponentCost()));
+    }
+
+    private void assertDraftRequirementsAndActions(Fixture f) {
         assertThat(requirementRows().nth(0).locator("td")).hasText(new String[]{
                 "1", f.flour.getCode(), f.flour.getName(), "2.50", "5.00", "kg"});
         assertThat(requirementRows().nth(1).locator("td")).hasText(new String[]{
@@ -416,28 +424,36 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("a:text-is('Edit')")).hasCount(0);
 
         ProductionOrder completed = orderRepository.findById(order.getId()).orElseThrow();
-        assertEquals(ProductionOrderStatus.COMPLETED, completed.getStatus());
-        assertEquals(0, new BigDecimal("75000").compareTo(completed.getTotalComponentCost()));
-        assertEquals(0, new BigDecimal("9375").compareTo(completed.getUnitCost()));
-        assertEquals(LocalDate.now(), completed.getActualCompletionDate());
-        assertEquals("admin", completed.getCompletedBy());
+        assertCompletedOrderRecord(completed);
 
         assertBalance(f.flour, "5", "60000", "12000");
         assertBalance(f.butter, "3", "24000", "8000");
         assertBalance(f.finished, "8", "75000", "9375");
         assertEquals(List.of("3.0000@8000.0000"), fifoLayers(f.butter));
 
+        assertCompletionMovements(f, order);
+
+        List<Map<String, Object>> drafts = productionJournals(order.getId());
+        assertEquals(2, drafts.size());
+        assertJournal(drafts.get(0), order, f.flour, "60000");
+        assertJournal(drafts.get(1), order, f.butter, "15000");
+    }
+
+    private static void assertCompletedOrderRecord(ProductionOrder completed) {
+        assertEquals(ProductionOrderStatus.COMPLETED, completed.getStatus());
+        assertEquals(0, new BigDecimal("75000").compareTo(completed.getTotalComponentCost()));
+        assertEquals(0, new BigDecimal("9375").compareTo(completed.getUnitCost()));
+        assertEquals(LocalDate.now(), completed.getActualCompletionDate());
+        assertEquals("admin", completed.getCompletedBy());
+    }
+
+    private void assertCompletionMovements(Fixture f, ProductionOrder order) {
         assertEquals(List.of("2026-03-16|PRODUCTION_OUT|5.0000|12000.0000|60000.00"),
                 movements(f.flour, InventoryTransactionType.PRODUCTION_OUT, order.getOrderNumber()));
         assertEquals(List.of("2026-03-16|PRODUCTION_OUT|2.0000|7500.0000|15000.00"),
                 movements(f.butter, InventoryTransactionType.PRODUCTION_OUT, order.getOrderNumber()));
         assertEquals(List.of("2026-03-16|PRODUCTION_IN|8.0000|9375.0000|75000.00"),
                 movements(f.finished, InventoryTransactionType.PRODUCTION_IN, order.getOrderNumber()));
-
-        List<Map<String, Object>> drafts = productionJournals(order.getId());
-        assertEquals(2, drafts.size());
-        assertJournal(drafts.get(0), order, f.flour, "60000");
-        assertJournal(drafts.get(1), order, f.butter, "15000");
     }
 
     @Test

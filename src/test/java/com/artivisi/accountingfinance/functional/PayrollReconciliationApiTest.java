@@ -84,30 +84,44 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
             }
             JsonNode detail = json(api.get("/api/payroll/" + runId, auth()), 200);
             JsonNode row = detailOf(detail, dewi.getId());
-            if (month == 3) {
-                // 20,000,000 at 9%
-                assertAmount(row, "thr", "10000000");
-                assertAmount(row, "grossSalary", "20000000");
-                assertAmount(row, "pph21", "1800000");
-                assertThat(detail.get("additions")).hasSize(1);
-                assertThat(detail.get("additions").get(0).get("type").asText()).isEqualTo("THR");
-            } else if (month == 12) {
-                // Annual 135,000,000 - 6,000,000 - 2,400,000 employee JHT (12 x 200,000; no JP before 2015-07)
-                // - 54,000,000 = 72,600,000 PKP: tax 4,890,000.
-                // Jan-Nov: ten months at 200,000 + 1,800,000 = 3,800,000. December 1,090,000.
-                assertAmount(row, "bonus", "5000000");
-                assertAmount(row, "grossSalary", "15000000");
-                assertAmount(row, "pph21", "1090000");
-            } else {
-                assertAmount(row, "grossSalary", "10000000");
-                assertAmount(row, "pph21", "200000");
-            }
+            assertMonthlyDetail(month, detail, row);
             json(api.post("/api/payroll/" + runId + "/approve", auth()), 200);
             JsonNode posted = json(api.post("/api/payroll/" + runId + "/post", auth()), 200);
             assertThat(posted.get("warnings")).isEmpty();
         }
 
         JsonNode a1 = json(api.get("/api/payroll/employees/" + dewi.getId() + "/1721-a1?year=" + FULL_YEAR, auth()), 200);
+        assertFullYear1721A1(a1);
+
+        JsonNode year = json(api.get("/api/payroll/reconciliation?year=" + FULL_YEAR, auth()), 200);
+        assertFullYearReconciliationMatched(year);
+
+        JsonNode journal = json(api.get("/api/analysis/transactions/" + runTransaction(FULL_YEAR + "-03"), auth()), 200);
+        assertThat(journal.toString()).contains("5.8.02").doesNotContain("5.8.01");
+    }
+
+    private void assertMonthlyDetail(int month, JsonNode detail, JsonNode row) {
+        if (month == 3) {
+            // 20,000,000 at 9%
+            assertAmount(row, "thr", "10000000");
+            assertAmount(row, "grossSalary", "20000000");
+            assertAmount(row, "pph21", "1800000");
+            assertThat(detail.get("additions")).hasSize(1);
+            assertThat(detail.get("additions").get(0).get("type").asText()).isEqualTo("THR");
+        } else if (month == 12) {
+            // Annual 135,000,000 - 6,000,000 - 2,400,000 employee JHT (12 x 200,000; no JP before 2015-07)
+            // - 54,000,000 = 72,600,000 PKP: tax 4,890,000.
+            // Jan-Nov: ten months at 200,000 + 1,800,000 = 3,800,000. December 1,090,000.
+            assertAmount(row, "bonus", "5000000");
+            assertAmount(row, "grossSalary", "15000000");
+            assertAmount(row, "pph21", "1090000");
+        } else {
+            assertAmount(row, "grossSalary", "10000000");
+            assertAmount(row, "pph21", "200000");
+        }
+    }
+
+    private void assertFullYear1721A1(JsonNode a1) {
         JsonNode calc = a1.get("calculation");
         assertAmount(calc, "gajiDanTunjangan", "120000000");
         assertAmount(calc, "bonusDanThr", "15000000");
@@ -124,8 +138,9 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
         assertThat(a1.get("monthlyBreakdown")).hasSize(12);
         assertAmount(a1.get("monthlyBreakdown").get(2), "thr", "10000000");
         assertAmount(a1.get("monthlyBreakdown").get(11), "bonus", "5000000");
+    }
 
-        JsonNode year = json(api.get("/api/payroll/reconciliation?year=" + FULL_YEAR, auth()), 200);
+    private void assertFullYearReconciliationMatched(JsonNode year) {
         assertThat(year.get("periods")).hasSize(12);
         for (JsonNode period : year.get("periods")) {
             assertThat(period.get("status").asText()).as(period.get("period").asText()).isEqualTo("MATCHED");
@@ -136,9 +151,6 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
         assertAmount(march, "ledgerSalaryExpense", march.get("runCashGross").asText());
         assertAmount(year, "difference", "0");
         assertAmount(year, "ledgerSalaryExpense", year.get("postedCashGross").asText());
-
-        JsonNode journal = json(api.get("/api/analysis/transactions/" + runTransaction(FULL_YEAR + "-03"), auth()), 200);
-        assertThat(journal.toString()).contains("5.8.02").doesNotContain("5.8.01");
     }
 
     @Test
@@ -149,35 +161,9 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
         JsonNode approved = json(api.post("/api/payroll/" + runId + "/approve", auth()), 200);
         assertThat(approved.get("warnings")).isEmpty();
 
-        JsonNode other = json(api.post("/api/transactions/journal-entry", withBody(journal("Beban lain", "5.8.03"))), 201);
-        assertThat(other.get("warnings")).isEmpty();
+        assertJournalEntryAndBulkPostWarnings();
 
-        JsonNode draft = json(api.post("/api/transactions/journal-entry", withBody(journal("Gaji manual", "5.1.01"))), 201);
-        assertThat(draft.get("status").asText()).isEqualTo("DRAFT");
-        assertThat(draft.get("warnings")).hasSize(1);
-        assertThat(draft.get("warnings").get(0).asText()).contains("5.1.01").contains(WARNING_PERIOD).contains("Approved");
-
-        JsonNode postedDraft = json(api.post("/api/transactions/" + draft.get("transactionId").asText() + "/post", auth()), 200);
-        assertThat(postedDraft.get("warnings")).hasSize(1);
-
-        JsonNode bulkDraft = json(api.post("/api/transactions/journal-entry", withBody(journal("THR manual", "5.8.02"))), 201);
-        JsonNode bulk = json(api.post("/api/transactions/bulk-post",
-                withBody(Map.of("transactionIds", List.of(bulkDraft.get("transactionId").asText())))), 200);
-        assertThat(bulk.get("results").get(0).get("warnings").get(0).asText()).contains("5.8.02");
-
-        Map<String, Object> direct = new HashMap<>();
-        direct.put("templateId", templateRepository.findByTemplateNameAndIsCurrentVersionTrue("Pembayaran dengan Pemotongan PPh").orElseThrow().getId());
-        direct.put("merchant", "Gaji lewat template");
-        direct.put("amount", 1000000);
-        direct.put("transactionDate", WARNING_PERIOD + "-20");
-        direct.put("description", "Gaji lewat template");
-        direct.put("source", "test");
-        direct.put("userApproved", true);
-        direct.put("accountSlots", Map.of("BEBAN", accountId("5.1.01"), "BANK", accountId("1.1.02"), "HUTANG_PPH", accountId("2.1.20")));
-        direct.put("variables", Map.of("settledAmount", 1000000, "netAmount", 900000, "taxAmount", 100000));
-        JsonNode created = json(api.post("/api/transactions", withBody(direct)), 201);
-        assertThat(created.get("status").asText()).isEqualTo("POSTED");
-        assertThat(created.get("warnings").get(0).asText()).contains("5.1.01");
+        assertDirectTemplatePostWarning();
 
         JsonNode run = json(api.get("/api/payroll/" + runId, auth()), 200);
         assertThat(run.get("warnings")).hasSize(3);
@@ -221,6 +207,40 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
 
         assertThat(api.get("/api/payroll/reconciliation/2011-13", auth()).status()).isEqualTo(400);
         assertThat(api.get("/api/payroll/reconciliation", auth()).status()).isEqualTo(400);
+    }
+
+    private void assertJournalEntryAndBulkPostWarnings() throws Exception {
+        JsonNode other = json(api.post("/api/transactions/journal-entry", withBody(journal("Beban lain", "5.8.03"))), 201);
+        assertThat(other.get("warnings")).isEmpty();
+
+        JsonNode draft = json(api.post("/api/transactions/journal-entry", withBody(journal("Gaji manual", "5.1.01"))), 201);
+        assertThat(draft.get("status").asText()).isEqualTo("DRAFT");
+        assertThat(draft.get("warnings")).hasSize(1);
+        assertThat(draft.get("warnings").get(0).asText()).contains("5.1.01").contains(WARNING_PERIOD).contains("Approved");
+
+        JsonNode postedDraft = json(api.post("/api/transactions/" + draft.get("transactionId").asText() + "/post", auth()), 200);
+        assertThat(postedDraft.get("warnings")).hasSize(1);
+
+        JsonNode bulkDraft = json(api.post("/api/transactions/journal-entry", withBody(journal("THR manual", "5.8.02"))), 201);
+        JsonNode bulk = json(api.post("/api/transactions/bulk-post",
+                withBody(Map.of("transactionIds", List.of(bulkDraft.get("transactionId").asText())))), 200);
+        assertThat(bulk.get("results").get(0).get("warnings").get(0).asText()).contains("5.8.02");
+    }
+
+    private void assertDirectTemplatePostWarning() throws Exception {
+        Map<String, Object> direct = new HashMap<>();
+        direct.put("templateId", templateRepository.findByTemplateNameAndIsCurrentVersionTrue("Pembayaran dengan Pemotongan PPh").orElseThrow().getId());
+        direct.put("merchant", "Gaji lewat template");
+        direct.put("amount", 1000000);
+        direct.put("transactionDate", WARNING_PERIOD + "-20");
+        direct.put("description", "Gaji lewat template");
+        direct.put("source", "test");
+        direct.put("userApproved", true);
+        direct.put("accountSlots", Map.of("BEBAN", accountId("5.1.01"), "BANK", accountId("1.1.02"), "HUTANG_PPH", accountId("2.1.20")));
+        direct.put("variables", Map.of("settledAmount", 1000000, "netAmount", 900000, "taxAmount", 100000));
+        JsonNode created = json(api.post("/api/transactions", withBody(direct)), 201);
+        assertThat(created.get("status").asText()).isEqualTo("POSTED");
+        assertThat(created.get("warnings").get(0).asText()).contains("5.1.01");
     }
 
     private String runTransaction(String period) throws Exception {

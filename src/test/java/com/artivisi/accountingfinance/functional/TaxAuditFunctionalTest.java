@@ -142,85 +142,9 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         String token = "T" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         String number = postedExpense(LocalDate.of(CASE_YEAR, 5, 12), "Biaya jasa " + token, "9000000");
 
-        navigateTo("/tax-audit/archive/import");
-        waitForPageLoad();
-        Map<String, Object> bad = new LinkedHashMap<>();
-        bad.put("manifest.csv", HEADER + "faktur.pdf,2020,FAKTUR,TAX_PORTAL,2025-01-15,,,,,,\n");
-        bad.put("faktur.pdf", ArchiveTestFiles.pdf("x " + token));
-        bad.put("lain.pdf", ArchiveTestFiles.pdf("y " + token));
-        page.locator("#file").setInputFiles(new FilePayload("salah.zip", "application/zip", ArchiveTestFiles.zip(bad)));
-        page.locator("#btn-import-archive").click();
-        waitForPageLoad();
-        assertThat(page.getByTestId("flash-error")).containsText("Impor ditolak, tidak ada dokumen yang disimpan.");
-        assertThat(page.getByTestId("import-error")).hasText(new String[]{
-                "Baris 2: type tidak dikenal: FAKTUR (pilihan: FAKTUR_PAJAK, BUPOT, SPT, BPE, BANK_STATEMENT, INVOICE, RECEIPT, CONTRACT, TAX_LETTER, OTHER)",
-                "File di ZIP tidak tercantum di manifest.csv: lain.pdf"});
-        assertThat(archiveService.search(token, null, null, null)).isEmpty();
+        ArchiveDocument archived = importArchiveAndFindByText(token, number);
 
-        Map<String, Object> good = new LinkedHashMap<>();
-        good.put("manifest.csv", HEADER + "2020/faktur-" + token + ".pdf,2020,FAKTUR_PAJAK,TAX_PORTAL,2025-01-15,010-" + token
-                + ",PT Klien Lama,9000000,Faktur jasa," + number + "," + OTHER_EXPENSE + "\n");
-        good.put("2020/faktur-" + token + ".pdf", ArchiveTestFiles.pdf("Faktur Pajak jasa konsultasi " + token));
-        page.locator("#file").setInputFiles(new FilePayload("arsip.zip", "application/zip", ArchiveTestFiles.zip(good)));
-        page.locator("#btn-import-archive").click();
-        waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("1 dokumen diimpor ke arsip");
-
-        page.getByTestId("archive-query").fill(token);
-        page.getByTestId("btn-archive-search").click();
-        waitForPageLoad();
-        Locator hit = page.getByTestId("archive-hit");
-        assertThat(hit).hasCount(1);
-        assertThat(hit).hasAttribute("data-doc-number", "010-" + token);
-        assertThat(hit.getByTestId("archive-excerpt")).containsText("[" + token + "]");
-        hit.locator("a").first().click();
-        waitForPageLoad();
-        assertThat(page.getByTestId("archive-source")).hasText("Portal pajak (Coretax/DJP Online), diunduh 2025-01-15");
-        assertThat(page.getByTestId("archive-link")).hasText(number + " baris " + OTHER_EXPENSE);
-        assertThat(page.getByTestId("archive-text-status")).hasText("Teks terbaca");
-        ArchiveDocument archived = archiveService.search(token, null, null, null).getFirst().document();
-
-        navigateTo("/tax-audit/cases/new?year=" + CASE_YEAR);
-        waitForPageLoad();
-        page.locator("#inquiryType").selectOption("SP2DK");
-        page.locator("#letterNumber").fill("S-" + token);
-        page.locator("#taxOffice").fill("KPP Pratama Jakarta Setiabudi");
-        page.locator("#letterDate").fill("2026-01-05");
-        page.locator("#receivedDate").fill("2026-01-07");
-        page.locator("#deadline").fill("2026-01-21");
-        page.locator("#subject").fill("Penjelasan beban lain-lain " + CASE_YEAR);
-        page.locator("#letterFile").setInputFiles(new FilePayload("sp2dk.pdf", "application/pdf", ArchiveTestFiles.pdf("SP2DK " + token)));
-        page.locator("#btn-create-case").click();
-        waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Kasus SP2DK S-" + token + " dibuat");
-        assertThat(page.getByTestId("case-status")).hasText("Terbuka");
-        assertThat(page.getByTestId("case-letter")).hasText("sp2dk.pdf");
-        TaxInquiryCase c = caseRepository.findAll().stream().filter(x -> x.getLetterNumber().equals("S-" + token))
-                .findFirst().orElseThrow();
-
-        page.getByTestId("item-description").fill("Rincian beban lain-lain");
-        page.getByTestId("item-line").selectOption("UNITEMISED_OTHER_EXPENSE");
-        page.getByTestId("item-month").fill("0");
-        page.getByTestId("btn-add-item").click();
-        waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Permintaan 1 dicatat");
-        assertThat(page.getByTestId("case-item")).hasCount(1);
-        assertThat(page.getByTestId("case-item")).containsText("1. Rincian beban lain-lain");
-
-        page.getByTestId("entry-type").selectOption("REPLY");
-        page.getByTestId("entry-date").fill("2026-01-15");
-        page.getByTestId("entry-content").fill("Surat jawaban 01/2026");
-        page.getByTestId("btn-add-entry").click();
-        waitForPageLoad();
-        Locator reply = page.locator("[data-testid='case-entry'][data-type='REPLY']");
-        assertThat(reply.getByTestId("case-entry-content")).hasText("Surat jawaban 01/2026");
-        reply.getByTestId("correction-content").fill("Nomor yang benar 02/2026");
-        reply.getByTestId("btn-correct").click();
-        waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Koreksi dicatat");
-        Locator corrected = page.locator("[data-testid='case-entry'][data-type='REPLY']");
-        assertThat(corrected.getByTestId("case-entry-content")).hasText("Surat jawaban 01/2026");
-        assertThat(corrected.getByTestId("case-correction")).containsText("Nomor yang benar 02/2026");
+        TaxInquiryCase c = createCaseWithItemAndCorrectedReply(token);
 
         page.locator("#btn-prepare-disclosure").click();
         waitForPageLoad();
@@ -271,6 +195,91 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         assertThat(page.getByTestId("case-decision")).hasText("Keputusan 2026-02-10: LHP2DK: penjelasan diterima");
         assertThat(page.locator("#btn-prepare-disclosure")).hasCount(0);
         assertThat(caseRepository.findById(c.getId()).orElseThrow().getStatus()).isEqualTo(TaxInquiryStatus.CLOSED);
+    }
+
+    private ArchiveDocument importArchiveAndFindByText(String token, String number) {
+        navigateTo("/tax-audit/archive/import");
+        waitForPageLoad();
+        Map<String, Object> bad = new LinkedHashMap<>();
+        bad.put("manifest.csv", HEADER + "faktur.pdf,2020,FAKTUR,TAX_PORTAL,2025-01-15,,,,,,\n");
+        bad.put("faktur.pdf", ArchiveTestFiles.pdf("x " + token));
+        bad.put("lain.pdf", ArchiveTestFiles.pdf("y " + token));
+        page.locator("#file").setInputFiles(new FilePayload("salah.zip", "application/zip", ArchiveTestFiles.zip(bad)));
+        page.locator("#btn-import-archive").click();
+        waitForPageLoad();
+        assertThat(page.getByTestId("flash-error")).containsText("Impor ditolak, tidak ada dokumen yang disimpan.");
+        assertThat(page.getByTestId("import-error")).hasText(new String[]{
+                "Baris 2: type tidak dikenal: FAKTUR (pilihan: FAKTUR_PAJAK, BUPOT, SPT, BPE, BANK_STATEMENT, INVOICE, RECEIPT, CONTRACT, TAX_LETTER, OTHER)",
+                "File di ZIP tidak tercantum di manifest.csv: lain.pdf"});
+        assertThat(archiveService.search(token, null, null, null)).isEmpty();
+
+        Map<String, Object> good = new LinkedHashMap<>();
+        good.put("manifest.csv", HEADER + "2020/faktur-" + token + ".pdf,2020,FAKTUR_PAJAK,TAX_PORTAL,2025-01-15,010-" + token
+                + ",PT Klien Lama,9000000,Faktur jasa," + number + "," + OTHER_EXPENSE + "\n");
+        good.put("2020/faktur-" + token + ".pdf", ArchiveTestFiles.pdf("Faktur Pajak jasa konsultasi " + token));
+        page.locator("#file").setInputFiles(new FilePayload("arsip.zip", "application/zip", ArchiveTestFiles.zip(good)));
+        page.locator("#btn-import-archive").click();
+        waitForPageLoad();
+        assertThat(page.getByTestId("flash-success")).hasText("1 dokumen diimpor ke arsip");
+
+        page.getByTestId("archive-query").fill(token);
+        page.getByTestId("btn-archive-search").click();
+        waitForPageLoad();
+        Locator hit = page.getByTestId("archive-hit");
+        assertThat(hit).hasCount(1);
+        assertThat(hit).hasAttribute("data-doc-number", "010-" + token);
+        assertThat(hit.getByTestId("archive-excerpt")).containsText("[" + token + "]");
+        hit.locator("a").first().click();
+        waitForPageLoad();
+        assertThat(page.getByTestId("archive-source")).hasText("Portal pajak (Coretax/DJP Online), diunduh 2025-01-15");
+        assertThat(page.getByTestId("archive-link")).hasText(number + " baris " + OTHER_EXPENSE);
+        assertThat(page.getByTestId("archive-text-status")).hasText("Teks terbaca");
+        return archiveService.search(token, null, null, null).getFirst().document();
+    }
+
+    private TaxInquiryCase createCaseWithItemAndCorrectedReply(String token) {
+        navigateTo("/tax-audit/cases/new?year=" + CASE_YEAR);
+        waitForPageLoad();
+        page.locator("#inquiryType").selectOption("SP2DK");
+        page.locator("#letterNumber").fill("S-" + token);
+        page.locator("#taxOffice").fill("KPP Pratama Jakarta Setiabudi");
+        page.locator("#letterDate").fill("2026-01-05");
+        page.locator("#receivedDate").fill("2026-01-07");
+        page.locator("#deadline").fill("2026-01-21");
+        page.locator("#subject").fill("Penjelasan beban lain-lain " + CASE_YEAR);
+        page.locator("#letterFile").setInputFiles(new FilePayload("sp2dk.pdf", "application/pdf", ArchiveTestFiles.pdf("SP2DK " + token)));
+        page.locator("#btn-create-case").click();
+        waitForPageLoad();
+        assertThat(page.getByTestId("flash-success")).hasText("Kasus SP2DK S-" + token + " dibuat");
+        assertThat(page.getByTestId("case-status")).hasText("Terbuka");
+        assertThat(page.getByTestId("case-letter")).hasText("sp2dk.pdf");
+        TaxInquiryCase inquiryCase = caseRepository.findAll().stream().filter(x -> x.getLetterNumber().equals("S-" + token))
+                .findFirst().orElseThrow();
+
+        page.getByTestId("item-description").fill("Rincian beban lain-lain");
+        page.getByTestId("item-line").selectOption("UNITEMISED_OTHER_EXPENSE");
+        page.getByTestId("item-month").fill("0");
+        page.getByTestId("btn-add-item").click();
+        waitForPageLoad();
+        assertThat(page.getByTestId("flash-success")).hasText("Permintaan 1 dicatat");
+        assertThat(page.getByTestId("case-item")).hasCount(1);
+        assertThat(page.getByTestId("case-item")).containsText("1. Rincian beban lain-lain");
+
+        page.getByTestId("entry-type").selectOption("REPLY");
+        page.getByTestId("entry-date").fill("2026-01-15");
+        page.getByTestId("entry-content").fill("Surat jawaban 01/2026");
+        page.getByTestId("btn-add-entry").click();
+        waitForPageLoad();
+        Locator reply = page.locator("[data-testid='case-entry'][data-type='REPLY']");
+        assertThat(reply.getByTestId("case-entry-content")).hasText("Surat jawaban 01/2026");
+        reply.getByTestId("correction-content").fill("Nomor yang benar 02/2026");
+        reply.getByTestId("btn-correct").click();
+        waitForPageLoad();
+        assertThat(page.getByTestId("flash-success")).hasText("Koreksi dicatat");
+        Locator corrected = page.locator("[data-testid='case-entry'][data-type='REPLY']");
+        assertThat(corrected.getByTestId("case-entry-content")).hasText("Surat jawaban 01/2026");
+        assertThat(corrected.getByTestId("case-correction")).containsText("Nomor yang benar 02/2026");
+        return inquiryCase;
     }
 
     @Test

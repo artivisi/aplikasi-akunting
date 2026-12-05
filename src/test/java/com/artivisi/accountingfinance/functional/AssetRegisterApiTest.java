@@ -62,12 +62,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
         String id = register("2185-01-10", "12000000", Map.of());
         postAcquisition(id);
 
-        JsonNode preview = read(get(PATH + "/" + id + "/disposal/preview?type=SOLD&proceeds=13000000"), 200);
-        assertThat(preview.get("gainLoss").decimalValue()).isEqualByComparingTo("1000000");
-        assertThat(preview.get("taxableIncomeEffect").decimalValue()).isEqualByComparingTo("1000000");
-        assertThat(preview.get("estimatedPpn").decimalValue()).isEqualByComparingTo("1430000");
-        assertThat(get(PATH + "/" + id + "/disposal/preview?type=SOLD").status()).isEqualTo(400);
-        assertThat(get(PATH + "/" + id + "/disposal/preview?type=GIFTED&proceeds=5").status()).isEqualTo(400);
+        assertSalePreview(id);
 
         Map<String, Object> sale = new HashMap<>(Map.of("type", "SOLD", "date", "2185-01-31", "proceeds", 13000000,
                 "proceedsAccountId", accountRepository.findByAccountCode("1.1.02").orElseThrow().getId().toString(),
@@ -78,13 +73,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
         JsonNode disposal = read(post(PATH + "/" + id + "/disposal", sale), 201);
         String disposalId = disposal.get("id").asText();
         String transactionId = disposal.get("transactionId").asText();
-        assertThat(disposal.get("status").asText()).isEqualTo("DRAFT");
-        assertThat(disposal.get("transactionStatus").asText()).isEqualTo("DRAFT");
-        assertThat(disposal.get("recordNumber").asText()).matches("DSP-2185-\\d{4}");
-        assertThat(disposal.get("bookValue").decimalValue()).isEqualByComparingTo("12000000");
-        assertThat(disposal.get("gainLoss").decimalValue()).isEqualByComparingTo("1000000");
-        assertThat(disposal.get("proceedsAccountCode").asText()).isEqualTo("1.1.02");
-        assertThat(disposal.get("taxEffect").get("note").asText()).contains("belum diverifikasi");
+        assertDraftSaleDisposal(disposal);
 
         assertThat(read(get(PATH + "/" + id), 200).get("status").asText()).isEqualTo("ACTIVE");
         assertThat(post(PATH + "/" + id + "/disposal", sale).status()).as("second draft").isEqualTo(409);
@@ -93,13 +82,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
 
         assertThat(post("/api/transactions/" + transactionId + "/post", Map.of()).status()).isEqualTo(200);
 
-        JsonNode asset = read(get(PATH + "/" + id), 200);
-        assertThat(asset.get("status").asText()).isEqualTo("DISPOSED");
-        assertThat(asset.get("disposalType").asText()).isEqualTo("SOLD");
-        assertThat(asset.get("disposalDate").asText()).isEqualTo("2185-01-31");
-        assertThat(asset.get("gainLossOnDisposal").decimalValue()).isEqualByComparingTo("1000000");
-        assertThat(read(get(PATH + "/disposals/" + disposalId), 200).get("status").asText()).isEqualTo("POSTED");
-        assertThat(post(PATH + "/disposals/" + disposalId + "/cancel", Map.of()).status()).isEqualTo(409);
+        assertSoldAssetDisposed(id, disposalId);
 
         JsonNode posted = read(get(PATH + "/disposals?year=2185&status=POSTED"), 200);
         assertThat(ids(posted)).contains(disposalId);
@@ -147,14 +130,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
         String id = register("2185-03-10", "3000000", Map.of("brand", "Lenovo", "model", "T14", "serialNumber", "SN-API",
                 "custodian", "Budi", "location", "Lantai 1", "condition", "GOOD"));
 
-        JsonNode detail = read(get(PATH + "/" + id), 200);
-        assertThat(detail.get("brand").asText()).isEqualTo("Lenovo");
-        assertThat(detail.get("model").asText()).isEqualTo("T14");
-        assertThat(detail.get("serialNumber").asText()).isEqualTo("SN-API");
-        assertThat(detail.get("custodian").asText()).isEqualTo("Budi");
-        assertThat(detail.get("condition").asText()).isEqualTo("GOOD");
-        assertThat(detail.get("hasPhoto").asBoolean()).isFalse();
-        assertThat(detail.get("lastVerifiedDate").isNull()).isTrue();
+        assertRegisteredIdentity(id);
 
         JsonNode before = row(read(get(PATH + "/verification/exceptions?year=2185"), 200), id);
         assertThat(before.get("exceptions")).hasToString("[\"NOT_VERIFIED\",\"MISSING_PHOTO\"]");
@@ -177,13 +153,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
         assertThat(checklistRow.get("verification").get("result").asText()).isEqualTo("FOUND");
         assertThat(checklistRow.get("exceptions")).hasToString("[\"MISSING_PHOTO\"]");
 
-        JsonNode movements = read(get(PATH + "/register-movements?year=2185"), 200);
-        JsonNode movement = row(movements, id);
-        assertThat(movement.get("source").asText()).isEqualTo("VERIFICATION");
-        assertThat(movement.get("fromCustodian").asText()).isEqualTo("Budi");
-        assertThat(movement.get("toCustodian").asText()).isEqualTo("Siti");
-        assertThat(movement.get("fromLocation").asText()).isEqualTo("Lantai 1");
-        assertThat(movement.get("toCondition").asText()).isEqualTo("MINOR_DAMAGE");
+        assertVerificationMovement(id);
     }
 
     @Test
@@ -203,6 +173,56 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
     }
 
     // ==================== helpers ====================
+
+    private void assertSalePreview(String id) throws Exception {
+        JsonNode preview = read(get(PATH + "/" + id + "/disposal/preview?type=SOLD&proceeds=13000000"), 200);
+        assertThat(preview.get("gainLoss").decimalValue()).isEqualByComparingTo("1000000");
+        assertThat(preview.get("taxableIncomeEffect").decimalValue()).isEqualByComparingTo("1000000");
+        assertThat(preview.get("estimatedPpn").decimalValue()).isEqualByComparingTo("1430000");
+        assertThat(get(PATH + "/" + id + "/disposal/preview?type=SOLD").status()).isEqualTo(400);
+        assertThat(get(PATH + "/" + id + "/disposal/preview?type=GIFTED&proceeds=5").status()).isEqualTo(400);
+    }
+
+    private void assertDraftSaleDisposal(JsonNode disposal) {
+        assertThat(disposal.get("status").asText()).isEqualTo("DRAFT");
+        assertThat(disposal.get("transactionStatus").asText()).isEqualTo("DRAFT");
+        assertThat(disposal.get("recordNumber").asText()).matches("DSP-2185-\\d{4}");
+        assertThat(disposal.get("bookValue").decimalValue()).isEqualByComparingTo("12000000");
+        assertThat(disposal.get("gainLoss").decimalValue()).isEqualByComparingTo("1000000");
+        assertThat(disposal.get("proceedsAccountCode").asText()).isEqualTo("1.1.02");
+        assertThat(disposal.get("taxEffect").get("note").asText()).contains("belum diverifikasi");
+    }
+
+    private void assertSoldAssetDisposed(String id, String disposalId) throws Exception {
+        JsonNode asset = read(get(PATH + "/" + id), 200);
+        assertThat(asset.get("status").asText()).isEqualTo("DISPOSED");
+        assertThat(asset.get("disposalType").asText()).isEqualTo("SOLD");
+        assertThat(asset.get("disposalDate").asText()).isEqualTo("2185-01-31");
+        assertThat(asset.get("gainLossOnDisposal").decimalValue()).isEqualByComparingTo("1000000");
+        assertThat(read(get(PATH + "/disposals/" + disposalId), 200).get("status").asText()).isEqualTo("POSTED");
+        assertThat(post(PATH + "/disposals/" + disposalId + "/cancel", Map.of()).status()).isEqualTo(409);
+    }
+
+    private void assertRegisteredIdentity(String id) throws Exception {
+        JsonNode detail = read(get(PATH + "/" + id), 200);
+        assertThat(detail.get("brand").asText()).isEqualTo("Lenovo");
+        assertThat(detail.get("model").asText()).isEqualTo("T14");
+        assertThat(detail.get("serialNumber").asText()).isEqualTo("SN-API");
+        assertThat(detail.get("custodian").asText()).isEqualTo("Budi");
+        assertThat(detail.get("condition").asText()).isEqualTo("GOOD");
+        assertThat(detail.get("hasPhoto").asBoolean()).isFalse();
+        assertThat(detail.get("lastVerifiedDate").isNull()).isTrue();
+    }
+
+    private void assertVerificationMovement(String id) throws Exception {
+        JsonNode movements = read(get(PATH + "/register-movements?year=2185"), 200);
+        JsonNode movement = row(movements, id);
+        assertThat(movement.get("source").asText()).isEqualTo("VERIFICATION");
+        assertThat(movement.get("fromCustodian").asText()).isEqualTo("Budi");
+        assertThat(movement.get("toCustodian").asText()).isEqualTo("Siti");
+        assertThat(movement.get("fromLocation").asText()).isEqualTo("Lantai 1");
+        assertThat(movement.get("toCondition").asText()).isEqualTo("MINOR_DAMAGE");
+    }
 
     private String register(String purchaseDate, String cost, Map<String, Object> identity) throws Exception {
         return read(post(PATH, request(purchaseDate, cost, identity, "FA-" + UUID.randomUUID().toString().substring(0, 8))), 201).get("id").asText();

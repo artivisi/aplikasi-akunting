@@ -224,27 +224,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
 
         Map<String, PayrollDetail> byNik = byNik(details);
         for (Expected e : SEEDED_EMPLOYEES) {
-            PayrollDetail d = byNik.get(e.nik());
-            assertThat(d.getGrossSalary()).isEqualByComparingTo(BASE_SALARY);
-            assertThat(d.getBpjsKesEmployee()).isEqualByComparingTo("100000");
-            assertThat(d.getBpjsJhtEmployee()).isEqualByComparingTo("200000");
-            assertThat(d.getBpjsJpEmployee()).isEqualByComparingTo("100000");
-            assertThat(d.getBpjsKesCompany()).isEqualByComparingTo("400000");
-            assertThat(d.getBpjsJkk()).isEqualByComparingTo("24000");
-            assertThat(d.getBpjsJkm()).isEqualByComparingTo("30000");
-            assertThat(d.getBpjsJhtCompany()).isEqualByComparingTo("370000");
-            assertThat(d.getBpjsJpCompany()).isEqualByComparingTo("200000");
-            assertThat(d.getPph21()).isEqualByComparingTo(e.pph21());
-            assertThat(d.getTotalDeductions()).isEqualByComparingTo(e.deductions());
-            assertThat(d.getNetPay()).isEqualByComparingTo(e.netPay());
-
-            Locator cells = page.locator("[data-testid='detail-row-" + e.nik() + "'] td");
-            assertThat(cells.nth(1)).hasText(e.name());
-            assertThat(cells.nth(5)).hasText("Rp 10,000,000");
-            assertThat(cells.nth(6)).hasText("Rp 400,000");
-            assertThat(cells.nth(7)).hasText(rupiah(e.pph21()));
-            assertThat(cells.nth(8)).hasText("(" + rupiah(e.deductions()) + ")");
-            assertThat(cells.nth(9)).hasText(rupiah(e.netPay()));
+            assertCalculatedEmployeeRow(byNik.get(e.nik()), e);
         }
 
         int n = details.size();
@@ -259,6 +239,29 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='total-gross']")).hasText(rupiah(run.getTotalGross()));
         assertThat(page.locator("[data-testid='total-deductions']")).hasText(rupiah(run.getTotalDeductions()));
         assertThat(page.locator("[data-testid='total-net']")).hasText(rupiah(run.getTotalNetPay()));
+    }
+
+    private void assertCalculatedEmployeeRow(PayrollDetail d, Expected e) {
+        assertThat(d.getGrossSalary()).isEqualByComparingTo(BASE_SALARY);
+        assertThat(d.getBpjsKesEmployee()).isEqualByComparingTo("100000");
+        assertThat(d.getBpjsJhtEmployee()).isEqualByComparingTo("200000");
+        assertThat(d.getBpjsJpEmployee()).isEqualByComparingTo("100000");
+        assertThat(d.getBpjsKesCompany()).isEqualByComparingTo("400000");
+        assertThat(d.getBpjsJkk()).isEqualByComparingTo("24000");
+        assertThat(d.getBpjsJkm()).isEqualByComparingTo("30000");
+        assertThat(d.getBpjsJhtCompany()).isEqualByComparingTo("370000");
+        assertThat(d.getBpjsJpCompany()).isEqualByComparingTo("200000");
+        assertThat(d.getPph21()).isEqualByComparingTo(e.pph21());
+        assertThat(d.getTotalDeductions()).isEqualByComparingTo(e.deductions());
+        assertThat(d.getNetPay()).isEqualByComparingTo(e.netPay());
+
+        Locator cells = page.locator("[data-testid='detail-row-" + e.nik() + "'] td");
+        assertThat(cells.nth(1)).hasText(e.name());
+        assertThat(cells.nth(5)).hasText("Rp 10,000,000");
+        assertThat(cells.nth(6)).hasText("Rp 400,000");
+        assertThat(cells.nth(7)).hasText(rupiah(e.pph21()));
+        assertThat(cells.nth(8)).hasText("(" + rupiah(e.deductions()) + ")");
+        assertThat(cells.nth(9)).hasText(rupiah(e.netPay()));
     }
 
     @Test

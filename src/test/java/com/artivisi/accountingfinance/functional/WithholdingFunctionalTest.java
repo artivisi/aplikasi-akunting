@@ -94,13 +94,7 @@ class WithholdingFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-save-payment").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#payment-status")).hasText("DRAFT");
-        assertThat(page.locator("#payment-gross")).hasText("10.000.000");
-        assertThat(page.locator("#payment-dpp")).hasText("5.000.000");
-        assertThat(page.locator("#payment-tax")).hasText("300.000");
-        assertThat(page.locator("#payment-net")).hasText("9.700.000");
-        assertThat(page.locator("#payment-rate")).hasText("6.00%");
-        assertThat(page.locator("#payment-basis")).containsText("lebih tinggi 20%");
+        assertDraftPaymentTaxedAtHigherRate();
 
         List<WithholdingPayment> rows = paymentRepository.findForPeriod(LocalDate.of(YEAR, 2, 1), LocalDate.of(YEAR, 2, 28), null, payee.getId());
         assertThat(rows).hasSize(1);
@@ -152,6 +146,20 @@ class WithholdingFunctionalTest extends PlaywrightTestBase {
         assertThat(status.locator("[data-col='outstanding']")).hasText("0");
         assertThat(status.locator("[data-col='status']")).hasText("Disetor tepat waktu");
 
+        assertBp21ExportRow(name);
+    }
+
+    private void assertDraftPaymentTaxedAtHigherRate() {
+        assertThat(page.locator("#payment-status")).hasText("DRAFT");
+        assertThat(page.locator("#payment-gross")).hasText("10.000.000");
+        assertThat(page.locator("#payment-dpp")).hasText("5.000.000");
+        assertThat(page.locator("#payment-tax")).hasText("300.000");
+        assertThat(page.locator("#payment-net")).hasText("9.700.000");
+        assertThat(page.locator("#payment-rate")).hasText("6.00%");
+        assertThat(page.locator("#payment-basis")).containsText("lebih tinggi 20%");
+    }
+
+    private void assertBp21ExportRow(String name) throws IOException {
         Download download = page.waitForDownload(() -> page.locator("#btn-export-bp21").click());
         try (InputStream in = Files.newInputStream(download.path()); Workbook workbook = new XSSFWorkbook(in)) {
             Sheet sheet = workbook.getSheet("DATA");

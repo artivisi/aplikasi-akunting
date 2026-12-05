@@ -71,16 +71,7 @@ class CampusAnalysisReportTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Should compute education KPIs from the July 2024 figures, publish them and show them on the report pages")
     void shouldPublishEducationKpisFromJuly2024() throws Exception {
-        JsonNode company = getApi("/api/analysis/company").get("data");
-        assertEquals("STMIK Tazkia", company.get("companyName").asText());
-        assertEquals("campus", company.get("industry").asText());
-
-        JsonNode snapshot = getApi("/api/analysis/snapshot?month=2024-07").get("data");
-        assertAmount(720_000_000L, snapshot.get("revenue"));
-        assertAmount(253_000_000L, snapshot.get("expense"));
-        assertAmount(467_000_000L, snapshot.get("netProfit"));
-        assertEquals(0, new BigDecimal("64.86").compareTo(snapshot.get("profitMargin").decimalValue()));
-        assertAmount(1_467_000_000L, snapshot.get("cashBalance"));
+        assertCompanyAndSnapshotJuly2024();
 
         JsonNode income = getApi("/api/analysis/income-statement?startDate=2024-07-01&endDate=2024-07-31").get("data");
         Map<String, BigDecimal> revenueItems = items(income.get("revenueItems"));
@@ -201,6 +192,26 @@ class CampusAnalysisReportTest extends PlaywrightTestBase {
         card.click();
         page.waitForURL("**/analysis-reports/" + reportId);
         waitForPageLoad();
+        assertReportDetail(title, summary, metrics, findings, recommendations, risks);
+        takeManualScreenshot("analysis-reports/campus-detail");
+    }
+
+    private void assertCompanyAndSnapshotJuly2024() throws Exception {
+        JsonNode company = getApi("/api/analysis/company").get("data");
+        assertEquals("STMIK Tazkia", company.get("companyName").asText());
+        assertEquals("campus", company.get("industry").asText());
+
+        JsonNode snapshot = getApi("/api/analysis/snapshot?month=2024-07").get("data");
+        assertAmount(720_000_000L, snapshot.get("revenue"));
+        assertAmount(253_000_000L, snapshot.get("expense"));
+        assertAmount(467_000_000L, snapshot.get("netProfit"));
+        assertEquals(0, new BigDecimal("64.86").compareTo(snapshot.get("profitMargin").decimalValue()));
+        assertAmount(1_467_000_000L, snapshot.get("cashBalance"));
+    }
+
+    private void assertReportDetail(String title, String summary, List<Map<String, String>> metrics,
+                                    List<Map<String, String>> findings, List<Map<String, String>> recommendations,
+                                    List<Map<String, String>> risks) {
         assertThat(page.getByTestId("detail-title")).hasText(title);
         assertThat(page.getByTestId("detail-industry")).hasText("Kampus");
         assertThat(page.getByTestId("detail-report-type")).hasText("semester-review");
@@ -217,7 +228,6 @@ class CampusAnalysisReportTest extends PlaywrightTestBase {
                 recommendations.get(0).get("description"), recommendations.get(1).get("description")});
         assertThat(page.getByTestId("risks-section").locator("p.text-gray-800")).hasText(new String[]{
                 risks.get(0).get("description"), risks.get(1).get("description")});
-        takeManualScreenshot("analysis-reports/campus-detail");
     }
 
     // --- Helpers ---

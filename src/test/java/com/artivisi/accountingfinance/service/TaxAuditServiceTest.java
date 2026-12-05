@@ -43,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -175,19 +176,7 @@ class TaxAuditServiceTest {
         List<DocumentArchiveService.SearchHit> hits = archiveService.search(token, null, null, null);
         assertThat(hits).hasSize(1);
         ArchiveDocument a = archiveService.find(hits.getFirst().document().getId());
-        assertThat(a.getDocType()).isEqualTo(ArchiveDocumentType.FAKTUR_PAJAK);
-        assertThat(a.getSource()).isEqualTo(ArchiveSource.TAX_PORTAL);
-        assertThat(a.getDownloadedOn()).isEqualTo(LocalDate.of(2025, 1, 15));
-        assertThat(a.getDocYear()).isEqualTo(2020);
-        assertThat(a.getCounterparty()).isEqualTo("PT Sumber Makmur");
-        assertThat(a.getAmount()).isEqualByComparingTo("3500000");
-        assertThat(a.getTextStatus()).isEqualTo(TextExtractionStatus.EXTRACTED);
-        assertThat(a.getExtractedText()).contains(token).contains("Pembeli PT Sumber Makmur");
-        assertThat(a.getTransaction().getId()).isEqualTo(trx);
-        assertThat(a.getJournalEntry().getAccount().getAccountCode()).isEqualTo("5.1.05");
-        assertThat(a.getImportBatch().getId()).isEqualTo(result.batchId());
-        assertThat(a.getDocument().getOriginalFilename()).isEqualTo(token + ".pdf");
-        assertThat(a.getDocument().getChecksumSha256()).isEqualTo(sha(faktur));
+        assertImportedFakturMetadata(a, token, trx, result.batchId(), faktur);
         assertThat(hits.getFirst().excerpt()).contains("[" + token + "]");
 
         List<DocumentArchiveService.SearchHit> scans = archiveService.search("scan", 2020, ArchiveDocumentType.BANK_STATEMENT, ArchiveSource.BANK);
@@ -318,46 +307,11 @@ class TaxAuditServiceTest {
         TaxInquiryEntry disclosure = inquiryService.disclose(c.getId(), selection, LocalDate.of(2026, 1, 16), null, "test");
         assertThat(disclosure.getContent()).isEqualTo("2 dokumen diserahkan untuk permintaan 1, 2");
 
-        TaxInquiryService.CaseView view = inquiryService.view(c.getId());
-        assertThat(view.inquiryCase().getDeadline()).isEqualTo(LocalDate.of(2026, 2, 2));
-        assertThat(view.inquiryCase().getStatus()).isEqualTo(TaxInquiryStatus.RESPONDED);
-        assertThat(view.entries()).extracting(e -> e.entry().getEntryType()).containsExactly(TaxInquiryEntryType.REPLY,
-                TaxInquiryEntryType.CORRECTION, TaxInquiryEntryType.DEADLINE_CHANGE, TaxInquiryEntryType.STATUS_CHANGE,
-                TaxInquiryEntryType.DISCLOSURE);
-        assertThat(view.entries().getFirst().corrections()).extracting(TaxInquiryEntry::getContent)
-                .containsExactly("Nomor surat jawaban yang benar 02/2026");
-        assertThat(view.entries().getFirst().entry().getContent()).isEqualTo("Surat jawaban nomor 01/2026");
-        assertThat(view.entries().get(2).entry().getContent()).isEqualTo("Tenggat 2026-01-19 -> 2026-02-02: Perpanjangan disetujui");
-        assertThat(view.disclosures()).extracting(TaxInquiryDisclosure::getFilename, d -> d.getItem().getItemNo(),
-                        TaxInquiryDisclosure::getDisclosedOn, d -> d.getTransaction() != null ? d.getTransaction().getId() : null)
-                .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple("kontrak-" + token + ".pdf", 1, LocalDate.of(2026, 1, 16), trx),
-                        org.assertj.core.groups.Tuple.tuple("rk.pdf", 2, LocalDate.of(2026, 1, 16), null));
-        assertThat(view.disclosures().get(1).getArchiveDocument().getId()).isEqualTo(statement.getId());
+        assertCaseViewEntriesAndDisclosures(c, token, trx, statement);
 
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        inquiryService.exportDisclosure(c.getId(), disclosure.getId(), out);
-        Map<String, byte[]> files = ArchiveTestFiles.unzip(out.toByteArray());
-        String contractPath = "dokumen/1/" + contract.getId() + "-kontrak-" + token + ".pdf";
-        String statementPath = "dokumen/2/" + statement.getDocument().getId() + "-rk.pdf";
-        assertThat(files.keySet()).containsExactly("index.csv", contractPath, statementPath);
-        assertThat(sha(files.get(contractPath))).isEqualTo(contract.getChecksumSha256());
-        List<String> index = new String(files.get("index.csv"), StandardCharsets.UTF_8).lines().toList();
-        assertThat(index).containsExactly(
-                "no_permintaan,permintaan,file_zip,nama_asli,sha256,ukuran,asal,nomor_transaksi,tanggal_serah,surat",
-                "1,Rincian beban sewa," + contractPath + ",kontrak-" + token + ".pdf," + contract.getChecksumSha256() + ","
-                        + contract.getFileSize() + ",Lampiran transaksi," + number + ",2026-01-16,SP2DK S-" + token,
-                "2,Rekening koran 2020," + statementPath + ",rk.pdf," + statement.getDocument().getChecksumSha256() + ","
-                        + statement.getDocument().getFileSize() + ",\"Arsip Rekening Koran 2020 (Bank, diunduh 2025-03-01)\",,2026-01-16,SP2DK S-" + token);
-        assertThat(files).doesNotContainKey("dokumen/1/" + notGiven.getId() + "-internal-" + token + ".pdf");
+        assertDisclosureExportHasOnlySelectedFiles(c, disclosure, contract, notGiven, statement, token, number);
 
-        TaxAuditWorkspaceService.LedgerView ledger = workspaceService.ledger(trx, null);
-        assertThat(ledger.disclosures()).extracting(TaxInquiryDisclosure::getFilename).containsExactly("kontrak-" + token + ".pdf");
-        assertThat(ledger.filings()).extracting(f -> f.filing().getId()).contains(ppn.getId());
-        assertThat(ledger.cases()).extracting(TaxInquiryCase::getId).containsExactly(c.getId());
-        assertThat(inquiryService.candidates(List.of(number), null, null).stream()
-                .filter(cand -> cand.documentId().equals(contract.getId())).findFirst().orElseThrow().earlierDisclosures())
-                .extracting(d -> d.getInquiryCase().getId()).containsExactly(c.getId());
+        assertLedgerShowsDisclosureFilingAndCase(trx, token, ppn, c, contract, number);
 
         inquiryService.recordDecision(c.getId(), LocalDate.of(2026, 2, 10), "LHP2DK: penjelasan diterima", "test");
         TaxInquiryCase closed = inquiryService.find(c.getId());
@@ -410,6 +364,72 @@ class TaxAuditServiceTest {
         assertThat(ledger.evidence().missing()).containsExactly(EvidenceType.CONTRACT);
         assertThatThrownBy(() -> workspaceService.ledger(covered, line.getId()))
                 .hasMessage("Baris jurnal " + line.getId() + " bukan milik transaksi ini");
+    }
+
+    private void assertImportedFakturMetadata(ArchiveDocument a, String token, UUID trx, UUID batchId, byte[] faktur) {
+        assertThat(a.getDocType()).isEqualTo(ArchiveDocumentType.FAKTUR_PAJAK);
+        assertThat(a.getSource()).isEqualTo(ArchiveSource.TAX_PORTAL);
+        assertThat(a.getDownloadedOn()).isEqualTo(LocalDate.of(2025, 1, 15));
+        assertThat(a.getDocYear()).isEqualTo(2020);
+        assertThat(a.getCounterparty()).isEqualTo("PT Sumber Makmur");
+        assertThat(a.getAmount()).isEqualByComparingTo("3500000");
+        assertThat(a.getTextStatus()).isEqualTo(TextExtractionStatus.EXTRACTED);
+        assertThat(a.getExtractedText()).contains(token).contains("Pembeli PT Sumber Makmur");
+        assertThat(a.getTransaction().getId()).isEqualTo(trx);
+        assertThat(a.getJournalEntry().getAccount().getAccountCode()).isEqualTo("5.1.05");
+        assertThat(a.getImportBatch().getId()).isEqualTo(batchId);
+        assertThat(a.getDocument().getOriginalFilename()).isEqualTo(token + ".pdf");
+        assertThat(a.getDocument().getChecksumSha256()).isEqualTo(sha(faktur));
+    }
+
+    private void assertCaseViewEntriesAndDisclosures(TaxInquiryCase c, String token, UUID trx, ArchiveDocument statement) {
+        TaxInquiryService.CaseView view = inquiryService.view(c.getId());
+        assertThat(view.inquiryCase().getDeadline()).isEqualTo(LocalDate.of(2026, 2, 2));
+        assertThat(view.inquiryCase().getStatus()).isEqualTo(TaxInquiryStatus.RESPONDED);
+        assertThat(view.entries()).extracting(e -> e.entry().getEntryType()).containsExactly(TaxInquiryEntryType.REPLY,
+                TaxInquiryEntryType.CORRECTION, TaxInquiryEntryType.DEADLINE_CHANGE, TaxInquiryEntryType.STATUS_CHANGE,
+                TaxInquiryEntryType.DISCLOSURE);
+        assertThat(view.entries().getFirst().corrections()).extracting(TaxInquiryEntry::getContent)
+                .containsExactly("Nomor surat jawaban yang benar 02/2026");
+        assertThat(view.entries().getFirst().entry().getContent()).isEqualTo("Surat jawaban nomor 01/2026");
+        assertThat(view.entries().get(2).entry().getContent()).isEqualTo("Tenggat 2026-01-19 -> 2026-02-02: Perpanjangan disetujui");
+        assertThat(view.disclosures()).extracting(TaxInquiryDisclosure::getFilename, d -> d.getItem().getItemNo(),
+                        TaxInquiryDisclosure::getDisclosedOn, d -> d.getTransaction() != null ? d.getTransaction().getId() : null)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("kontrak-" + token + ".pdf", 1, LocalDate.of(2026, 1, 16), trx),
+                        org.assertj.core.groups.Tuple.tuple("rk.pdf", 2, LocalDate.of(2026, 1, 16), null));
+        assertThat(view.disclosures().get(1).getArchiveDocument().getId()).isEqualTo(statement.getId());
+    }
+
+    private void assertDisclosureExportHasOnlySelectedFiles(TaxInquiryCase c, TaxInquiryEntry disclosure, Document contract,
+                                                            Document notGiven, ArchiveDocument statement, String token,
+                                                            String number) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        inquiryService.exportDisclosure(c.getId(), disclosure.getId(), out);
+        Map<String, byte[]> files = ArchiveTestFiles.unzip(out.toByteArray());
+        String contractPath = "dokumen/1/" + contract.getId() + "-kontrak-" + token + ".pdf";
+        String statementPath = "dokumen/2/" + statement.getDocument().getId() + "-rk.pdf";
+        assertThat(files.keySet()).containsExactly("index.csv", contractPath, statementPath);
+        assertThat(sha(files.get(contractPath))).isEqualTo(contract.getChecksumSha256());
+        List<String> index = new String(files.get("index.csv"), StandardCharsets.UTF_8).lines().toList();
+        assertThat(index).containsExactly(
+                "no_permintaan,permintaan,file_zip,nama_asli,sha256,ukuran,asal,nomor_transaksi,tanggal_serah,surat",
+                "1,Rincian beban sewa," + contractPath + ",kontrak-" + token + ".pdf," + contract.getChecksumSha256() + ","
+                        + contract.getFileSize() + ",Lampiran transaksi," + number + ",2026-01-16,SP2DK S-" + token,
+                "2,Rekening koran 2020," + statementPath + ",rk.pdf," + statement.getDocument().getChecksumSha256() + ","
+                        + statement.getDocument().getFileSize() + ",\"Arsip Rekening Koran 2020 (Bank, diunduh 2025-03-01)\",,2026-01-16,SP2DK S-" + token);
+        assertThat(files).doesNotContainKey("dokumen/1/" + notGiven.getId() + "-internal-" + token + ".pdf");
+    }
+
+    private void assertLedgerShowsDisclosureFilingAndCase(UUID trx, String token, TaxFiling ppn, TaxInquiryCase c,
+                                                          Document contract, String number) {
+        TaxAuditWorkspaceService.LedgerView ledger = workspaceService.ledger(trx, null);
+        assertThat(ledger.disclosures()).extracting(TaxInquiryDisclosure::getFilename).containsExactly("kontrak-" + token + ".pdf");
+        assertThat(ledger.filings()).extracting(f -> f.filing().getId()).contains(ppn.getId());
+        assertThat(ledger.cases()).extracting(TaxInquiryCase::getId).containsExactly(c.getId());
+        assertThat(inquiryService.candidates(List.of(number), null, null).stream()
+                .filter(cand -> cand.documentId().equals(contract.getId())).findFirst().orElseThrow().earlierDisclosures())
+                .extracting(d -> d.getInquiryCase().getId()).containsExactly(c.getId());
     }
 
     // ==================== helpers ====================

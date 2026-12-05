@@ -62,36 +62,12 @@ class SeedPackFiscalAccountsTest {
 
         // Cash/bank membership is declared per row. The online-seller marketplace balances
         // are cash; receivables, prepaid expenses and input VAT never are.
-        Set<String> expectedCash = "online-seller".equals(pack)
-                ? Set.of("1.1.01", "1.1.02", "1.1.03", "1.1.04", "1.1.05", "1.1.06", "1.1.08")
-                : Set.of("1.1.01", "1.1.02", "1.1.03");
-        assertThat(rows).as("cash/bank rows in %s", pack).filteredOn(r -> "true".equals(r[CASH_BANK]))
-                .extracting(r -> r[CODE]).containsExactlyInAnyOrderElementsOf(expectedCash);
-        assertThat(rows).as("receivables, prepaid and input VAT are not cash in %s", pack)
-                .filteredOn(r -> Set.of("1.1.10", "1.1.15", "1.1.25", "1.1.26").contains(r[CODE]))
-                .allSatisfy(r -> assertThat(r[CASH_BANK]).isEqualTo("false"));
+        assertCashBankRows(rows, pack);
 
         // Self-test roles: only on leaf expense accounts; PPh 23 and 4(2) roles only on service accounts.
-        assertThat(rows).as("one OTHER_EXPENSE account in %s", pack).filteredOn(r -> "OTHER_EXPENSE".equals(r[10]))
-                .singleElement().satisfies(r -> assertThat(r[NAME]).isEqualTo("Beban Operasional Lainnya"));
-        assertThat(rows).as("SERVICE_PPH23 accounts in %s", pack).filteredOn(r -> "SERVICE_PPH23".equals(r[10]))
-                .isNotEmpty().allSatisfy(r -> assertThat(r[8]).isEqualTo("true"));
-        assertThat(rows).as("RENT_PPH42 accounts in %s", pack).filteredOn(r -> "RENT_PPH42".equals(r[10]))
-                .allSatisfy(r -> {
-                    assertThat(r[8]).isEqualTo("true");
-                    assertThat(r[NAME]).contains("Sewa");
-                })
-                .hasSize("campus".equals(pack) ? 0 : 1);
-        assertThat(rows).as("self-test roles on expense accounts only").filteredOn(r -> !r[10].isEmpty())
-                .allSatisfy(r -> assertThat(r[TYPE]).isEqualTo("EXPENSE"));
+        assertSelfTestRoles(rows, pack);
 
-        Set<String> parents = rows.stream().map(r -> r[PARENT]).collect(Collectors.toSet());
-        for (String[] r : rows) {
-            boolean leafExpense = "EXPENSE".equals(r[TYPE]) && !parents.contains(r[CODE]);
-            assertThat(r[TREATMENT].isEmpty()).as("fiscal_treatment of %s in %s", r[CODE], pack).isEqualTo(!leafExpense);
-            assertThat(r[8].isEmpty()).as("service_expense of %s in %s", r[CODE], pack).isEqualTo(!leafExpense);
-            assertThat(byCode).as("parent of %s", r[CODE]).matches(m -> r[PARENT].isEmpty() || m.containsKey(r[PARENT]));
-        }
+        assertLeafExpenseClassificationAndParents(rows, byCode, pack);
     }
 
     @ParameterizedTest
@@ -156,6 +132,42 @@ class SeedPackFiscalAccountsTest {
                 "Penghapusan Aset Tetap,1,,AKUM_PENYUSUTAN,DEBIT,accumulatedDepreciation,Hapus akumulasi penyusutan",
                 "Penghapusan Aset Tetap,2,,RUGI_PELEPASAN,DEBIT,lossOnDisposal,Rugi pelepasan aset",
                 "Penghapusan Aset Tetap,3,,ASET_TETAP,CREDIT,assetCost,Hapus nilai perolehan aset");
+    }
+
+    private void assertCashBankRows(List<String[]> rows, String pack) {
+        Set<String> expectedCash = "online-seller".equals(pack)
+                ? Set.of("1.1.01", "1.1.02", "1.1.03", "1.1.04", "1.1.05", "1.1.06", "1.1.08")
+                : Set.of("1.1.01", "1.1.02", "1.1.03");
+        assertThat(rows).as("cash/bank rows in %s", pack).filteredOn(r -> "true".equals(r[CASH_BANK]))
+                .extracting(r -> r[CODE]).containsExactlyInAnyOrderElementsOf(expectedCash);
+        assertThat(rows).as("receivables, prepaid and input VAT are not cash in %s", pack)
+                .filteredOn(r -> Set.of("1.1.10", "1.1.15", "1.1.25", "1.1.26").contains(r[CODE]))
+                .allSatisfy(r -> assertThat(r[CASH_BANK]).isEqualTo("false"));
+    }
+
+    private void assertSelfTestRoles(List<String[]> rows, String pack) {
+        assertThat(rows).as("one OTHER_EXPENSE account in %s", pack).filteredOn(r -> "OTHER_EXPENSE".equals(r[10]))
+                .singleElement().satisfies(r -> assertThat(r[NAME]).isEqualTo("Beban Operasional Lainnya"));
+        assertThat(rows).as("SERVICE_PPH23 accounts in %s", pack).filteredOn(r -> "SERVICE_PPH23".equals(r[10]))
+                .isNotEmpty().allSatisfy(r -> assertThat(r[8]).isEqualTo("true"));
+        assertThat(rows).as("RENT_PPH42 accounts in %s", pack).filteredOn(r -> "RENT_PPH42".equals(r[10]))
+                .allSatisfy(r -> {
+                    assertThat(r[8]).isEqualTo("true");
+                    assertThat(r[NAME]).contains("Sewa");
+                })
+                .hasSize("campus".equals(pack) ? 0 : 1);
+        assertThat(rows).as("self-test roles on expense accounts only").filteredOn(r -> !r[10].isEmpty())
+                .allSatisfy(r -> assertThat(r[TYPE]).isEqualTo("EXPENSE"));
+    }
+
+    private void assertLeafExpenseClassificationAndParents(List<String[]> rows, Map<String, String[]> byCode, String pack) {
+        Set<String> parents = rows.stream().map(r -> r[PARENT]).collect(Collectors.toSet());
+        for (String[] r : rows) {
+            boolean leafExpense = "EXPENSE".equals(r[TYPE]) && !parents.contains(r[CODE]);
+            assertThat(r[TREATMENT].isEmpty()).as("fiscal_treatment of %s in %s", r[CODE], pack).isEqualTo(!leafExpense);
+            assertThat(r[8].isEmpty()).as("service_expense of %s in %s", r[CODE], pack).isEqualTo(!leafExpense);
+            assertThat(byCode).as("parent of %s", r[CODE]).matches(m -> r[PARENT].isEmpty() || m.containsKey(r[PARENT]));
+        }
     }
 
     private void assertAccount(Map<String, String[]> byCode, String code, String name, String type, String treatment) {

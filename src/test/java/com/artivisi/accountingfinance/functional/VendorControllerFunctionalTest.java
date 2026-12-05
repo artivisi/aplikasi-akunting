@@ -184,22 +184,7 @@ class VendorControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals(baseUrl() + "/vendors/" + code, page.url());
         assertThat(page.locator("[data-testid='flash-success']")).hasText("Vendor berhasil dibuat");
 
-        Vendor saved = vendorRepository.findByCode(code)
-                .orElseThrow(() -> new AssertionError("Vendor not persisted: " + code));
-        assertEquals(name, saved.getName());
-        assertEquals("Andi Wijaya", saved.getContactPerson());
-        assertEquals("andi@pemasok.example.com", saved.getEmail());
-        assertEquals("021-5550123", saved.getPhone());
-        assertEquals(45, saved.getPaymentTermDays());
-        assertEquals("Jl. Sudirman No. 1 Jakarta", saved.getAddress());
-        assertEquals("01.234.567.8-901.000", saved.getNpwp());
-        assertEquals("0123456789012345000000", saved.getNitku());
-        assertEquals("Bank BCA", saved.getBankName());
-        assertEquals("1234567890", saved.getBankAccountNumber());
-        assertEquals(name, saved.getBankAccountName());
-        assertEquals("Pemasok server", saved.getNotes());
-        assertTrue(saved.getActive());
-        assertEquals(expense.getId(), vendorService.findByCode(code).getDefaultExpenseAccount().getId());
+        assertVendorPersistedWithAllFields(code, name, expense);
 
         Locator detail = page.locator("[data-testid='vendor-detail']");
         assertThat(detail.locator("h2")).hasText(name);
@@ -220,6 +205,25 @@ class VendorControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(detail.locator("a:text-is('Edit')")).hasAttribute("href", "/vendors/" + code + "/edit");
         assertThat(page.locator("#form-deactivate")).hasCount(1);
         assertThat(page.locator("#form-activate")).hasCount(0);
+    }
+
+    private void assertVendorPersistedWithAllFields(String code, String name, ChartOfAccount expense) {
+        Vendor saved = vendorRepository.findByCode(code)
+                .orElseThrow(() -> new AssertionError("Vendor not persisted: " + code));
+        assertEquals(name, saved.getName());
+        assertEquals("Andi Wijaya", saved.getContactPerson());
+        assertEquals("andi@pemasok.example.com", saved.getEmail());
+        assertEquals("021-5550123", saved.getPhone());
+        assertEquals(45, saved.getPaymentTermDays());
+        assertEquals("Jl. Sudirman No. 1 Jakarta", saved.getAddress());
+        assertEquals("01.234.567.8-901.000", saved.getNpwp());
+        assertEquals("0123456789012345000000", saved.getNitku());
+        assertEquals("Bank BCA", saved.getBankName());
+        assertEquals("1234567890", saved.getBankAccountNumber());
+        assertEquals(name, saved.getBankAccountName());
+        assertEquals("Pemasok server", saved.getNotes());
+        assertTrue(saved.getActive());
+        assertEquals(expense.getId(), vendorService.findByCode(code).getDefaultExpenseAccount().getId());
     }
 
     @Test

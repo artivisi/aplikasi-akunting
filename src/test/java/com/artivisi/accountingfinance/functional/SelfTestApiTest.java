@@ -73,6 +73,21 @@ class SelfTestApiTest extends PlaywrightTestBase {
         JsonNode report = read(get(PATH + "?year=" + YEAR), 200);
         assertThat(report.get("year").asInt()).isEqualTo(YEAR);
         assertThat(report.get("unitemisedThreshold").decimalValue()).isEqualByComparingTo("5000000");
+        assertReportLines(report);
+
+        JsonNode trace = read(get(PATH + "/trace?year=" + YEAR + "&line=SERVICE_VS_PPH23_DPP&month=0"), 200);
+        assertServiceTrace(trace, fee);
+
+        JsonNode revenueTrace = read(get(PATH + "/trace?year=" + YEAR + "&line=REVENUE_VS_PPN_DPP&month=2"), 200);
+        assertThat(revenueTrace.get("bookRows")).singleElement()
+                .satisfies(r -> assertThat(r.get("transactionId").asText()).isEqualTo(revenue.toString()));
+
+        assertThat(get(PATH + "/trace?year=" + YEAR + "&line=CAPITAL_MOVEMENT&month=3").status()).isEqualTo(400);
+        assertThat(get(PATH + "/trace?year=" + YEAR + "&line=NOPE&month=0").status()).isEqualTo(400);
+        assertThat(get(PATH).status()).isEqualTo(400);
+    }
+
+    private void assertReportLines(JsonNode report) {
         JsonNode february = row(report, "REVENUE_VS_PPN_DPP", 2);
         assertThat(february.get("bookFigure").decimalValue()).isEqualByComparingTo("2000000");
         assertThat(february.get("taxFigure").decimalValue()).isEqualByComparingTo("0");
@@ -85,8 +100,9 @@ class SelfTestApiTest extends PlaywrightTestBase {
         assertThat(serviceRow.get("explainedBy").asText()).isEqualTo("admin");
         assertThat(row(report, "CAPITAL_MOVEMENT", 0).get("taxFigure").isNull()).isTrue();
         assertThat(row(report, "RENT_VS_PPH42_DPP", 0).get("status").asText()).isEqualTo("NO_ACTIVITY");
+    }
 
-        JsonNode trace = read(get(PATH + "/trace?year=" + YEAR + "&line=SERVICE_VS_PPH23_DPP&month=0"), 200);
+    private void assertServiceTrace(JsonNode trace, UUID fee) {
         assertThat(trace.get("bookFigure").decimalValue()).isEqualByComparingTo("3000000");
         assertThat(trace.get("bookRows")).hasSize(1);
         JsonNode line = trace.get("bookRows").get(0);
@@ -95,14 +111,6 @@ class SelfTestApiTest extends PlaywrightTestBase {
         assertThat(line.get("accountCode").asText()).isEqualTo("5.1.22");
         assertThat(line.get("referenceId").asText()).isNotBlank();
         assertThat(trace.get("taxRows")).isEmpty();
-
-        JsonNode revenueTrace = read(get(PATH + "/trace?year=" + YEAR + "&line=REVENUE_VS_PPN_DPP&month=2"), 200);
-        assertThat(revenueTrace.get("bookRows")).singleElement()
-                .satisfies(r -> assertThat(r.get("transactionId").asText()).isEqualTo(revenue.toString()));
-
-        assertThat(get(PATH + "/trace?year=" + YEAR + "&line=CAPITAL_MOVEMENT&month=3").status()).isEqualTo(400);
-        assertThat(get(PATH + "/trace?year=" + YEAR + "&line=NOPE&month=0").status()).isEqualTo(400);
-        assertThat(get(PATH).status()).isEqualTo(400);
     }
 
     private JsonNode row(JsonNode report, String line, int month) {

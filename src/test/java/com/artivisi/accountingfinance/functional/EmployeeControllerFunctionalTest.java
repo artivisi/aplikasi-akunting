@@ -296,6 +296,17 @@ class EmployeeControllerFunctionalTest extends PlaywrightTestBase {
 
         Employee saved = employeeRepository.findByEmployeeId(employeeId)
                 .orElseThrow(() -> new AssertionError("Employee not persisted: " + employeeId));
+        assertSavedContactAndIdentity(saved, user, name, email, nik, npwp);
+        assertSavedEmploymentAndPayment(saved, employeeId, name, bankAccount, bpjsKes, bpjsTk);
+
+        assertStoredEncrypted(employeeId, Map.of("nik_ktp", nik, "npwp", npwp, "bank_account_number", bankAccount,
+                "bpjs_kesehatan_number", bpjsKes, "bpjs_ketenagakerjaan_number", bpjsTk));
+
+        assertDetailProfile(user, employeeId, name, email);
+        assertDetailMaskedIdentifiers(employeeId, name, nik, npwp, bankAccount, bpjsKes, bpjsTk);
+    }
+
+    private void assertSavedContactAndIdentity(Employee saved, User user, String name, String email, String nik, String npwp) {
         assertEquals(name, saved.getName());
         assertEquals(email, saved.getEmail());
         assertEquals("081234567890", saved.getPhone());
@@ -303,6 +314,10 @@ class EmployeeControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals(user.getId(), saved.getUser().getId());
         assertEquals(nik, saved.getNikKtp());
         assertEquals(npwp, saved.getNpwp());
+    }
+
+    private void assertSavedEmploymentAndPayment(Employee saved, String employeeId, String name, String bankAccount,
+            String bpjsKes, String bpjsTk) {
         assertEquals(PtkpStatus.K_2, saved.getPtkpStatus());
         assertEquals(HIRE_DATE, saved.getHireDate());
         assertNull(saved.getResignDate());
@@ -317,10 +332,9 @@ class EmployeeControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals(bpjsTk, saved.getBpjsKetenagakerjaanNumber());
         assertEquals("Catatan " + employeeId, saved.getNotes());
         assertTrue(saved.getActive());
+    }
 
-        assertStoredEncrypted(employeeId, Map.of("nik_ktp", nik, "npwp", npwp, "bank_account_number", bankAccount,
-                "bpjs_kesehatan_number", bpjsKes, "bpjs_ketenagakerjaan_number", bpjsTk));
-
+    private void assertDetailProfile(User user, String employeeId, String name, String email) {
         Locator detail = page.locator("[data-testid='employee-detail']");
         assertThat(detail.locator("h2")).hasText(name);
         assertThat(detail.locator("[data-testid='employee-id']")).hasText(employeeId);
@@ -338,6 +352,11 @@ class EmployeeControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(infoValue("Departemen")).hasText("Engineering");
         assertThat(infoValue("Status PTKP")).hasText("K/2 - Kawin 2 tanggungan");
         assertThat(infoValue("PTKP Tahunan")).hasText("67,500,000");
+    }
+
+    private void assertDetailMaskedIdentifiers(String employeeId, String name, String nik, String npwp, String bankAccount,
+            String bpjsKes, String bpjsTk) {
+        Locator detail = page.locator("[data-testid='employee-detail']");
         assertThat(infoValue("NIK KTP")).hasText(mask(nik, 4, 4));
         assertThat(infoValue("NPWP")).hasText(mask(npwp, 4, 3));
         assertThat(infoValue("Bank")).hasText("BCA");

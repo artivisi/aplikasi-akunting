@@ -147,11 +147,19 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/reports/stock-balance/print?categoryId=" + f.category.getId());
         waitForPageLoad();
+        assertStockBalancePrint(f);
+
+        assertStockBalanceExports(f);
+    }
+
+    private void assertStockBalancePrint(Fixture f) {
         assertThat(page.locator("h1")).hasText("LAPORAN SALDO STOK");
         assertThat(page.locator("tbody tr").nth(1).locator("td")).hasText(new String[]{"2", f.fifo.getCode(),
                 f.fifo.getName(), f.category.getName(), "5.00", "pcs", "8,000", "40,000", "Stok Rendah"});
         assertThat(page.locator("tfoot td")).hasText(new String[]{"Total:", "128,000", ""});
+    }
 
+    private void assertStockBalanceExports(Fixture f) {
         String stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
         String pdf = pdfText(export("/inventory/reports/stock-balance/export/pdf?categoryId=" + f.category.getId(),
                 "application/pdf", "saldo-stok-" + stamp + ".pdf"));
@@ -188,26 +196,7 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.locator("section p.text-gray-600")).hasText("Periode 01 Mar 2049 - 31 Mar 2049");
-        Locator rows = page.locator("#report-table tbody tr");
-        assertThat(rows).hasCount(10);
-        assertThat(rows.nth(0).locator("td")).hasText(new String[]{"02/03/2049", f.average.getCode(),
-                f.average.getName(), "Pembelian", "10.00", "10,000", "100,000", "BELI-A1", "10.00"});
-        assertThat(rows.nth(1).locator("td")).hasText(new String[]{"02/03/2049", f.inactive.getCode(),
-                f.inactive.getName(), "Pembelian", "3.00", "1,000", "3,000", "BELI-C1", "3.00"});
-        assertThat(rows.nth(5).locator("td")).hasText(new String[]{"05/03/2049", f.fifo.getCode(),
-                f.fifo.getName(), "Pembelian", "6.00", "8,000", "48,000", "BELI-B2", "10.00"});
-        assertThat(rows.nth(6).locator("td")).hasText(new String[]{"06/03/2049", f.average.getCode(),
-                f.average.getName(), "Penjualan", "6.00", "11,000", "66,000", "JUAL-A1", "9.00"});
-        assertThat(rows.nth(7).locator("td")).hasText(new String[]{"07/03/2049", f.fifo.getCode(),
-                f.fifo.getName(), "Penjualan", "5.00", "7,200", "36,000", "JUAL-B1", "5.00"});
-        assertThat(rows.nth(8).locator("td")).hasText(new String[]{"08/03/2049", f.average.getCode(),
-                f.average.getName(), "Penyesuaian Keluar", "1.00", "11,000", "11,000", "ADJ-A1", "8.00"});
-        assertThat(rows.nth(9).locator("td")).hasText(new String[]{"09/03/2049", f.soldOut.getCode(),
-                f.soldOut.getName(), "Penjualan", "2.00", "3,000", "6,000", "JUAL-D1", "0.00"});
-        assertThat(summary("Total Transaksi")).hasText("10");
-        assertThat(summary("Total Masuk")).hasText("Rp 250,000");
-        assertThat(summary("Total Keluar")).hasText("Rp 119,000");
-        assertThat(summary("Selisih")).hasText("Rp 131,000");
+        assertMarchCategoryMovements(f);
 
         page.locator("#start-date").fill("2049-03-04");
         page.locator("#end-date").fill("2049-03-06");
@@ -232,6 +221,33 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("h1")).hasText("LAPORAN MUTASI STOK");
         assertThat(page.locator("tbody tr")).hasCount(10);
 
+        assertStockMovementExports(f, categoryQuery);
+    }
+
+    private void assertMarchCategoryMovements(Fixture f) {
+        Locator rows = page.locator("#report-table tbody tr");
+        assertThat(rows).hasCount(10);
+        assertThat(rows.nth(0).locator("td")).hasText(new String[]{"02/03/2049", f.average.getCode(),
+                f.average.getName(), "Pembelian", "10.00", "10,000", "100,000", "BELI-A1", "10.00"});
+        assertThat(rows.nth(1).locator("td")).hasText(new String[]{"02/03/2049", f.inactive.getCode(),
+                f.inactive.getName(), "Pembelian", "3.00", "1,000", "3,000", "BELI-C1", "3.00"});
+        assertThat(rows.nth(5).locator("td")).hasText(new String[]{"05/03/2049", f.fifo.getCode(),
+                f.fifo.getName(), "Pembelian", "6.00", "8,000", "48,000", "BELI-B2", "10.00"});
+        assertThat(rows.nth(6).locator("td")).hasText(new String[]{"06/03/2049", f.average.getCode(),
+                f.average.getName(), "Penjualan", "6.00", "11,000", "66,000", "JUAL-A1", "9.00"});
+        assertThat(rows.nth(7).locator("td")).hasText(new String[]{"07/03/2049", f.fifo.getCode(),
+                f.fifo.getName(), "Penjualan", "5.00", "7,200", "36,000", "JUAL-B1", "5.00"});
+        assertThat(rows.nth(8).locator("td")).hasText(new String[]{"08/03/2049", f.average.getCode(),
+                f.average.getName(), "Penyesuaian Keluar", "1.00", "11,000", "11,000", "ADJ-A1", "8.00"});
+        assertThat(rows.nth(9).locator("td")).hasText(new String[]{"09/03/2049", f.soldOut.getCode(),
+                f.soldOut.getName(), "Penjualan", "2.00", "3,000", "6,000", "JUAL-D1", "0.00"});
+        assertThat(summary("Total Transaksi")).hasText("10");
+        assertThat(summary("Total Masuk")).hasText("Rp 250,000");
+        assertThat(summary("Total Keluar")).hasText("Rp 119,000");
+        assertThat(summary("Selisih")).hasText("Rp 131,000");
+    }
+
+    private void assertStockMovementExports(Fixture f, String categoryQuery) {
         String pdf = pdfText(export("/inventory/reports/stock-movement/export/pdf?" + categoryQuery,
                 "application/pdf", "mutasi-stok-20490301-20490331.pdf"));
         assertTrue(pdf.contains("LAPORAN MUTASI STOK"), pdf);

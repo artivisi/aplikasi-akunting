@@ -341,19 +341,7 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         assertThat(page.locator("#total-expense")).hasText("(9.300.000)");
         assertThat(page.locator("#commercial-net-income")).hasText("42.700.000");
 
-        Locator adjustments = page.locator("#adjustment-items tr");
-        assertThat(adjustments).hasCount(2);
-        assertThat(adjustments.nth(0)).containsText("Beban jamuan tanpa daftar nominatif");
-        assertThat(adjustments.nth(0)).containsText("Beda Tetap");
-        assertThat(adjustments.nth(0)).containsText("Koreksi Positif");
-        assertThat(adjustments.nth(0)).containsText("1.500.000");
-        assertThat(adjustments.nth(1)).containsText("Selisih penyusutan fiskal");
-        assertThat(adjustments.nth(1)).containsText("Beda Waktu");
-        assertThat(adjustments.nth(1)).containsText("Koreksi Negatif");
-        assertThat(adjustments.nth(1)).containsText("(500.000)");
-        assertThat(page.locator("#total-positive")).hasText("1.500.000");
-        assertThat(page.locator("#total-negative")).hasText("(500.000)");
-        assertThat(page.locator("#net-adjustment")).hasText("1.000.000");
+        assertYearAdjustmentRows();
 
         assertThat(page.locator("#pkp")).hasText("43.700.000");
         assertThat(page.locator("#calculation-method")).hasText("Fasilitas Pasal 31E penuh (omset < 4,8M)");
@@ -367,17 +355,36 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         String pdf = pdfText(download("#btn-export-pdf", "application/pdf", "rekonsiliasi-fiskal-" + YEAR + ".pdf"));
         assertThat(pdf).contains("REKONSILIASI FISKAL", "52.000.000", "42.700.000", "43.700.000", "4.807.000", "4.307.000");
         try (Workbook workbook = workbook(download("#btn-export-excel", XLSX, "rekonsiliasi-fiskal-" + YEAR + ".xlsx"))) {
-            Sheet sheet = workbook.getSheetAt(0);
-            assertThat(rowStartingWith(sheet, "Pendapatan").getCell(1).getNumericCellValue()).isEqualTo(52_000_000d);
-            assertThat(rowStartingWith(sheet, "Beban").getCell(1).getNumericCellValue()).isEqualTo(-9_300_000d);
-            assertThat(rowStartingWith(sheet, "Beban jamuan tanpa daftar nominatif (Beda Tetap, Koreksi Positif)")
-                    .getCell(1).getNumericCellValue()).isEqualTo(1_500_000d);
-            assertThat(rowStartingWith(sheet, "Penghasilan Kena Pajak (PKP)").getCell(1).getNumericCellValue()).isEqualTo(43_700_000d);
-            assertThat(rowStartingWith(sheet, "PPh Badan Terutang").getCell(1).getNumericCellValue()).isEqualTo(4_807_000d);
-            assertThat(rowStartingWith(sheet, "Kredit Pajak PPh 23").getCell(1).getNumericCellValue()).isEqualTo(-200_000d);
-            assertThat(rowStartingWith(sheet, "Kredit Pajak PPh 25").getCell(1).getNumericCellValue()).isEqualTo(-300_000d);
-            assertThat(rowStartingWith(sheet, "PPh Pasal 29 (Kurang/Lebih Bayar)").getCell(1).getNumericCellValue()).isEqualTo(4_307_000d);
+            assertRekonsiliasiSheet(workbook.getSheetAt(0));
         }
+    }
+
+    private void assertYearAdjustmentRows() {
+        Locator adjustments = page.locator("#adjustment-items tr");
+        assertThat(adjustments).hasCount(2);
+        assertThat(adjustments.nth(0)).containsText("Beban jamuan tanpa daftar nominatif");
+        assertThat(adjustments.nth(0)).containsText("Beda Tetap");
+        assertThat(adjustments.nth(0)).containsText("Koreksi Positif");
+        assertThat(adjustments.nth(0)).containsText("1.500.000");
+        assertThat(adjustments.nth(1)).containsText("Selisih penyusutan fiskal");
+        assertThat(adjustments.nth(1)).containsText("Beda Waktu");
+        assertThat(adjustments.nth(1)).containsText("Koreksi Negatif");
+        assertThat(adjustments.nth(1)).containsText("(500.000)");
+        assertThat(page.locator("#total-positive")).hasText("1.500.000");
+        assertThat(page.locator("#total-negative")).hasText("(500.000)");
+        assertThat(page.locator("#net-adjustment")).hasText("1.000.000");
+    }
+
+    private void assertRekonsiliasiSheet(Sheet sheet) {
+        assertThat(rowStartingWith(sheet, "Pendapatan").getCell(1).getNumericCellValue()).isEqualTo(52_000_000d);
+        assertThat(rowStartingWith(sheet, "Beban").getCell(1).getNumericCellValue()).isEqualTo(-9_300_000d);
+        assertThat(rowStartingWith(sheet, "Beban jamuan tanpa daftar nominatif (Beda Tetap, Koreksi Positif)")
+                .getCell(1).getNumericCellValue()).isEqualTo(1_500_000d);
+        assertThat(rowStartingWith(sheet, "Penghasilan Kena Pajak (PKP)").getCell(1).getNumericCellValue()).isEqualTo(43_700_000d);
+        assertThat(rowStartingWith(sheet, "PPh Badan Terutang").getCell(1).getNumericCellValue()).isEqualTo(4_807_000d);
+        assertThat(rowStartingWith(sheet, "Kredit Pajak PPh 23").getCell(1).getNumericCellValue()).isEqualTo(-200_000d);
+        assertThat(rowStartingWith(sheet, "Kredit Pajak PPh 25").getCell(1).getNumericCellValue()).isEqualTo(-300_000d);
+        assertThat(rowStartingWith(sheet, "PPh Pasal 29 (Kurang/Lebih Bayar)").getCell(1).getNumericCellValue()).isEqualTo(4_307_000d);
     }
 
     @Test

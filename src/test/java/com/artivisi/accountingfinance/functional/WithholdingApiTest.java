@@ -63,26 +63,11 @@ class WithholdingApiTest extends PlaywrightTestBase {
     @DisplayName("Lifecycle: payee, draft payment, post, masa status, deposit, BP21 export; NIK is masked")
     void lifecycle() throws Exception {
         String code = "API-" + UUID.randomUUID().toString().substring(0, 8);
-        Map<String, Object> payee = new HashMap<>(Map.of("code", code, "name", "Freelancer " + code, "payeeType", "ORANG_PRIBADI",
-                "defaultWithholding", "PPH_21_BUKAN_PEGAWAI", "defaultTaxObjectCode", "21-100-20", "nik", "3174012345678901"));
-        JsonNode created = json(api.post("/api/withholding/payees", withBody(payee)), 201);
-        String payeeId = created.get("id").asText();
-        assertThat(created.get("nikMasked").asText()).isEqualTo("****8901");
-        assertThat(created.has("nik")).isFalse();
-        assertThat(created.get("hasTaxId").asBoolean()).isTrue();
-        assertThat(api.get("/api/withholding/payees", auth()).text()).contains(code).doesNotContain("3174012345678901");
+        String payeeId = createPayeeWithMaskedNik(code);
 
-        JsonNode payment = json(api.post("/api/withholding/payments", withBody(paymentBody(payeeId, 3, 100000000))), 201);
-        assertThat(payment.get("transactionStatus").asText()).isEqualTo("DRAFT");
-        assertAmount(payment, "grossAmount", "100000000");
-        assertAmount(payment, "dppAmount", "50000000");
-        assertAmount(payment, "taxAmount", "2500000");
-        assertAmount(payment, "netAmount", "97500000");
-        String paymentId = payment.get("id").asText();
+        String paymentId = createDraftPayment(payeeId);
 
-        JsonNode second = json(api.post("/api/withholding/payments", withBody(paymentBody(payeeId, 3, 100000000))), 201);
-        assertAmount(second, "taxAmount", "2500000");  // taxed on its own gross, not on top of the first
-        assertThat(api.delete("/api/withholding/payments/" + second.get("id").asText(), auth()).status()).isEqualTo(204);
+        assertSecondPaymentTaxedOnOwnGross(payeeId);
 
         JsonNode beforePost = status(3);
         assertAmount(beforePost, "withheld", "0");
@@ -103,6 +88,40 @@ class WithholdingApiTest extends PlaywrightTestBase {
         assertThat(json(api.get("/api/withholding/masa-status?year=" + YEAR + "&month=3&asOf=" + YEAR + "-04-16", auth()), 200)
                 .get(0).get("status").asText()).isEqualTo("OVERDUE");
 
+        depositAndAssertSettled();
+
+        assertBp21Export(code);
+    }
+
+    private String createPayeeWithMaskedNik(String code) throws Exception {
+        Map<String, Object> payee = new HashMap<>(Map.of("code", code, "name", "Freelancer " + code, "payeeType", "ORANG_PRIBADI",
+                "defaultWithholding", "PPH_21_BUKAN_PEGAWAI", "defaultTaxObjectCode", "21-100-20", "nik", "3174012345678901"));
+        JsonNode created = json(api.post("/api/withholding/payees", withBody(payee)), 201);
+        String payeeId = created.get("id").asText();
+        assertThat(created.get("nikMasked").asText()).isEqualTo("****8901");
+        assertThat(created.has("nik")).isFalse();
+        assertThat(created.get("hasTaxId").asBoolean()).isTrue();
+        assertThat(api.get("/api/withholding/payees", auth()).text()).contains(code).doesNotContain("3174012345678901");
+        return payeeId;
+    }
+
+    private String createDraftPayment(String payeeId) throws Exception {
+        JsonNode payment = json(api.post("/api/withholding/payments", withBody(paymentBody(payeeId, 3, 100000000))), 201);
+        assertThat(payment.get("transactionStatus").asText()).isEqualTo("DRAFT");
+        assertAmount(payment, "grossAmount", "100000000");
+        assertAmount(payment, "dppAmount", "50000000");
+        assertAmount(payment, "taxAmount", "2500000");
+        assertAmount(payment, "netAmount", "97500000");
+        return payment.get("id").asText();
+    }
+
+    private void assertSecondPaymentTaxedOnOwnGross(String payeeId) throws Exception {
+        JsonNode second = json(api.post("/api/withholding/payments", withBody(paymentBody(payeeId, 3, 100000000))), 201);
+        assertAmount(second, "taxAmount", "2500000");  // taxed on its own gross, not on top of the first
+        assertThat(api.delete("/api/withholding/payments/" + second.get("id").asText(), auth()).status()).isEqualTo(204);
+    }
+
+    private void depositAndAssertSettled() throws Exception {
         Map<String, Object> deposit = Map.of("treatment", "PPH_21_BUKAN_PEGAWAI", "year", YEAR, "month", 3, "amount", 2500000,
                 "depositDate", YEAR + "-04-10", "bankAccountId", accountId("1.1.02"), "ntpn", "NTPN-1");
         JsonNode draftDeposit = json(api.post("/api/withholding/deposits", withBody(deposit)), 201);
@@ -114,7 +133,9 @@ class WithholdingApiTest extends PlaywrightTestBase {
         assertAmount(settled, "deposited", "2500000");
         assertAmount(settled, "outstanding", "0");
         assertThat(settled.get("status").asText()).isEqualTo("ON_TIME");
+    }
 
+    private void assertBp21Export(String code) throws Exception {
         APIResponse export = api.get("/api/tax-export/bp21?startMonth=" + YEAR + "-03&endMonth=" + YEAR + "-03", auth());
         assertThat(export.status()).isEqualTo(200);
         try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(export.body()))) {

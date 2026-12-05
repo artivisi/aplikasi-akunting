@@ -228,12 +228,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#debit-count")).containsText("1");
         assertThat(page.locator("#credit-count")).containsText("1");
 
-        assertThat(page.locator("[data-testid='semantic-description']"))
-                .hasText(template.getSemanticDescription());
-        assertThat(page.locator("[data-testid='keywords-badges'] span")).hasCount(template.getKeywords().length);
-        assertThat(page.locator("[data-testid='keywords-badges']")).containsText("konsultasi");
-        assertThat(page.locator("[data-testid='example-merchants-badges']")).containsText("PT Client A");
-        assertThat(page.locator("[data-testid='amount-range']")).hasText("Rp 5.000.000 - Rp 500.000.000");
+        assertAiMetadataSection(template);
 
         assertThat(page.locator("#btn-edit")).hasAttribute("href", "/templates/" + template.getId() + "/edit");
         assertThat(page.locator("#btn-duplicate")).hasAttribute("href", "/templates/" + template.getId() + "/duplicate");
@@ -243,6 +238,15 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
 
         page.locator("[data-testid='metadata-ai-card']").scrollIntoViewIfNeeded();
         takeManualScreenshot("service/templates-metadata-detail");
+    }
+
+    private void assertAiMetadataSection(JournalTemplate template) {
+        assertThat(page.locator("[data-testid='semantic-description']"))
+                .hasText(template.getSemanticDescription());
+        assertThat(page.locator("[data-testid='keywords-badges'] span")).hasCount(template.getKeywords().length);
+        assertThat(page.locator("[data-testid='keywords-badges']")).containsText("konsultasi");
+        assertThat(page.locator("[data-testid='example-merchants-badges']")).containsText("PT Client A");
+        assertThat(page.locator("[data-testid='amount-range']")).hasText("Rp 5.000.000 - Rp 500.000.000");
     }
 
     // ==================== CREATE ====================
@@ -289,6 +293,16 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         JournalTemplate saved = currentByName(name);
         assertEquals(baseUrl() + "/templates/" + saved.getId(), page.url());
         assertThat(page.locator("[data-testid='flash-success']")).hasText("Template berhasil dibuat");
+        assertSavedExpenseTemplate(saved, name);
+
+        Locator lines = page.locator("[data-testid='template-line']");
+        assertThat(lines).hasCount(3);
+        assertThat(lines.nth(2)).containsText("Hutang PPh");
+        assertThat(lines.nth(2)).containsText("Dipilih saat input transaksi");
+        assertThat(lines.nth(2).locator("code")).hasText("amount * 0.1");
+    }
+
+    private void assertSavedExpenseTemplate(JournalTemplate saved, String name) {
         assertEquals(TemplateCategory.EXPENSE, saved.getCategory());
         assertEquals(CashFlowCategory.OPERATING, saved.getCashFlowCategory());
         assertEquals(TemplateType.SIMPLE, saved.getTemplateType());
@@ -301,12 +315,6 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
                 "1.1.02|CREDIT|amount * 0.9",
                 "-|CREDIT|amount * 0.1");
         assertEquals("Hutang PPh", saved.getLines().get(2).getAccountHint());
-
-        Locator lines = page.locator("[data-testid='template-line']");
-        assertThat(lines).hasCount(3);
-        assertThat(lines.nth(2)).containsText("Hutang PPh");
-        assertThat(lines.nth(2)).containsText("Dipilih saat input transaksi");
-        assertThat(lines.nth(2).locator("code")).hasText("amount * 0.1");
     }
 
     @Test

@@ -139,6 +139,10 @@ class AmortizationControllerFunctionalTest extends PlaywrightTestBase {
                 .containsExactly("3333333.33", "3333333.33", "3333333.34");
         assertThat(entries).extracting(AmortizationEntry::getStatus).containsOnly(AmortizationEntryStatus.PENDING);
 
+        assertMonthlyScheduleDetailPage(name, code, entries);
+    }
+
+    private void assertMonthlyScheduleDetailPage(String name, String code, List<AmortizationEntry> entries) {
         var detail = page.getByTestId("amortization-detail");
         assertThat(detail).containsText(name);
         assertThat(detail).containsText(code);

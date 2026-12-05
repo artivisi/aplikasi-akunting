@@ -99,19 +99,7 @@ class EvidenceApiTest extends PlaywrightTestBase {
         posted(expense(LocalDate.of(2193, 1, 7), "Listrik pos jaga", "100000"));
         String gapNumber = transactionRepository.findById(gap).orElseThrow().getTransactionNumber();
 
-        JsonNode requirements = read(get(PATH + "/requirements"), 200);
-        JsonNode mine = null;
-        for (JsonNode r : requirements) {
-            if (r.get("id").asText().equals(rule.getId().toString())) {
-                mine = r;
-            }
-        }
-        assertThat(mine).isNotNull();
-        assertThat(mine.get("evidenceType").asText()).isEqualTo("PROOF_OF_PAYMENT");
-        assertThat(mine.get("accountCode").asText()).isEqualTo(ACCOUNT);
-        assertThat(mine.get("templateId").isNull()).isTrue();
-        assertThat(mine.get("minAmount").decimalValue()).isEqualByComparingTo("750000");
-        assertThat(mine.get("label").asText()).isEqualTo("Akun 5.1.07 Beban Listrik");
+        assertRequirementListed(rule);
 
         JsonNode gaps = read(get(PATH + "/gaps?from=2193-01-01&to=2193-01-31"), 200);
         assertThat(gaps).hasSize(1);
@@ -126,6 +114,29 @@ class EvidenceApiTest extends PlaywrightTestBase {
         assertThat(index).hasSize(3);
         assertThat(index.get(2).get("required")).isEmpty();
 
+        assertAttachedEvidence(paid, docId);
+
+        assertThat(get(PATH + "/gaps?from=2193-02-01&to=2193-01-01").status()).isEqualTo(400);
+        assertThat(get(PATH + "/transactions/" + UUID.randomUUID()).status()).isEqualTo(404);
+    }
+
+    private void assertRequirementListed(EvidenceRequirement rule) throws Exception {
+        JsonNode requirements = read(get(PATH + "/requirements"), 200);
+        JsonNode mine = null;
+        for (JsonNode r : requirements) {
+            if (r.get("id").asText().equals(rule.getId().toString())) {
+                mine = r;
+            }
+        }
+        assertThat(mine).isNotNull();
+        assertThat(mine.get("evidenceType").asText()).isEqualTo("PROOF_OF_PAYMENT");
+        assertThat(mine.get("accountCode").asText()).isEqualTo(ACCOUNT);
+        assertThat(mine.get("templateId").isNull()).isTrue();
+        assertThat(mine.get("minAmount").decimalValue()).isEqualByComparingTo("750000");
+        assertThat(mine.get("label").asText()).isEqualTo("Akun 5.1.07 Beban Listrik");
+    }
+
+    private void assertAttachedEvidence(UUID paid, UUID docId) throws Exception {
         JsonNode evidence = read(get(PATH + "/transactions/" + paid), 200);
         assertThat(evidence.get("missing")).isEmpty();
         assertThat(evidence.get("evidence")).hasSize(1);
@@ -136,9 +147,6 @@ class EvidenceApiTest extends PlaywrightTestBase {
         assertThat(file.get("evidenceType").asText()).isEqualTo("PROOF_OF_PAYMENT");
         assertThat(file.get("checksumSha256").asText()).hasSize(64);
         assertThat(file.has("storagePath")).as("storage path stays internal").isFalse();
-
-        assertThat(get(PATH + "/gaps?from=2193-02-01&to=2193-01-01").status()).isEqualTo(400);
-        assertThat(get(PATH + "/transactions/" + UUID.randomUUID()).status()).isEqualTo(404);
     }
 
     @Test

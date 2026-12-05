@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.functional;
 
+import com.artivisi.accountingfinance.entity.AssetDisposal;
 import com.artivisi.accountingfinance.entity.AssetDisposalStatus;
 import com.artivisi.accountingfinance.entity.AssetStatus;
 import com.artivisi.accountingfinance.entity.DepreciationMethod;
@@ -183,12 +184,7 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         page.locator("#disposalType").selectOption("SOLD");
         page.locator("#disposalDate").fill(YEAR + "-03-31");
         page.locator("#proceeds").fill("13000000");
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1,000,000");
-        assertThat(page.locator("#effect-book-value")).hasText("Rp 12,000,000");
-        assertThat(page.locator("#effect-taxable")).hasText("Rp 1,000,000");
-        assertThat(page.locator("#effect-correction")).hasText("Rp 0");
-        assertThat(page.locator("#effect-ppn")).hasText("Rp 1,430,000");
-        assertThat(page.locator("#effect-note")).containsText("belum diverifikasi");
+        assertSaleEffectPreview();
         takeManualScreenshot("assets-disposal-form");
 
         page.locator("#proceedsAccount").pressSequentially("1.1.02");
@@ -199,16 +195,7 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         var disposal = disposalRepository.findByAssetId(asset.getId()).getFirst();
-        assertThat(page).hasURL(baseUrl() + "/assets/disposals/" + disposal.getId());
-        assertThat(page.getByTestId("flash-success")).containsText(disposal.getRecordNumber());
-        assertThat(page.getByTestId("flash-success")).containsText("setelah draf jurnalnya diposting");
-        assertThat(page.locator("#disposal-status")).hasText("Draf");
-        assertThat(page.locator("#record-type")).hasText("Dijual");
-        assertThat(page.locator("#record-counterparty")).hasText("PT Pembeli Aset");
-        assertThat(page.locator("#record-reason")).hasText("Diganti unit baru");
-        assertThat(page.locator("#record-cost")).hasText("Rp 12,000,000");
-        assertThat(page.locator("#record-proceeds-account")).hasText("1.1.02 - Bank BCA");
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1,000,000");
+        assertDraftSaleRecord(disposal);
         takeManualScreenshot("assets-disposal-record");
 
         navigateTo("/assets/" + asset.getId());
@@ -258,6 +245,28 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         assertThat(row.nth(4)).hasText("13,000,000");
         assertThat(row.nth(6)).hasText("1,000,000");
         assertThat(row.nth(7)).hasText("Diposting");
+    }
+
+    private void assertSaleEffectPreview() {
+        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1,000,000");
+        assertThat(page.locator("#effect-book-value")).hasText("Rp 12,000,000");
+        assertThat(page.locator("#effect-taxable")).hasText("Rp 1,000,000");
+        assertThat(page.locator("#effect-correction")).hasText("Rp 0");
+        assertThat(page.locator("#effect-ppn")).hasText("Rp 1,430,000");
+        assertThat(page.locator("#effect-note")).containsText("belum diverifikasi");
+    }
+
+    private void assertDraftSaleRecord(AssetDisposal disposal) {
+        assertThat(page).hasURL(baseUrl() + "/assets/disposals/" + disposal.getId());
+        assertThat(page.getByTestId("flash-success")).containsText(disposal.getRecordNumber());
+        assertThat(page.getByTestId("flash-success")).containsText("setelah draf jurnalnya diposting");
+        assertThat(page.locator("#disposal-status")).hasText("Draf");
+        assertThat(page.locator("#record-type")).hasText("Dijual");
+        assertThat(page.locator("#record-counterparty")).hasText("PT Pembeli Aset");
+        assertThat(page.locator("#record-reason")).hasText("Diganti unit baru");
+        assertThat(page.locator("#record-cost")).hasText("Rp 12,000,000");
+        assertThat(page.locator("#record-proceeds-account")).hasText("1.1.02 - Bank BCA");
+        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1,000,000");
     }
 
     @Test

@@ -145,19 +145,7 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         assertThat(listed.get("configName").asText()).isEqualTo(name);
         assertThat(listed.get("bankType").asText()).isEqualTo("CUSTOM");
 
-        BankStatementParserConfig saved = parserConfigRepository.findById(configId).orElseThrow();
-        assertThat(saved.getDateColumn()).isZero();
-        assertThat(saved.getDescriptionColumn()).isEqualTo(1);
-        assertThat(saved.getDebitColumn()).isEqualTo(2);
-        assertThat(saved.getCreditColumn()).isEqualTo(3);
-        assertThat(saved.getBalanceColumn()).isEqualTo(4);
-        assertThat(saved.getDateFormat()).isEqualTo("yyyy-MM-dd");
-        assertThat(saved.getDelimiter()).isEqualTo(";");
-        assertThat(saved.getSkipHeaderRows()).isEqualTo(2);
-        assertThat(saved.getDecimalSeparator()).isEqualTo(",");
-        assertThat(saved.getThousandSeparator()).isEqualTo(".");
-        assertThat(saved.getIsSystem()).isFalse();
-        assertThat(saved.getActive()).isTrue();
+        assertCustomParserConfigPersisted(configId);
 
         Bank bank = newBank();
         String csv = """
@@ -174,18 +162,7 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         assertAmount(statement.get("totalCredit"), "1500000.50");
         assertAmount(statement.get("totalDebit"), "250000.25");
 
-        JsonNode items = read(get(BASE + "/statements/" + statement.get("id").asText() + "/items"));
-        assertThat(items.size()).isEqualTo(2);
-        assertThat(items.get(0).get("lineNumber").asInt()).isEqualTo(3);
-        assertThat(items.get(0).get("transactionDate").asText()).isEqualTo("2035-02-03");
-        assertThat(items.get(0).get("description").asText()).isEqualTo("Setoran klien Gamma");
-        assertThat(items.get(0).get("debitAmount").isNull()).isTrue();
-        assertAmount(items.get(0).get("creditAmount"), "1500000.50");
-        assertAmount(items.get(0).get("balance"), "1500000.50");
-        assertThat(items.get(1).get("lineNumber").asInt()).isEqualTo(4);
-        assertAmount(items.get(1).get("debitAmount"), "250000.25");
-        assertThat(items.get(1).get("creditAmount").isNull()).isTrue();
-        assertAmount(items.get(1).get("balance"), "1250000.25");
+        assertCustomParsedItems(statement);
     }
 
     @Test
@@ -348,30 +325,11 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         assertThat(after.get("status").asText()).isEqualTo("IN_PROGRESS");
         assertCounts(after, 4, 3, 1, 0);
 
-        JsonNode matched = read(get(BASE + "/statements/" + statementId + "/items?matchStatus=MATCHED"));
-        assertThat(matched.size()).isEqualTo(3);
-        assertThat(matched.get(0).get("description").asText()).isEqualTo("Transfer Masuk Klien Alpha");
-        assertThat(matched.get(0).get("matchType").asText()).isEqualTo("EXACT");
-        assertThat(matched.get(1).get("description").asText()).isEqualTo("Transfer Keluar Hosting");
-        assertThat(matched.get(1).get("matchType").asText()).isEqualTo("FUZZY_DATE");
-        assertThat(matched.get(2).get("description").asText()).isEqualTo("Tagihan PLN listrik kantor");
-        assertThat(matched.get(2).get("matchType").asText()).isEqualTo("KEYWORD");
-        JsonNode unmatched = read(get(BASE + "/statements/" + statementId + "/items?matchStatus=UNMATCHED"));
-        assertThat(unmatched.size()).isEqualTo(1);
-        assertThat(unmatched.get(0).get("description").asText()).isEqualTo("Biaya Admin Bank");
+        assertAutoMatchedItemTypes(statementId);
 
-        List<BankStatementItem> items = statementItemRepository.findByBankStatementIdOrderByLineNumberAsc(statementId);
-        assertThat(items.get(0).getMatchedTransaction().getId()).isEqualTo(alpha);
-        assertThat(items.get(1).getMatchedTransaction().getId()).isEqualTo(hosting);
-        assertThat(items.get(2).getMatchedTransaction().getId()).isEqualTo(power);
-        assertThat(items.get(0).getMatchedBy()).isEqualTo("admin");
+        assertAutoMatchedTransactions(statementId, alpha, hosting, power);
 
-        JsonNode leftover = read(get(BASE + "/reconciliations/" + reconId + "/unmatched-book"));
-        assertThat(leftover.size()).isEqualTo(1);
-        assertThat(leftover.get(0).get("id").asText()).isEqualTo(beta.toString());
-        assertThat(leftover.get(0).get("transactionDate").asText()).isEqualTo("2035-03-25");
-        assertThat(leftover.get(0).get("description").asText()).isEqualTo("Pendapatan training Beta");
-        assertAmount(leftover.get(0).get("amount"), "500000");
+        assertLeftoverUnmatchedBook(reconId, beta);
     }
 
     @Test
@@ -392,82 +350,19 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         UUID interest = items.get(2).getId();
         String recon = BASE + "/reconciliations/" + reconId;
 
-        APIResponse early = post(recon + "/complete", Map.of());
-        assertThat(early.status()).as(early.text()).isEqualTo(409);
-        assertThat(read(early).get("message").asText()).isEqualTo("Masih ada 3 item yang belum dicocokkan. "
-                + "Cocokkan atau tandai sebagai bank-only/book-only terlebih dahulu.");
-        assertThat(read(get(recon)).get("status").asText()).isEqualTo("DRAFT");
+        assertCompleteRejectedWhileItemsOpen(recon);
 
         // Manual match, then unmatch it by the id GET /items returns, and match again
-        APIResponse match = post(recon + "/match",
-                Map.of("statementItemId", deposit.toString(), "transactionId", opening.toString()));
-        assertThat(match.status()).as(match.text()).isEqualTo(200);
-        assertCounts(read(get(recon)), 3, 1, 2, 0);
-        BankStatementItem matchedDeposit = statementItemRepository.findById(deposit).orElseThrow();
-        assertThat(matchedDeposit.getMatchStatus()).isEqualTo(StatementItemMatchStatus.MATCHED);
-        assertThat(matchedDeposit.getMatchType()).isEqualTo(MatchType.MANUAL);
-        assertThat(matchedDeposit.getMatchedTransaction().getId()).isEqualTo(opening);
-        assertThat(matchedDeposit.getMatchedBy()).isEqualTo("admin");
-
-        JsonNode reconItems = read(get(recon + "/items"));
-        assertThat(reconItems.size()).isEqualTo(1);
-        JsonNode matchItem = reconItems.get(0);
-        assertThat(matchItem.get("matchStatus").asText()).isEqualTo("MATCHED");
-        assertThat(matchItem.get("matchType").asText()).isEqualTo("MANUAL");
-        assertAmount(matchItem.get("matchConfidence"), "1.00");
-        assertThat(matchItem.get("statementItemId").asText()).isEqualTo(deposit.toString());
-        assertThat(matchItem.get("transactionId").asText()).isEqualTo(opening.toString());
-        UUID matchItemId = UUID.fromString(matchItem.get("id").asText());
-        APIResponse unmatch = delete(recon + "/items/" + matchItemId);
-        assertThat(unmatch.status()).as(unmatch.text()).isEqualTo(204);
-        assertCounts(read(get(recon)), 3, 0, 3, 0);
-        BankStatementItem reset = statementItemRepository.findById(deposit).orElseThrow();
-        assertThat(reset.getMatchStatus()).isEqualTo(StatementItemMatchStatus.UNMATCHED);
-        assertThat(reset.getMatchType()).isNull();
-        assertThat(reset.getMatchedTransaction()).isNull();
-        assertThat(reset.getMatchedBy()).isNull();
-        assertThat(reconciliationItemRepository.findById(matchItemId)).isEmpty();
-        assertThat(ids(read(get(recon + "/unmatched-book")))).containsExactlyInAnyOrder(opening, rentCheque, cashDeposit);
+        matchManuallyThenUnmatch(recon, deposit, opening, rentCheque, cashDeposit);
 
         assertThat(post(recon + "/match",
                 Map.of("statementItemId", deposit.toString(), "transactionId", opening.toString())).status())
                 .isEqualTo(200);
 
         // Bank-only and book-only
-        assertThat(post(recon + "/mark-bank-only",
-                Map.of("statementItemId", adminFee.toString(), "notes", "Biaya admin belum dibukukan")).status())
-                .isEqualTo(200);
-        assertThat(post(recon + "/mark-bank-only",
-                Map.of("statementItemId", interest.toString(), "notes", "Bunga belum dibukukan")).status())
-                .isEqualTo(200);
-        assertThat(post(recon + "/mark-book-only",
-                Map.of("transactionId", rentCheque.toString(), "notes", "Cek belum dicairkan")).status())
-                .isEqualTo(200);
-        assertThat(post(recon + "/mark-book-only",
-                Map.of("transactionId", cashDeposit.toString(), "notes", "Setoran dalam perjalanan")).status())
-                .isEqualTo(200);
-        assertThat(statementItemRepository.findById(adminFee).orElseThrow().getMatchStatus())
-                .isEqualTo(StatementItemMatchStatus.BANK_ONLY);
-        JsonNode marked = read(get(recon));
-        assertThat(marked.get("status").asText()).isEqualTo("IN_PROGRESS");
-        assertCounts(marked, 3, 1, 2, 2);
-        assertThat(read(get(recon + "/unmatched-book")).size()).isZero();
+        markBankOnlyAndBookOnly(recon, adminFee, interest, rentCheque, cashDeposit);
 
-        JsonNode outstanding = read(get(recon + "/outstanding"));
-        assertThat(outstanding.size()).isEqualTo(4);
-        Map<String, String> statusByNote = new HashMap<>();
-        UUID interestItemId = null;
-        for (JsonNode o : outstanding) {
-            statusByNote.put(o.get("notes").asText(), o.get("matchStatus").asText());
-            if ("Bunga belum dibukukan".equals(o.get("notes").asText())) {
-                interestItemId = UUID.fromString(o.get("id").asText());
-            }
-        }
-        assertThat(statusByNote).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "Biaya admin belum dibukukan", "BANK_ONLY",
-                "Bunga belum dibukukan", "BANK_ONLY",
-                "Cek belum dicairkan", "BOOK_ONLY",
-                "Setoran dalam perjalanan", "BOOK_ONLY"));
+        UUID interestItemId = assertOutstandingItemsAndFindInterest(recon);
 
         // Unmatch a bank-only item by the id the outstanding report returns, then mark it again
         assertThat(delete(recon + "/items/" + interestItemId).status()).isEqualTo(204);
@@ -480,38 +375,12 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
                 .isEqualTo(200);
 
         // Summary: book 10,000,000 - 2,000,000 + 700,000 = 8,700,000; bank-only |-15,000| + |5,000|
-        JsonNode summary = read(get(recon + "/summary"));
-        assertThat(summary.get("matchedCount").asInt()).isEqualTo(1);
-        assertThat(summary.get("bankOnlyCount").asInt()).isEqualTo(2);
-        assertThat(summary.get("bookOnlyCount").asInt()).isEqualTo(2);
-        assertThat(summary.get("totalItems").asInt()).isEqualTo(3);
-        assertAmount(summary.get("matchedAmount"), "10000000");
-        assertAmount(summary.get("bankOnlyAmount"), "20000");
-        assertAmount(summary.get("bookOnlyAmount"), "2700000");
-        assertAmount(summary.get("bookBalance"), "8700000");
-        assertAmount(summary.get("bankBalance"), "9990000");
+        assertReconciliationSummary(recon);
 
         // Statement: 8,700,000 + 5,000 - 15,000 = 8,690,000 = 9,990,000 + 700,000 - 2,000,000
-        JsonNode statement = read(get(recon + "/statement"));
-        assertAmount(statement.get("bookBalance"), "8700000");
-        assertAmount(statement.get("bankBalance"), "9990000");
-        assertAmount(statement.get("bankOnlyDebitTotal"), "15000");
-        assertAmount(statement.get("bankOnlyCreditTotal"), "5000");
-        assertAmount(statement.get("bookOnlyDebitTotal"), "700000");
-        assertAmount(statement.get("bookOnlyCreditTotal"), "2000000");
-        assertAmount(statement.get("adjustedBookBalance"), "8690000");
-        assertAmount(statement.get("adjustedBankBalance"), "8690000");
-        assertAmount(statement.get("difference"), "0");
+        assertReconciliationStatement(recon);
 
-        APIResponse complete = post(recon + "/complete", Map.of());
-        assertThat(complete.status()).as(complete.text()).isEqualTo(200);
-        JsonNode completed = read(get(recon));
-        assertThat(completed.get("status").asText()).isEqualTo("COMPLETED");
-        assertCounts(completed, 3, 1, 2, 2);
-        BankReconciliation stored = reconciliationRepository.findByIdWithRelations(reconId).orElseThrow();
-        assertThat(stored.getStatus()).isEqualTo(ReconciliationStatus.COMPLETED);
-        assertThat(stored.getCompletedBy()).isEqualTo("admin");
-        assertThat(stored.getCompletedAt()).isNotNull();
+        completeAndAssertStored(recon, reconId);
 
         // Every mutation of a completed reconciliation is a 409 and changes nothing
         UUID bankFeeTemplate = templateId(BANK_FEE_TEMPLATE);
@@ -585,43 +454,9 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         UUID itemId = statementItemRepository.findByBankStatementIdOrderByLineNumberAsc(statementId).getFirst().getId();
         UUID unknown = UUID.randomUUID();
 
-        assertValidation(post(BASE + "/reconciliations", Map.of("notes", "tanpa statement")), "bankStatementId");
-        assertValidation(post(recon + "/match", Map.of("statementItemId", itemId.toString())), "transactionId");
-        assertValidation(post(recon + "/mark-bank-only", Map.of("notes", "x")), "statementItemId");
-        assertValidation(post(recon + "/mark-book-only", Map.of("notes", "x")), "transactionId");
-        assertValidation(post(recon + "/create-transaction", Map.of("statementItemId", itemId.toString())),
-                "templateId");
+        assertMissingFieldsRejected(recon, itemId);
 
-        assertNotFound(post(BASE + "/reconciliations", Map.of("bankStatementId", unknown.toString())),
-                "Bank statement not found with id: " + unknown);
-        String missingRecon = "Reconciliation not found with id: " + unknown;
-        String other = BASE + "/reconciliations/" + unknown;
-        assertNotFound(get(other), missingRecon);
-        assertNotFound(post(other + "/auto-match", Map.of()), missingRecon);
-        assertNotFound(post(other + "/complete", Map.of()), missingRecon);
-        assertNotFound(get(other + "/unmatched-book"), missingRecon);
-        assertNotFound(get(other + "/summary"), missingRecon);
-        assertNotFound(get(other + "/statement"), missingRecon);
-        assertNotFound(post(other + "/match",
-                Map.of("statementItemId", itemId.toString(), "transactionId", booked.toString())), missingRecon);
-        assertNotFound(post(recon + "/match",
-                Map.of("statementItemId", unknown.toString(), "transactionId", booked.toString())),
-                "Statement item not found: " + unknown + " in bank statement " + statementId);
-        assertNotFound(post(recon + "/match",
-                Map.of("statementItemId", itemId.toString(), "transactionId", unknown.toString())),
-                "Transaction not found with id: " + unknown);
-        assertNotFound(post(recon + "/mark-bank-only", Map.of("statementItemId", unknown.toString())),
-                "Statement item not found: " + unknown + " in bank statement " + statementId);
-        assertNotFound(post(recon + "/mark-book-only", Map.of("transactionId", unknown.toString())),
-                "Transaction not found with id: " + unknown);
-        assertNotFound(delete(recon + "/items/" + unknown),
-                "Reconciliation item not found: " + unknown + " in reconciliation " + reconId);
-        assertNotFound(get(other + "/items"), missingRecon);
-        assertNotFound(get(other + "/outstanding"), missingRecon);
-        assertNotFound(get(BASE + "/statements/" + unknown + "/items"), "Bank statement not found with id: " + unknown);
-        assertNotFound(post(recon + "/create-transaction",
-                Map.of("statementItemId", itemId.toString(), "templateId", unknown.toString())),
-                "Template not found with id: " + unknown);
+        assertUnknownIdsNotFound(recon, reconId, statementId, itemId, booked, unknown);
 
         // None of the rejected calls touched the reconciliation
         JsonNode untouched = read(get(recon));
@@ -708,19 +543,7 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         assertCounts(read(get(a)), 1, 1, 0, 0);
 
         // Reconciliation B's item cannot be deleted through reconciliation A, even after B completes
-        assertThat(post(b + "/match", Map.of("statementItemId", itemB.toString(), "transactionId", txnB.toString()))
-                .status()).isEqualTo(200);
-        assertThat(post(b + "/complete", Map.of()).status()).isEqualTo(200);
-        JsonNode itemsB = read(get(b + "/items"));
-        assertThat(itemsB.size()).isEqualTo(1);
-        UUID reconItemB = UUID.fromString(itemsB.get(0).get("id").asText());
-        assertNotFound(delete(a + "/items/" + reconItemB),
-                "Reconciliation item not found: " + reconItemB + " in reconciliation " + reconA);
-        assertThat(reconciliationItemRepository.findById(reconItemB)).isPresent();
-        BankStatementItem stillMatched = statementItemRepository.findById(itemB).orElseThrow();
-        assertThat(stillMatched.getMatchStatus()).isEqualTo(StatementItemMatchStatus.MATCHED);
-        assertThat(stillMatched.getMatchedTransaction().getId()).isEqualTo(txnB);
-        assertThat(read(get(b)).get("status").asText()).isEqualTo("COMPLETED");
+        assertCompletedItemNotDeletableFromOtherReconciliation(a, b, reconA, itemB, txnB);
     }
 
     @Test
@@ -745,6 +568,245 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
         assertThat(readOnlyImport.status()).as(readOnlyImport.text()).isEqualTo(403);
         assertThat(statementRepository.findByBankAccountIdWithRelations(bank.id()))
                 .extracting(s -> s.getId()).containsExactly(statementId);
+    }
+
+    private void assertCustomParserConfigPersisted(UUID configId) {
+        BankStatementParserConfig saved = parserConfigRepository.findById(configId).orElseThrow();
+        assertThat(saved.getDateColumn()).isZero();
+        assertThat(saved.getDescriptionColumn()).isEqualTo(1);
+        assertThat(saved.getDebitColumn()).isEqualTo(2);
+        assertThat(saved.getCreditColumn()).isEqualTo(3);
+        assertThat(saved.getBalanceColumn()).isEqualTo(4);
+        assertThat(saved.getDateFormat()).isEqualTo("yyyy-MM-dd");
+        assertThat(saved.getDelimiter()).isEqualTo(";");
+        assertThat(saved.getSkipHeaderRows()).isEqualTo(2);
+        assertThat(saved.getDecimalSeparator()).isEqualTo(",");
+        assertThat(saved.getThousandSeparator()).isEqualTo(".");
+        assertThat(saved.getIsSystem()).isFalse();
+        assertThat(saved.getActive()).isTrue();
+    }
+
+    private void assertCustomParsedItems(JsonNode statement) {
+        JsonNode items = read(get(BASE + "/statements/" + statement.get("id").asText() + "/items"));
+        assertThat(items.size()).isEqualTo(2);
+        assertThat(items.get(0).get("lineNumber").asInt()).isEqualTo(3);
+        assertThat(items.get(0).get("transactionDate").asText()).isEqualTo("2035-02-03");
+        assertThat(items.get(0).get("description").asText()).isEqualTo("Setoran klien Gamma");
+        assertThat(items.get(0).get("debitAmount").isNull()).isTrue();
+        assertAmount(items.get(0).get("creditAmount"), "1500000.50");
+        assertAmount(items.get(0).get("balance"), "1500000.50");
+        assertThat(items.get(1).get("lineNumber").asInt()).isEqualTo(4);
+        assertAmount(items.get(1).get("debitAmount"), "250000.25");
+        assertThat(items.get(1).get("creditAmount").isNull()).isTrue();
+        assertAmount(items.get(1).get("balance"), "1250000.25");
+    }
+
+    private void assertAutoMatchedItemTypes(UUID statementId) {
+        JsonNode matched = read(get(BASE + "/statements/" + statementId + "/items?matchStatus=MATCHED"));
+        assertThat(matched.size()).isEqualTo(3);
+        assertThat(matched.get(0).get("description").asText()).isEqualTo("Transfer Masuk Klien Alpha");
+        assertThat(matched.get(0).get("matchType").asText()).isEqualTo("EXACT");
+        assertThat(matched.get(1).get("description").asText()).isEqualTo("Transfer Keluar Hosting");
+        assertThat(matched.get(1).get("matchType").asText()).isEqualTo("FUZZY_DATE");
+        assertThat(matched.get(2).get("description").asText()).isEqualTo("Tagihan PLN listrik kantor");
+        assertThat(matched.get(2).get("matchType").asText()).isEqualTo("KEYWORD");
+        JsonNode unmatched = read(get(BASE + "/statements/" + statementId + "/items?matchStatus=UNMATCHED"));
+        assertThat(unmatched.size()).isEqualTo(1);
+        assertThat(unmatched.get(0).get("description").asText()).isEqualTo("Biaya Admin Bank");
+    }
+
+    private void assertAutoMatchedTransactions(UUID statementId, UUID alpha, UUID hosting, UUID power) {
+        List<BankStatementItem> items = statementItemRepository.findByBankStatementIdOrderByLineNumberAsc(statementId);
+        assertThat(items.get(0).getMatchedTransaction().getId()).isEqualTo(alpha);
+        assertThat(items.get(1).getMatchedTransaction().getId()).isEqualTo(hosting);
+        assertThat(items.get(2).getMatchedTransaction().getId()).isEqualTo(power);
+        assertThat(items.get(0).getMatchedBy()).isEqualTo("admin");
+    }
+
+    private void assertLeftoverUnmatchedBook(UUID reconId, UUID beta) {
+        JsonNode leftover = read(get(BASE + "/reconciliations/" + reconId + "/unmatched-book"));
+        assertThat(leftover.size()).isEqualTo(1);
+        assertThat(leftover.get(0).get("id").asText()).isEqualTo(beta.toString());
+        assertThat(leftover.get(0).get("transactionDate").asText()).isEqualTo("2035-03-25");
+        assertThat(leftover.get(0).get("description").asText()).isEqualTo("Pendapatan training Beta");
+        assertAmount(leftover.get(0).get("amount"), "500000");
+    }
+
+    private void assertCompleteRejectedWhileItemsOpen(String recon) {
+        APIResponse early = post(recon + "/complete", Map.of());
+        assertThat(early.status()).as(early.text()).isEqualTo(409);
+        assertThat(read(early).get("message").asText()).isEqualTo("Masih ada 3 item yang belum dicocokkan. "
+                + "Cocokkan atau tandai sebagai bank-only/book-only terlebih dahulu.");
+        assertThat(read(get(recon)).get("status").asText()).isEqualTo("DRAFT");
+    }
+
+    private void matchManuallyThenUnmatch(String recon, UUID deposit, UUID opening, UUID rentCheque, UUID cashDeposit) {
+        APIResponse match = post(recon + "/match",
+                Map.of("statementItemId", deposit.toString(), "transactionId", opening.toString()));
+        assertThat(match.status()).as(match.text()).isEqualTo(200);
+        assertCounts(read(get(recon)), 3, 1, 2, 0);
+        BankStatementItem matchedDeposit = statementItemRepository.findById(deposit).orElseThrow();
+        assertThat(matchedDeposit.getMatchStatus()).isEqualTo(StatementItemMatchStatus.MATCHED);
+        assertThat(matchedDeposit.getMatchType()).isEqualTo(MatchType.MANUAL);
+        assertThat(matchedDeposit.getMatchedTransaction().getId()).isEqualTo(opening);
+        assertThat(matchedDeposit.getMatchedBy()).isEqualTo("admin");
+
+        JsonNode reconItems = read(get(recon + "/items"));
+        assertThat(reconItems.size()).isEqualTo(1);
+        JsonNode matchItem = reconItems.get(0);
+        assertThat(matchItem.get("matchStatus").asText()).isEqualTo("MATCHED");
+        assertThat(matchItem.get("matchType").asText()).isEqualTo("MANUAL");
+        assertAmount(matchItem.get("matchConfidence"), "1.00");
+        assertThat(matchItem.get("statementItemId").asText()).isEqualTo(deposit.toString());
+        assertThat(matchItem.get("transactionId").asText()).isEqualTo(opening.toString());
+        UUID matchItemId = UUID.fromString(matchItem.get("id").asText());
+        APIResponse unmatch = delete(recon + "/items/" + matchItemId);
+        assertThat(unmatch.status()).as(unmatch.text()).isEqualTo(204);
+        assertCounts(read(get(recon)), 3, 0, 3, 0);
+        BankStatementItem reset = statementItemRepository.findById(deposit).orElseThrow();
+        assertThat(reset.getMatchStatus()).isEqualTo(StatementItemMatchStatus.UNMATCHED);
+        assertThat(reset.getMatchType()).isNull();
+        assertThat(reset.getMatchedTransaction()).isNull();
+        assertThat(reset.getMatchedBy()).isNull();
+        assertThat(reconciliationItemRepository.findById(matchItemId)).isEmpty();
+        assertThat(ids(read(get(recon + "/unmatched-book")))).containsExactlyInAnyOrder(opening, rentCheque, cashDeposit);
+    }
+
+    private void markBankOnlyAndBookOnly(String recon, UUID adminFee, UUID interest, UUID rentCheque, UUID cashDeposit) {
+        assertThat(post(recon + "/mark-bank-only",
+                Map.of("statementItemId", adminFee.toString(), "notes", "Biaya admin belum dibukukan")).status())
+                .isEqualTo(200);
+        assertThat(post(recon + "/mark-bank-only",
+                Map.of("statementItemId", interest.toString(), "notes", "Bunga belum dibukukan")).status())
+                .isEqualTo(200);
+        assertThat(post(recon + "/mark-book-only",
+                Map.of("transactionId", rentCheque.toString(), "notes", "Cek belum dicairkan")).status())
+                .isEqualTo(200);
+        assertThat(post(recon + "/mark-book-only",
+                Map.of("transactionId", cashDeposit.toString(), "notes", "Setoran dalam perjalanan")).status())
+                .isEqualTo(200);
+        assertThat(statementItemRepository.findById(adminFee).orElseThrow().getMatchStatus())
+                .isEqualTo(StatementItemMatchStatus.BANK_ONLY);
+        JsonNode marked = read(get(recon));
+        assertThat(marked.get("status").asText()).isEqualTo("IN_PROGRESS");
+        assertCounts(marked, 3, 1, 2, 2);
+        assertThat(read(get(recon + "/unmatched-book")).size()).isZero();
+    }
+
+    /** Returns the reconciliation item id of the interest bank-only line. */
+    private UUID assertOutstandingItemsAndFindInterest(String recon) {
+        JsonNode outstanding = read(get(recon + "/outstanding"));
+        assertThat(outstanding.size()).isEqualTo(4);
+        Map<String, String> statusByNote = new HashMap<>();
+        UUID interestItemId = null;
+        for (JsonNode o : outstanding) {
+            statusByNote.put(o.get("notes").asText(), o.get("matchStatus").asText());
+            if ("Bunga belum dibukukan".equals(o.get("notes").asText())) {
+                interestItemId = UUID.fromString(o.get("id").asText());
+            }
+        }
+        assertThat(statusByNote).containsExactlyInAnyOrderEntriesOf(Map.of(
+                "Biaya admin belum dibukukan", "BANK_ONLY",
+                "Bunga belum dibukukan", "BANK_ONLY",
+                "Cek belum dicairkan", "BOOK_ONLY",
+                "Setoran dalam perjalanan", "BOOK_ONLY"));
+        return interestItemId;
+    }
+
+    private void assertReconciliationSummary(String recon) {
+        JsonNode summary = read(get(recon + "/summary"));
+        assertThat(summary.get("matchedCount").asInt()).isEqualTo(1);
+        assertThat(summary.get("bankOnlyCount").asInt()).isEqualTo(2);
+        assertThat(summary.get("bookOnlyCount").asInt()).isEqualTo(2);
+        assertThat(summary.get("totalItems").asInt()).isEqualTo(3);
+        assertAmount(summary.get("matchedAmount"), "10000000");
+        assertAmount(summary.get("bankOnlyAmount"), "20000");
+        assertAmount(summary.get("bookOnlyAmount"), "2700000");
+        assertAmount(summary.get("bookBalance"), "8700000");
+        assertAmount(summary.get("bankBalance"), "9990000");
+    }
+
+    private void assertReconciliationStatement(String recon) {
+        JsonNode statement = read(get(recon + "/statement"));
+        assertAmount(statement.get("bookBalance"), "8700000");
+        assertAmount(statement.get("bankBalance"), "9990000");
+        assertAmount(statement.get("bankOnlyDebitTotal"), "15000");
+        assertAmount(statement.get("bankOnlyCreditTotal"), "5000");
+        assertAmount(statement.get("bookOnlyDebitTotal"), "700000");
+        assertAmount(statement.get("bookOnlyCreditTotal"), "2000000");
+        assertAmount(statement.get("adjustedBookBalance"), "8690000");
+        assertAmount(statement.get("adjustedBankBalance"), "8690000");
+        assertAmount(statement.get("difference"), "0");
+    }
+
+    private void completeAndAssertStored(String recon, UUID reconId) {
+        APIResponse complete = post(recon + "/complete", Map.of());
+        assertThat(complete.status()).as(complete.text()).isEqualTo(200);
+        JsonNode completed = read(get(recon));
+        assertThat(completed.get("status").asText()).isEqualTo("COMPLETED");
+        assertCounts(completed, 3, 1, 2, 2);
+        BankReconciliation stored = reconciliationRepository.findByIdWithRelations(reconId).orElseThrow();
+        assertThat(stored.getStatus()).isEqualTo(ReconciliationStatus.COMPLETED);
+        assertThat(stored.getCompletedBy()).isEqualTo("admin");
+        assertThat(stored.getCompletedAt()).isNotNull();
+    }
+
+    private void assertMissingFieldsRejected(String recon, UUID itemId) {
+        assertValidation(post(BASE + "/reconciliations", Map.of("notes", "tanpa statement")), "bankStatementId");
+        assertValidation(post(recon + "/match", Map.of("statementItemId", itemId.toString())), "transactionId");
+        assertValidation(post(recon + "/mark-bank-only", Map.of("notes", "x")), "statementItemId");
+        assertValidation(post(recon + "/mark-book-only", Map.of("notes", "x")), "transactionId");
+        assertValidation(post(recon + "/create-transaction", Map.of("statementItemId", itemId.toString())),
+                "templateId");
+    }
+
+    private void assertUnknownIdsNotFound(String recon, UUID reconId, UUID statementId, UUID itemId, UUID booked, UUID unknown) {
+        assertNotFound(post(BASE + "/reconciliations", Map.of("bankStatementId", unknown.toString())),
+                "Bank statement not found with id: " + unknown);
+        String missingRecon = "Reconciliation not found with id: " + unknown;
+        String other = BASE + "/reconciliations/" + unknown;
+        assertNotFound(get(other), missingRecon);
+        assertNotFound(post(other + "/auto-match", Map.of()), missingRecon);
+        assertNotFound(post(other + "/complete", Map.of()), missingRecon);
+        assertNotFound(get(other + "/unmatched-book"), missingRecon);
+        assertNotFound(get(other + "/summary"), missingRecon);
+        assertNotFound(get(other + "/statement"), missingRecon);
+        assertNotFound(post(other + "/match",
+                Map.of("statementItemId", itemId.toString(), "transactionId", booked.toString())), missingRecon);
+        assertNotFound(post(recon + "/match",
+                Map.of("statementItemId", unknown.toString(), "transactionId", booked.toString())),
+                "Statement item not found: " + unknown + " in bank statement " + statementId);
+        assertNotFound(post(recon + "/match",
+                Map.of("statementItemId", itemId.toString(), "transactionId", unknown.toString())),
+                "Transaction not found with id: " + unknown);
+        assertNotFound(post(recon + "/mark-bank-only", Map.of("statementItemId", unknown.toString())),
+                "Statement item not found: " + unknown + " in bank statement " + statementId);
+        assertNotFound(post(recon + "/mark-book-only", Map.of("transactionId", unknown.toString())),
+                "Transaction not found with id: " + unknown);
+        assertNotFound(delete(recon + "/items/" + unknown),
+                "Reconciliation item not found: " + unknown + " in reconciliation " + reconId);
+        assertNotFound(get(other + "/items"), missingRecon);
+        assertNotFound(get(other + "/outstanding"), missingRecon);
+        assertNotFound(get(BASE + "/statements/" + unknown + "/items"), "Bank statement not found with id: " + unknown);
+        assertNotFound(post(recon + "/create-transaction",
+                Map.of("statementItemId", itemId.toString(), "templateId", unknown.toString())),
+                "Template not found with id: " + unknown);
+    }
+
+    private void assertCompletedItemNotDeletableFromOtherReconciliation(String a, String b, UUID reconA, UUID itemB, UUID txnB) {
+        assertThat(post(b + "/match", Map.of("statementItemId", itemB.toString(), "transactionId", txnB.toString()))
+                .status()).isEqualTo(200);
+        assertThat(post(b + "/complete", Map.of()).status()).isEqualTo(200);
+        JsonNode itemsB = read(get(b + "/items"));
+        assertThat(itemsB.size()).isEqualTo(1);
+        UUID reconItemB = UUID.fromString(itemsB.get(0).get("id").asText());
+        assertNotFound(delete(a + "/items/" + reconItemB),
+                "Reconciliation item not found: " + reconItemB + " in reconciliation " + reconA);
+        assertThat(reconciliationItemRepository.findById(reconItemB)).isPresent();
+        BankStatementItem stillMatched = statementItemRepository.findById(itemB).orElseThrow();
+        assertThat(stillMatched.getMatchStatus()).isEqualTo(StatementItemMatchStatus.MATCHED);
+        assertThat(stillMatched.getMatchedTransaction().getId()).isEqualTo(txnB);
+        assertThat(read(get(b)).get("status").asText()).isEqualTo("COMPLETED");
     }
 
     // ==================== Assertions ====================

@@ -170,6 +170,10 @@ class BillControllerFunctionalTest extends PlaywrightTestBase {
                 "0|Sewa server, Maret|" + CLOUD + "|2.00|1500000.00|11.00|3000000.00|330000.00",
                 "1|Lisensi IDE|" + SOFTWARE + "|1.00|2000000.00|null|2000000.00|0.00"), billLines(bill));
 
+        assertDraftBillDetailPage(billNumber, vendor, vendorInvoice);
+    }
+
+    private void assertDraftBillDetailPage(String billNumber, Vendor vendor, String vendorInvoice) {
         assertThat(page.locator("[data-testid='bill-detail'] h2")).hasText(billNumber);
         assertThat(page.locator("[data-testid='bill-status']")).hasText("Draf");
         assertThat(page.locator("[data-testid='bill-detail'] a:text-is('" + vendor.getName() + "')"))

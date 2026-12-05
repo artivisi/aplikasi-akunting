@@ -90,17 +90,7 @@ class ProductControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#nav-products")).isVisible();
         assertThat(page.locator("#nav-products")).hasAttribute("href", "/products");
         assertThat(page.locator("#nav-products")).hasClass(Pattern.compile(".*\\bbg-primary-600\\b.*"));
-        assertThat(page.locator("[data-testid^='product-row-']")).hasCount(2);
-        assertThat(page.getByTestId("product-code-" + coffee.getCode())).hasText(coffee.getCode());
-        assertThat(page.getByTestId("product-code-" + coffee.getCode())).hasAttribute("href", "/products/" + coffee.getId());
-        assertThat(page.getByTestId("product-name-" + coffee.getCode())).hasText(coffee.getName());
-        assertThat(page.getByTestId("product-category-" + coffee.getCode())).hasText(drinks.getName());
-        assertThat(page.getByTestId("product-unit-" + coffee.getCode())).hasText("kg");
-        assertThat(page.getByTestId("product-price-" + coffee.getCode())).hasText("15,000");
-        assertThat(page.getByTestId("product-status-" + coffee.getCode())).hasText("Aktif");
-        assertThat(page.getByTestId("product-price-" + tea.getCode())).hasText("-");
-        assertThat(page.getByTestId("product-status-" + tea.getCode())).hasText("Nonaktif");
-        assertThat(page.getByTestId("product-page-info")).hasText("Menampilkan 1 - 2 dari 2 produk");
+        assertListedProductRows(coffee, drinks, tea);
 
         page.locator("#category-filter").selectOption(drinks.getId().toString());
         assertThat(page.locator("[data-testid^='product-row-']")).hasCount(1);
@@ -128,6 +118,20 @@ class ProductControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#search-input")).hasValue(u);
         assertThat(page.locator("[data-testid^='product-row-']")).hasCount(0);
         assertThat(page.locator("#product-table td:text-is('Tidak ada produk')")).isVisible();
+    }
+
+    private void assertListedProductRows(Product coffee, ProductCategory drinks, Product tea) {
+        assertThat(page.locator("[data-testid^='product-row-']")).hasCount(2);
+        assertThat(page.getByTestId("product-code-" + coffee.getCode())).hasText(coffee.getCode());
+        assertThat(page.getByTestId("product-code-" + coffee.getCode())).hasAttribute("href", "/products/" + coffee.getId());
+        assertThat(page.getByTestId("product-name-" + coffee.getCode())).hasText(coffee.getName());
+        assertThat(page.getByTestId("product-category-" + coffee.getCode())).hasText(drinks.getName());
+        assertThat(page.getByTestId("product-unit-" + coffee.getCode())).hasText("kg");
+        assertThat(page.getByTestId("product-price-" + coffee.getCode())).hasText("15,000");
+        assertThat(page.getByTestId("product-status-" + coffee.getCode())).hasText("Aktif");
+        assertThat(page.getByTestId("product-price-" + tea.getCode())).hasText("-");
+        assertThat(page.getByTestId("product-status-" + tea.getCode())).hasText("Nonaktif");
+        assertThat(page.getByTestId("product-page-info")).hasText("Menampilkan 1 - 2 dari 2 produk");
     }
 
     @Test
@@ -216,18 +220,7 @@ class ProductControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.getByTestId("product-name-" + code)).hasText("Gula Aren " + code);
 
         Product saved = productByCode(code);
-        assertEquals("Gula Aren " + code, saved.getName());
-        assertEquals("kg", saved.getUnit());
-        assertEquals(category.getId(), saved.getCategory().getId());
-        assertEquals("Gula aren cair, kemasan 1 kg", saved.getDescription());
-        assertEquals(CostingMethod.FIFO, saved.getCostingMethod());
-        assertFalse(saved.isTrackInventory());
-        assertEquals(0, new BigDecimal("0.5").compareTo(saved.getMinimumStock()));
-        assertEquals(0, new BigDecimal("15000").compareTo(saved.getSellingPrice()));
-        assertEquals("1.1.15", saved.getInventoryAccount().getAccountCode());
-        assertEquals("5.1.09", saved.getCogsAccount().getAccountCode());
-        assertEquals("4.1.99", saved.getSalesAccount().getAccountCode());
-        assertTrue(saved.isActive());
+        assertSavedProduct(saved, code, category);
 
         page.getByTestId("product-code-" + code).click();
         waitForPageLoad();
@@ -245,6 +238,21 @@ class ProductControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.getByTestId("product-detail-inventory-account")).hasText("1.1.15 - Beban Dibayar Dimuka");
         assertThat(page.getByTestId("product-detail-cogs-account")).hasText("5.1.09 - Beban ATK");
         assertThat(page.getByTestId("product-detail-sales-account")).hasText("4.1.99 - Pendapatan Usaha Lainnya");
+    }
+
+    private void assertSavedProduct(Product saved, String code, ProductCategory category) {
+        assertEquals("Gula Aren " + code, saved.getName());
+        assertEquals("kg", saved.getUnit());
+        assertEquals(category.getId(), saved.getCategory().getId());
+        assertEquals("Gula aren cair, kemasan 1 kg", saved.getDescription());
+        assertEquals(CostingMethod.FIFO, saved.getCostingMethod());
+        assertFalse(saved.isTrackInventory());
+        assertEquals(0, new BigDecimal("0.5").compareTo(saved.getMinimumStock()));
+        assertEquals(0, new BigDecimal("15000").compareTo(saved.getSellingPrice()));
+        assertEquals("1.1.15", saved.getInventoryAccount().getAccountCode());
+        assertEquals("5.1.09", saved.getCogsAccount().getAccountCode());
+        assertEquals("4.1.99", saved.getSalesAccount().getAccountCode());
+        assertTrue(saved.isActive());
     }
 
     @Test

@@ -537,15 +537,7 @@ class BankReconciliationTest extends PlaywrightTestBase {
         page.locator("[data-testid='btn-complete']").click();
         waitForPageLoad();
 
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Rekonsiliasi berhasil diselesaikan");
-        assertThat(page.locator("[data-testid='recon-status']")).hasText("Selesai");
-        assertThat(page.locator("[data-testid='btn-auto-match']")).hasCount(0);
-        assertThat(page.locator("[data-testid='btn-complete']")).hasCount(0);
-        assertThat(page.locator("button[title='Batalkan']")).hasCount(0);
-        BankReconciliation completed = reconciliationRepository.findByIdWithRelations(reconId).orElseThrow();
-        assertThat(completed.getStatus()).isEqualTo(ReconciliationStatus.COMPLETED);
-        assertThat(completed.getCompletedBy()).isEqualTo("admin");
-        assertThat(completed.getCompletedAt()).isNotNull();
+        assertCompletedAndLocked(reconId);
 
         page.locator("[data-testid='link-report']").click();
         waitForPageLoad();
@@ -577,6 +569,18 @@ class BankReconciliationTest extends PlaywrightTestBase {
 
         String print = page.request().get(baseUrl() + "/bank-reconciliation/reconciliations/" + reconId + "/report/print").text();
         assertThat(print).contains("8,690,000.00").contains("2,000,000.00").contains("700,000.00");
+    }
+
+    private void assertCompletedAndLocked(UUID reconId) {
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Rekonsiliasi berhasil diselesaikan");
+        assertThat(page.locator("[data-testid='recon-status']")).hasText("Selesai");
+        assertThat(page.locator("[data-testid='btn-auto-match']")).hasCount(0);
+        assertThat(page.locator("[data-testid='btn-complete']")).hasCount(0);
+        assertThat(page.locator("button[title='Batalkan']")).hasCount(0);
+        BankReconciliation completed = reconciliationRepository.findByIdWithRelations(reconId).orElseThrow();
+        assertThat(completed.getStatus()).isEqualTo(ReconciliationStatus.COMPLETED);
+        assertThat(completed.getCompletedBy()).isEqualTo("admin");
+        assertThat(completed.getCompletedAt()).isNotNull();
     }
 
     // ==================== Helpers ====================

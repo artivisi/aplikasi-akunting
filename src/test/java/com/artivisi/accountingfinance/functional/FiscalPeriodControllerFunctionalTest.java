@@ -127,17 +127,7 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         acceptNextDialog("Tutup bulan untuk periode ini? Jurnal tidak bisa diposting ke periode ini setelah ditutup.");
         page.locator("[data-testid='btn-close-month']").click();
         page.waitForURL("**/fiscal-periods/" + period.getId());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Bulan berhasil ditutup");
-        assertThat(page.locator("[data-testid='period-status']")).hasText("Tutup Bulan");
-        assertThat(page.locator("[data-testid='period-detail']")).containsText("oleh admin");
-        assertThat(page.locator("[data-testid='btn-close-month']")).hasCount(0);
-        assertThat(page.locator("[data-testid='btn-file-tax']")).isVisible();
-        assertThat(page.locator("[data-testid='btn-reopen']")).isVisible();
-        FiscalPeriod closed = period(YEAR, 4);
-        assertThat(closed.getStatus()).isEqualTo(FiscalPeriodStatus.MONTH_CLOSED);
-        assertThat(closed.getMonthClosedBy()).isEqualTo("admin");
-        assertThat(closed.getMonthClosedAt()).isNotNull();
-        assertThat(fiscalPeriodService.isPeriodOpenForPosting(LocalDate.of(YEAR, 4, 15))).isFalse();
+        assertMonthClosed();
 
         acceptNextDialog("Buka kembali periode ini?");
         page.locator("[data-testid='btn-reopen']").click();
@@ -156,6 +146,24 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         acceptNextDialog("Tandai SPT sudah dilaporkan? Periode tidak bisa dibuka kembali setelah ini.");
         page.locator("[data-testid='btn-file-tax']").click();
         page.waitForURL("**/fiscal-periods/" + period.getId());
+        assertTaxFiled();
+    }
+
+    private void assertMonthClosed() {
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Bulan berhasil ditutup");
+        assertThat(page.locator("[data-testid='period-status']")).hasText("Tutup Bulan");
+        assertThat(page.locator("[data-testid='period-detail']")).containsText("oleh admin");
+        assertThat(page.locator("[data-testid='btn-close-month']")).hasCount(0);
+        assertThat(page.locator("[data-testid='btn-file-tax']")).isVisible();
+        assertThat(page.locator("[data-testid='btn-reopen']")).isVisible();
+        FiscalPeriod closed = period(YEAR, 4);
+        assertThat(closed.getStatus()).isEqualTo(FiscalPeriodStatus.MONTH_CLOSED);
+        assertThat(closed.getMonthClosedBy()).isEqualTo("admin");
+        assertThat(closed.getMonthClosedAt()).isNotNull();
+        assertThat(fiscalPeriodService.isPeriodOpenForPosting(LocalDate.of(YEAR, 4, 15))).isFalse();
+    }
+
+    private void assertTaxFiled() {
         assertThat(page.locator("[data-testid='flash-success']")).hasText("SPT berhasil dilaporkan");
         assertThat(page.locator("[data-testid='period-status']")).hasText("SPT Dilaporkan");
         assertThat(page.locator("[data-testid='btn-close-month']")).hasCount(0);

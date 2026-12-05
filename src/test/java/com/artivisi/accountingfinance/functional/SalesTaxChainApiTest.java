@@ -104,18 +104,30 @@ class SalesTaxChainApiTest extends PlaywrightTestBase {
         assertThat(bupotRow.get("transactionStatus").asText()).isEqualTo("DRAFT");
 
         JsonNode chain = json(api.get(chainPath, auth()), 200);
-        assertAmount(chain, "bookedRevenue", "10000000");
-        assertThat(chain.get("fakturs")).hasSize(1);
-        assertThat(chain.get("fakturs").get(0).get("fakturDate").asText()).isEqualTo(YEAR + "-03-07");
-        assertAmount(chain.get("receipts").get(0), "cashAmount", "10900000");
-        assertAmount(chain.get("receipts").get(0), "bupotOutstanding", "0");
-        assertThat(chain.get("bupots").get(0).get("paymentId").asText()).isEqualTo(payment.getId().toString());
-        assertThat(chain.get("exceptions")).isEmpty();
+        assertCompleteChain(chain, payment.getId().toString());
 
         JsonNode posted = json(api.post("/api/transactions/" + bupotRow.get("transactionId").asText() + "/post", auth()), 200);
         assertThat(posted.get("status").asText()).isEqualTo("POSTED");
 
         JsonNode recon = json(api.get("/api/sales-tax-chain/reconciliation?year=" + YEAR + "&month=3", auth()), 200);
+        assertMarchReconciliation(recon);
+
+        JsonNode after = json(api.get("/api/sales-tax-chain/exceptions?to=" + YEAR + "-12-31", auth()), 200);
+        assertThat(types(after, invoice.getInvoiceNumber())).isEmpty();
+        assertThat(types(after, unrelated.getInvoiceNumber())).isEmpty();
+    }
+
+    private void assertCompleteChain(JsonNode chain, String paymentId) {
+        assertAmount(chain, "bookedRevenue", "10000000");
+        assertThat(chain.get("fakturs")).hasSize(1);
+        assertThat(chain.get("fakturs").get(0).get("fakturDate").asText()).isEqualTo(YEAR + "-03-07");
+        assertAmount(chain.get("receipts").get(0), "cashAmount", "10900000");
+        assertAmount(chain.get("receipts").get(0), "bupotOutstanding", "0");
+        assertThat(chain.get("bupots").get(0).get("paymentId").asText()).isEqualTo(paymentId);
+        assertThat(chain.get("exceptions")).isEmpty();
+    }
+
+    private void assertMarchReconciliation(JsonNode recon) {
         assertAmount(recon, "bookedRevenue", "10000000");
         assertAmount(recon, "sptDpp", "10000000");
         assertAmount(recon, "unreconciled", "0");
@@ -124,10 +136,6 @@ class SalesTaxChainApiTest extends PlaywrightTestBase {
         assertAmount(recon.get("taxEffects"), "pph23PerBupot", "200000");
         assertAmount(recon.get("taxEffects"), "pph23PerLedger", "200000");
         assertAmount(recon.get("taxEffects"), "netOfPph23", "10900000");
-
-        JsonNode after = json(api.get("/api/sales-tax-chain/exceptions?to=" + YEAR + "-12-31", auth()), 200);
-        assertThat(types(after, invoice.getInvoiceNumber())).isEmpty();
-        assertThat(types(after, unrelated.getInvoiceNumber())).isEmpty();
     }
 
     @Test

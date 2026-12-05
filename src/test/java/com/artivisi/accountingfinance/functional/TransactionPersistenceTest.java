@@ -104,26 +104,9 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
         UUID id = UUID.fromString(page.url().substring(page.url().lastIndexOf('/') + 1));
 
         assertThat(page.getByTestId("status-draft")).isVisible();
-        Transaction draft = transactionRepository.findById(id).orElseThrow();
-        assertThat(draft.getStatus()).isEqualTo(TransactionStatus.DRAFT);
-        assertThat(draft.getTransactionNumber()).isNull();
-        assertThat(draft.getDescription()).isEqualTo(description);
-        assertThat(draft.getTransactionDate()).isEqualTo(LocalDate.of(2058, 1, 10));
-        assertThat(draft.getAmount()).isEqualByComparingTo("10000000");
-        assertThat(journalEntryRepository.findByTransactionIdOrderByLineOrderAsc(id)).isEmpty();
-        assertThat(mappedAccountCodes(id)).containsExactlyInAnyOrder("1.1.02", "4.1.02");
+        assertDraftSavedWithoutJournal(id, description);
 
-        Locator preview = page.locator("#journal-preview-content");
-        assertThat(preview.locator("#entry-account-code-0")).hasText("1.1.02");
-        assertThat(preview.locator("#entry-debit-0")).containsText("10.900.000");
-        assertThat(preview.locator("#entry-account-code-1")).hasText("1.1.26");
-        assertThat(preview.locator("#entry-debit-1")).containsText("200.000");
-        assertThat(preview.locator("#entry-account-code-2")).hasText("4.1.02");
-        assertThat(preview.locator("#entry-credit-2")).containsText("10.000.000");
-        assertThat(preview.locator("#entry-account-code-3")).hasText("2.1.03");
-        assertThat(preview.locator("#entry-credit-3")).containsText("1.100.000");
-        assertThat(preview.locator("#total-debit")).containsText("11.100.000");
-        assertThat(preview.locator("#total-credit")).containsText("11.100.000");
+        assertTemplateFormulaPreview();
 
         page.onceDialog(dialog -> dialog.accept());
         page.locator("#btn-post").click();
@@ -150,6 +133,31 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
         assertThat(page.locator("#journal-totals #total-credit")).hasText("Rp 11.100.000");
         assertThat(page.locator("#entry-account-code-0")).hasText("1.1.02");
         assertThat(page.locator("#entry-account-code-3")).hasText("2.1.03");
+    }
+
+    private void assertDraftSavedWithoutJournal(UUID id, String description) {
+        Transaction draft = transactionRepository.findById(id).orElseThrow();
+        assertThat(draft.getStatus()).isEqualTo(TransactionStatus.DRAFT);
+        assertThat(draft.getTransactionNumber()).isNull();
+        assertThat(draft.getDescription()).isEqualTo(description);
+        assertThat(draft.getTransactionDate()).isEqualTo(LocalDate.of(2058, 1, 10));
+        assertThat(draft.getAmount()).isEqualByComparingTo("10000000");
+        assertThat(journalEntryRepository.findByTransactionIdOrderByLineOrderAsc(id)).isEmpty();
+        assertThat(mappedAccountCodes(id)).containsExactlyInAnyOrder("1.1.02", "4.1.02");
+    }
+
+    private void assertTemplateFormulaPreview() {
+        Locator preview = page.locator("#journal-preview-content");
+        assertThat(preview.locator("#entry-account-code-0")).hasText("1.1.02");
+        assertThat(preview.locator("#entry-debit-0")).containsText("10.900.000");
+        assertThat(preview.locator("#entry-account-code-1")).hasText("1.1.26");
+        assertThat(preview.locator("#entry-debit-1")).containsText("200.000");
+        assertThat(preview.locator("#entry-account-code-2")).hasText("4.1.02");
+        assertThat(preview.locator("#entry-credit-2")).containsText("10.000.000");
+        assertThat(preview.locator("#entry-account-code-3")).hasText("2.1.03");
+        assertThat(preview.locator("#entry-credit-3")).containsText("1.100.000");
+        assertThat(preview.locator("#total-debit")).containsText("11.100.000");
+        assertThat(preview.locator("#total-credit")).containsText("11.100.000");
     }
 
     @Test
